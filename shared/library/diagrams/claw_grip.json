@@ -1,0 +1,89 @@
+{
+  "id": "core_claw_grip",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Claw grip",
+  "intent": "Side view: fingertips curled under, knuckles touching the flat of the knife, which moves up and down beside them.",
+  "duration_ms": 3000,
+  "elements": [
+    {
+      "id": "board",
+      "type": "rect",
+      "x": 24,
+      "y": 190,
+      "w": 272,
+      "h": 14,
+      "corner": 4,
+      "fill": "light"
+    },
+    {
+      "id": "carrot",
+      "type": "prefab",
+      "name": "carrot",
+      "x": 160,
+      "y": 166,
+      "size": 220
+    },
+    {
+      "id": "hand",
+      "type": "prefab",
+      "name": "hand_claw",
+      "x": 160,
+      "y": 106,
+      "size": 92
+    },
+    {
+      "id": "knife",
+      "type": "prefab",
+      "name": "knife",
+      "x": 214,
+      "y": 104,
+      "size": 150,
+      "rotate": -90,
+      "animate": [
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.45,
+              "v": 12
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "motion",
+      "type": "arrow",
+      "role": "accent",
+      "points": [
+        [
+          250,
+          112
+        ],
+        [
+          250,
+          160
+        ]
+      ],
+      "head": "both"
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "Tuck fingertips in",
+      "x": 92,
+      "y": 48,
+      "anchor": "middle",
+      "role": "base"
+    }
+  ]
+}

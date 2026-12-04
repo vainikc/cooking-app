@@ -1,0 +1,150 @@
+{
+  "id": "core_fold",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Fold gently",
+  "intent": "Cut the spatula down through the middle, sweep along the bottom and up the side, then turn the bowl.",
+  "duration_ms": 4000,
+  "elements": [
+    {
+      "id": "bowl",
+      "type": "prefab",
+      "name": "bowl",
+      "x": 160,
+      "y": 150,
+      "size": 230
+    },
+    {
+      "id": "batter",
+      "type": "path",
+      "d": "M 60 130 Q 160 120 260 130"
+    },
+    {
+      "id": "spatula",
+      "type": "prefab",
+      "name": "spatula",
+      "x": 160,
+      "y": 104,
+      "size": 96,
+      "rotate": 90,
+      "animate": [
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 0
+            },
+            {
+              "t": 0.6,
+              "v": 70
+            },
+            {
+              "t": 0.85,
+              "v": 70
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        },
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": -10
+            },
+            {
+              "t": 0.3,
+              "v": 50
+            },
+            {
+              "t": 0.6,
+              "v": 40
+            },
+            {
+              "t": 0.85,
+              "v": -10
+            },
+            {
+              "t": 1,
+              "v": -10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "path",
+      "type": "arrow",
+      "role": "accent",
+      "curve": true,
+      "head": "end",
+      "points": [
+        [
+          160,
+          110
+        ],
+        [
+          162,
+          176
+        ],
+        [
+          210,
+          182
+        ],
+        [
+          244,
+          140
+        ]
+      ],
+      "animate": [
+        {
+          "prop": "draw",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.85,
+              "v": 1
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.92,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "Cut down, sweep, turn",
+      "x": 160,
+      "y": 26,
+      "anchor": "middle",
+      "role": "base"
+    }
+  ]
+}

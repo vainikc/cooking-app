@@ -1,0 +1,155 @@
+{
+  "id": "core_heat_levels",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Heat levels",
+  "intent": "As the stove knob turns from low to medium to high, the flame under the pan grows.",
+  "duration_ms": 6000,
+  "elements": [
+    {
+      "id": "knob",
+      "type": "circle",
+      "cx": 90,
+      "cy": 120,
+      "r": 36,
+      "fill": "light"
+    },
+    {
+      "id": "tick0",
+      "type": "line",
+      "x1": 51.894882233484694,
+      "y1": 98.0,
+      "x2": 44.96667900320919,
+      "y2": 94.0
+    },
+    {
+      "id": "tick1",
+      "type": "line",
+      "x1": 90.0,
+      "y1": 76.0,
+      "x2": 90.0,
+      "y2": 68.0
+    },
+    {
+      "id": "tick2",
+      "type": "line",
+      "x1": 128.10511776651532,
+      "y1": 98.0,
+      "x2": 135.03332099679082,
+      "y2": 94.0
+    },
+    {
+      "id": "pointer",
+      "type": "line",
+      "role": "accent",
+      "x1": 90,
+      "y1": 120,
+      "x2": 90,
+      "y2": 92,
+      "origin": [
+        90,
+        120
+      ],
+      "animate": [
+        {
+          "prop": "rotate",
+          "keys": [
+            {
+              "t": 0,
+              "v": -60
+            },
+            {
+              "t": 0.25,
+              "v": -60
+            },
+            {
+              "t": 0.33,
+              "v": 0
+            },
+            {
+              "t": 0.58,
+              "v": 0
+            },
+            {
+              "t": 0.66,
+              "v": 60
+            },
+            {
+              "t": 0.92,
+              "v": 60
+            },
+            {
+              "t": 1,
+              "v": -60
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pan",
+      "type": "prefab",
+      "name": "pan",
+      "x": 230,
+      "y": 96,
+      "size": 130
+    },
+    {
+      "id": "flame",
+      "type": "prefab",
+      "name": "flame",
+      "x": 222,
+      "y": 150,
+      "size": 50,
+      "role": "accent",
+      "origin": [
+        222,
+        166
+      ],
+      "animate": [
+        {
+          "prop": "scale",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0.45
+            },
+            {
+              "t": 0.25,
+              "v": 0.45
+            },
+            {
+              "t": 0.33,
+              "v": 0.75
+            },
+            {
+              "t": 0.58,
+              "v": 0.75
+            },
+            {
+              "t": 0.66,
+              "v": 1.1
+            },
+            {
+              "t": 0.92,
+              "v": 1.1
+            },
+            {
+              "t": 1,
+              "v": 0.45
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "low \u00b7 medium \u00b7 high",
+      "x": 90,
+      "y": 196,
+      "anchor": "middle",
+      "role": "base"
+    }
+  ]
+}

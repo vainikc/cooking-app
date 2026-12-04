@@ -12,7 +12,7 @@
     "ci:test": "jest",
     "lint": "expo lint",
     "typescript": "tsc --noemit -p tsconfig.json",
-    "gen:types": "json2ts -i ../shared/schema/recipe.schema.json -o ../shared/types/recipe.ts --no-additionalProperties --ignoreMinAndMaxItems --bannerComment \"/* Generated from shared/schema/recipe.schema.json by npm run gen:types. Do not edit. */\""
+    "gen:types": "json2ts -i ../shared/schema/recipe.schema.json -o ../shared/types/recipe.ts --no-additionalProperties --ignoreMinAndMaxItems --bannerComment \"/* Generated from shared/schema/recipe.schema.json by npm run gen:types. Do not edit. */\" && json2ts -i ../shared/schema/diagram.schema.json -o ../shared/types/diagram.ts --no-additionalProperties --ignoreMinAndMaxItems --bannerComment \"/* Generated from shared/schema/diagram.schema.json by npm run gen:types. Do not edit. */\""
   },
   "jest": {
     "preset": "jest-expo"

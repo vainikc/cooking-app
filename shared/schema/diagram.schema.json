@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aicookingteacher.app/schema/diagram.schema.json",
+  "title": "DiagramSpec",
+  "description": "A simple animated instructional line diagram. The spec controls CONTENT and MOTION only. Look (stroke width, colors, fills, fonts) is fixed by the renderer: there are no color, stroke or effect fields on purpose. Canvas is 320 x 240 units, origin top-left.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "schema_version", "kind", "title", "intent", "duration_ms", "elements"],
+  "properties": {
+    "id": { "type": "string" },
+    "schema_version": { "type": "integer", "enum": [1] },
+    "kind": { "type": "string", "enum": ["technique", "reference"] },
+    "title": { "type": "string", "description": "Short title shown on the card, e.g. 'Claw grip'" },
+    "intent": { "type": "string", "description": "One sentence: what this diagram must clearly show (used by the quality check)" },
+    "duration_ms": { "type": "integer", "minimum": 3000, "maximum": 6000, "description": "Length of one smooth loop" },
+    "template": {
+      "type": "object",
+      "description": "Optional reference-card template. The renderer draws the layout; the spec only supplies values.",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "enum": ["size_guide", "doneness_strip", "thickness_guide", "bubble_guide"] },
+        "compare_to": {
+          "type": "string",
+          "description": "size_guide: familiar object to compare against",
+          "enum": ["pea", "chickpea", "blueberry", "grape", "coin", "fingertip", "thumb"]
+        },
+        "piece": { "type": "string", "description": "size_guide: shape of the cut piece", "enum": ["dice", "slice", "mince", "chunk"] },
+        "steps": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 5,
+          "description": "doneness_strip: number of swatches (pale -> dark)"
+        },
+        "target_index": { "type": "integer", "minimum": 0, "maximum": 4, "description": "doneness_strip: which swatch is the goal (0 = palest)" },
+        "target": {
+          "type": "string",
+          "description": "thickness_guide: thin | coats_spoon | thick. bubble_guide: simmer | boil",
+          "enum": ["thin", "coats_spoon", "thick", "simmer", "boil"]
+        },
+        "caption": { "type": "string", "maxLength": 24, "description": "Short label for the target, e.g. 'about pea-sized'" }
+      }
+    },
+    "elements": {
+      "type": "array",
+      "maxItems": 24,
+      "description": "Drawn in order (later = on top). Empty is allowed only when a template is used.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type"],
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "type": "string", "enum": ["line", "path", "circle", "ellipse", "rect", "polygon", "prefab", "arrow", "label"] },
+          "role": {
+            "type": "string",
+            "enum": ["base", "accent"],
+            "description": "accent = the ACTION only (knife path, motion arrow, cut lines). Everything else is base."
+          },
+          "fill": { "type": "string", "enum": ["none", "light"], "description": "light = flat light tint. No other fills exist." },
+          "x1": { "type": "number" }, "y1": { "type": "number" },
+          "x2": { "type": "number" }, "y2": { "type": "number" },
+          "cx": { "type": "number" }, "cy": { "type": "number" },
+          "r": { "type": "number", "minimum": 0 },
+          "rx": { "type": "number", "minimum": 0 }, "ry": { "type": "number", "minimum": 0 },
+          "x": { "type": "number" }, "y": { "type": "number" },
+          "w": { "type": "number", "minimum": 0 }, "h": { "type": "number", "minimum": 0 },
+          "corner": { "type": "number", "minimum": 0, "description": "rect corner radius" },
+          "d": {
+            "type": "string",
+            "description": "path data using ONLY absolute commands M L H V Q C Z (no arcs)"
+          },
+          "points": {
+            "type": "array",
+            "description": "polygon/arrow points as [x, y] pairs",
+            "maxItems": 16,
+            "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } }
+          },
+          "curve": { "type": "boolean", "description": "arrow: smooth curve through points instead of straight segments" },
+          "head": { "type": "string", "enum": ["end", "both", "none"], "description": "arrow heads" },
+          "name": {
+            "type": "string",
+            "description": "prefab: a simple pre-drawn outline, centered on (x, y), about `size` units wide",
+            "enum": [
+              "knife", "hand_claw", "hand_flat", "cutting_board", "onion_whole", "onion_half",
+              "garlic_bulb", "garlic_clove", "herb_sprig", "carrot", "tomato", "egg",
+              "pan", "pot", "spatula", "whisk", "spoon", "bowl", "flame", "pea", "coin"
+            ]
+          },
+          "size": { "type": "number", "minimum": 4, "maximum": 320 },
+          "text": { "type": "string", "maxLength": 24, "description": "label text (max 2 labels per diagram)" },
+          "anchor": { "type": "string", "enum": ["start", "middle", "end"] },
+          "origin": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "number" },
+            "description": "pivot [x, y] for rotate/scale (canvas units). Default: element center."
+          },
+          "rotate": { "type": "number", "description": "static rotation in degrees" },
+          "animate": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["prop", "keys"],
+              "properties": {
+                "prop": {
+                  "type": "string",
+                  "enum": ["dx", "dy", "rotate", "scale", "opacity", "draw"],
+                  "description": "dx/dy: move offset; rotate: degrees added; scale: multiplier; opacity 0-1; draw: 0-1 how much of a line/path/arrow is drawn"
+                },
+                "keys": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 8,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["t", "v"],
+                    "properties": {
+                      "t": { "type": "number", "minimum": 0, "maximum": 1, "description": "time as a fraction of the loop" },
+                      "v": { "type": "number" },
+                      "ease": { "type": "string", "enum": ["ease-in-out", "linear", "ease-out"], "description": "easing INTO this key" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

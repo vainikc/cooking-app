@@ -1,0 +1,260 @@
+{
+  "id": "core_smash_peel_garlic",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Smash and peel garlic",
+  "intent": "Lay the flat of the knife on a garlic clove, press down with your palm to crack it, then the skin slips off.",
+  "duration_ms": 4000,
+  "elements": [
+    {
+      "id": "board",
+      "type": "rect",
+      "x": 24,
+      "y": 190,
+      "w": 272,
+      "h": 14,
+      "corner": 4,
+      "fill": "light"
+    },
+    {
+      "id": "clove",
+      "type": "prefab",
+      "name": "garlic_clove",
+      "x": 150,
+      "y": 178,
+      "size": 52,
+      "rotate": 90,
+      "animate": [
+        {
+          "prop": "scale",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.3,
+              "v": 1
+            },
+            {
+              "t": 0.38,
+              "v": 0.86
+            },
+            {
+              "t": 1,
+              "v": 0.86
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "knife",
+      "type": "prefab",
+      "name": "knife",
+      "x": 176,
+      "y": 158,
+      "size": 180,
+      "animate": [
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": -2
+            },
+            {
+              "t": 0.3,
+              "v": -2
+            },
+            {
+              "t": 0.38,
+              "v": 3
+            },
+            {
+              "t": 0.6,
+              "v": 3
+            },
+            {
+              "t": 0.7,
+              "v": -30
+            },
+            {
+              "t": 1,
+              "v": -2
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.62,
+              "v": 1
+            },
+            {
+              "t": 0.7,
+              "v": 0
+            },
+            {
+              "t": 0.95,
+              "v": 0
+            },
+            {
+              "t": 1,
+              "v": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "press",
+      "type": "arrow",
+      "role": "accent",
+      "points": [
+        [
+          184,
+          86
+        ],
+        [
+          184,
+          136
+        ]
+      ],
+      "head": "end",
+      "animate": [
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 0
+            },
+            {
+              "t": 0.38,
+              "v": 8
+            },
+            {
+              "t": 0.6,
+              "v": 8
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.6,
+              "v": 1
+            },
+            {
+              "t": 0.66,
+              "v": 0
+            },
+            {
+              "t": 0.95,
+              "v": 0
+            },
+            {
+              "t": 1,
+              "v": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skin",
+      "type": "path",
+      "fill": "light",
+      "d": "M 132 172 Q 150 160 170 170 L 166 176 Q 150 168 136 178 Z",
+      "animate": [
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.62,
+              "v": 0
+            },
+            {
+              "t": 0.68,
+              "v": 1
+            },
+            {
+              "t": 0.95,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        },
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.7,
+              "v": 0
+            },
+            {
+              "t": 0.9,
+              "v": 46
+            }
+          ]
+        },
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.7,
+              "v": 0
+            },
+            {
+              "t": 0.9,
+              "v": -30
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "Press with your palm",
+      "x": 160,
+      "y": 52,
+      "anchor": "middle",
+      "role": "base"
+    }
+  ]
+}

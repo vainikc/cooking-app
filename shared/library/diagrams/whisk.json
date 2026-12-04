@@ -1,0 +1,140 @@
+{
+  "id": "core_whisk",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Whisk",
+  "intent": "Tilt the bowl and move the whisk in quick small circles to mix and add air.",
+  "duration_ms": 3000,
+  "elements": [
+    {
+      "id": "bowl",
+      "type": "prefab",
+      "name": "bowl",
+      "x": 160,
+      "y": 150,
+      "size": 190
+    },
+    {
+      "id": "liquid",
+      "type": "path",
+      "d": "M 78 144 Q 160 137 242 144"
+    },
+    {
+      "id": "whisk",
+      "type": "prefab",
+      "name": "whisk",
+      "x": 170,
+      "y": 112,
+      "size": 140,
+      "rotate": 120,
+      "origin": [
+        150,
+        140
+      ],
+      "animate": [
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 0.25,
+              "v": 22,
+              "ease": "linear"
+            },
+            {
+              "t": 0.5,
+              "v": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 0.75,
+              "v": -22,
+              "ease": "linear"
+            },
+            {
+              "t": 1,
+              "v": 0,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": -6,
+              "ease": "linear"
+            },
+            {
+              "t": 0.25,
+              "v": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 0.5,
+              "v": 6,
+              "ease": "linear"
+            },
+            {
+              "t": 0.75,
+              "v": 0,
+              "ease": "linear"
+            },
+            {
+              "t": 1,
+              "v": -6,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "circle",
+      "type": "arrow",
+      "role": "accent",
+      "curve": true,
+      "head": "end",
+      "points": [
+        [
+          124,
+          186
+        ],
+        [
+          160,
+          196
+        ],
+        [
+          196,
+          186
+        ],
+        [
+          196,
+          174
+        ],
+        [
+          160,
+          168
+        ],
+        [
+          128,
+          175
+        ]
+      ]
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "Quick small circles",
+      "x": 160,
+      "y": 40,
+      "anchor": "middle",
+      "role": "base"
+    }
+  ]
+}

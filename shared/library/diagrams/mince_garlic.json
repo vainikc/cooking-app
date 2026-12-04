@@ -1,0 +1,161 @@
+{
+  "id": "core_mince_garlic",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Mince garlic",
+  "intent": "Rock chop: knife tip stays on the board while the handle rocks up and down over the garlic.",
+  "duration_ms": 3000,
+  "elements": [
+    {
+      "id": "board",
+      "type": "rect",
+      "x": 24,
+      "y": 190,
+      "w": 272,
+      "h": 14,
+      "corner": 4,
+      "fill": "light"
+    },
+    {
+      "id": "bit0",
+      "type": "circle",
+      "cx": 104,
+      "cy": 186,
+      "r": 2.5,
+      "fill": "light"
+    },
+    {
+      "id": "bit1",
+      "type": "circle",
+      "cx": 118,
+      "cy": 186,
+      "r": 2.5,
+      "fill": "light"
+    },
+    {
+      "id": "bit2",
+      "type": "circle",
+      "cx": 132,
+      "cy": 186,
+      "r": 2.5,
+      "fill": "light"
+    },
+    {
+      "id": "bit3",
+      "type": "circle",
+      "cx": 146,
+      "cy": 186,
+      "r": 2.5,
+      "fill": "light"
+    },
+    {
+      "id": "bit4",
+      "type": "circle",
+      "cx": 160,
+      "cy": 186,
+      "r": 2.5,
+      "fill": "light"
+    },
+    {
+      "id": "bit5",
+      "type": "circle",
+      "cx": 174,
+      "cy": 186,
+      "r": 2.5,
+      "fill": "light"
+    },
+    {
+      "id": "bit6",
+      "type": "circle",
+      "cx": 188,
+      "cy": 186,
+      "r": 2.5,
+      "fill": "light"
+    },
+    {
+      "id": "bit7",
+      "type": "circle",
+      "cx": 202,
+      "cy": 186,
+      "r": 2.5,
+      "fill": "light"
+    },
+    {
+      "id": "knife",
+      "type": "prefab",
+      "name": "knife",
+      "x": 170,
+      "y": 180,
+      "size": 170,
+      "origin": [
+        86,
+        187
+      ],
+      "animate": [
+        {
+          "prop": "rotate",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.25,
+              "v": -16
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": -16
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rock",
+      "type": "arrow",
+      "role": "accent",
+      "curve": true,
+      "head": "both",
+      "points": [
+        [
+          262,
+          96
+        ],
+        [
+          276,
+          124
+        ],
+        [
+          276,
+          156
+        ]
+      ]
+    },
+    {
+      "id": "tip",
+      "type": "circle",
+      "role": "accent",
+      "cx": 86,
+      "cy": 187,
+      "r": 5
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "Keep the tip down",
+      "x": 112,
+      "y": 70,
+      "anchor": "middle",
+      "role": "base"
+    }
+  ]
+}

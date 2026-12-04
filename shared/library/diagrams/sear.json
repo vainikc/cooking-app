@@ -1,0 +1,222 @@
+{
+  "id": "core_sear",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Sear (don't move it)",
+  "intent": "A piece of meat sits still in a hot pan, sizzling; leave it untouched until a brown crust forms.",
+  "duration_ms": 4000,
+  "elements": [
+    {
+      "id": "pan",
+      "type": "prefab",
+      "name": "pan",
+      "x": 150,
+      "y": 160,
+      "size": 220
+    },
+    {
+      "id": "flame",
+      "type": "prefab",
+      "name": "flame",
+      "x": 140,
+      "y": 214,
+      "size": 40
+    },
+    {
+      "id": "steak",
+      "type": "rect",
+      "x": 96,
+      "y": 124,
+      "w": 116,
+      "h": 22,
+      "corner": 8,
+      "fill": "light"
+    },
+    {
+      "id": "crust",
+      "type": "line",
+      "x1": 104,
+      "y1": 144,
+      "x2": 204,
+      "y2": 144
+    },
+    {
+      "id": "z0",
+      "type": "path",
+      "role": "accent",
+      "d": "M 110 116 Q 116 108 110 100 Q 104 92 110 84",
+      "animate": [
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.1,
+              "v": 1
+            },
+            {
+              "t": 0.45,
+              "v": 0
+            }
+          ]
+        },
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": 6,
+              "ease": "linear"
+            },
+            {
+              "t": 1,
+              "v": -10,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "z1",
+      "type": "path",
+      "role": "accent",
+      "d": "M 140 116 Q 146 108 140 100 Q 134 92 140 84",
+      "animate": [
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.30000000000000004,
+              "v": 1
+            },
+            {
+              "t": 0.65,
+              "v": 0
+            }
+          ]
+        },
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": 6,
+              "ease": "linear"
+            },
+            {
+              "t": 1,
+              "v": -10,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "z2",
+      "type": "path",
+      "role": "accent",
+      "d": "M 170 116 Q 176 108 170 100 Q 164 92 170 84",
+      "animate": [
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.5,
+              "v": 1
+            },
+            {
+              "t": 0.8500000000000001,
+              "v": 0
+            }
+          ]
+        },
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": 6,
+              "ease": "linear"
+            },
+            {
+              "t": 1,
+              "v": -10,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "z3",
+      "type": "path",
+      "role": "accent",
+      "d": "M 200 116 Q 206 108 200 100 Q 194 92 200 84",
+      "animate": [
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.7000000000000001,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        },
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": 6,
+              "ease": "linear"
+            },
+            {
+              "t": 1,
+              "v": -10,
+              "ease": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "Don't move it",
+      "x": 160,
+      "y": 40,
+      "anchor": "middle",
+      "role": "base"
+    },
+    {
+      "id": "label1",
+      "type": "label",
+      "text": "Let a crust form",
+      "x": 160,
+      "y": 60,
+      "anchor": "middle",
+      "role": "base"
+    }
+  ]
+}

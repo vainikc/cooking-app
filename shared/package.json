@@ -1,0 +1,12 @@
+{
+  "name": "cooking-app-shared",
+  "private": true,
+  "description": "Shared code for app + server: schemas, diagram renderer, library. The render CLI turns Diagram Specs into PNGs for the quality check.",
+  "scripts": {
+    "render": "tsx tools/render-cli.ts"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "tsx": "^4.20.0"
+  }
+}

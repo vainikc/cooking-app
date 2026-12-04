@@ -1,0 +1,170 @@
+{
+  "id": "core_flip",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Flip",
+  "intent": "Slide the spatula under once the edges set, lift and turn it over in one quick move.",
+  "duration_ms": 4000,
+  "elements": [
+    {
+      "id": "pan",
+      "type": "prefab",
+      "name": "pan",
+      "x": 150,
+      "y": 170,
+      "size": 220
+    },
+    {
+      "id": "pancake",
+      "type": "ellipse",
+      "cx": 132,
+      "cy": 156,
+      "rx": 42,
+      "ry": 8,
+      "fill": "light",
+      "animate": [
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.35,
+              "v": 0
+            },
+            {
+              "t": 0.55,
+              "v": -70
+            },
+            {
+              "t": 0.75,
+              "v": 0
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        },
+        {
+          "prop": "rotate",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.35,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": 180
+            },
+            {
+              "t": 1,
+              "v": 180
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spatula",
+      "type": "prefab",
+      "name": "spatula",
+      "x": 222,
+      "y": 152,
+      "size": 96,
+      "rotate": 180,
+      "animate": [
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0,
+              "v": 30
+            },
+            {
+              "t": 0.3,
+              "v": 0
+            },
+            {
+              "t": 0.55,
+              "v": -20
+            },
+            {
+              "t": 0.8,
+              "v": 30
+            },
+            {
+              "t": 1,
+              "v": 30
+            }
+          ]
+        },
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.35,
+              "v": 0
+            },
+            {
+              "t": 0.55,
+              "v": -40
+            },
+            {
+              "t": 0.75,
+              "v": 0
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arc",
+      "type": "arrow",
+      "role": "accent",
+      "curve": true,
+      "head": "end",
+      "points": [
+        [
+          176,
+          120
+        ],
+        [
+          150,
+          66
+        ],
+        [
+          100,
+          76
+        ],
+        [
+          96,
+          118
+        ]
+      ]
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "Flip when bubbles pop",
+      "x": 160,
+      "y": 36,
+      "anchor": "middle",
+      "role": "base"
+    }
+  ]
+}

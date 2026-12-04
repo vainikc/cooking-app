@@ -1,0 +1,372 @@
+{
+  "id": "core_dice_onion",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Dice an onion",
+  "intent": "Half onion flat side down: cut slices toward the root without cutting through it, then one cut across, so it falls into small dice.",
+  "duration_ms": 6000,
+  "elements": [
+    {
+      "id": "board",
+      "type": "rect",
+      "x": 24,
+      "y": 190,
+      "w": 272,
+      "h": 14,
+      "corner": 4,
+      "fill": "light"
+    },
+    {
+      "id": "half",
+      "type": "prefab",
+      "name": "onion_half",
+      "x": 150,
+      "y": 150,
+      "size": 176
+    },
+    {
+      "id": "v0",
+      "type": "line",
+      "role": "accent",
+      "x1": 104,
+      "y1": 112,
+      "x2": 104,
+      "y2": 189,
+      "animate": [
+        {
+          "prop": "draw",
+          "keys": [
+            {
+              "t": 0.05,
+              "v": 0
+            },
+            {
+              "t": 0.1,
+              "v": 1
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.92,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v1",
+      "type": "line",
+      "role": "accent",
+      "x1": 128,
+      "y1": 92,
+      "x2": 128,
+      "y2": 189,
+      "animate": [
+        {
+          "prop": "draw",
+          "keys": [
+            {
+              "t": 0.12000000000000001,
+              "v": 0
+            },
+            {
+              "t": 0.17,
+              "v": 1
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.92,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2",
+      "type": "line",
+      "role": "accent",
+      "x1": 152,
+      "y1": 92,
+      "x2": 152,
+      "y2": 189,
+      "animate": [
+        {
+          "prop": "draw",
+          "keys": [
+            {
+              "t": 0.19,
+              "v": 0
+            },
+            {
+              "t": 0.24,
+              "v": 1
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.92,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v3",
+      "type": "line",
+      "role": "accent",
+      "x1": 176,
+      "y1": 92,
+      "x2": 176,
+      "y2": 189,
+      "animate": [
+        {
+          "prop": "draw",
+          "keys": [
+            {
+              "t": 0.26,
+              "v": 0
+            },
+            {
+              "t": 0.31,
+              "v": 1
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.92,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v4",
+      "type": "line",
+      "role": "accent",
+      "x1": 200,
+      "y1": 112,
+      "x2": 200,
+      "y2": 189,
+      "animate": [
+        {
+          "prop": "draw",
+          "keys": [
+            {
+              "t": 0.33,
+              "v": 0
+            },
+            {
+              "t": 0.38,
+              "v": 1
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.92,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "h0",
+      "type": "line",
+      "role": "accent",
+      "x1": 76,
+      "y1": 158,
+      "x2": 222,
+      "y2": 158,
+      "animate": [
+        {
+          "prop": "draw",
+          "keys": [
+            {
+              "t": 0.45,
+              "v": 0
+            },
+            {
+              "t": 0.58,
+              "v": 1
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.92,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "knife",
+      "type": "prefab",
+      "name": "knife",
+      "x": 104,
+      "y": 72,
+      "size": 104,
+      "rotate": -90,
+      "animate": [
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0.05,
+              "v": 0
+            },
+            {
+              "t": 0.12,
+              "v": 24
+            },
+            {
+              "t": 0.19,
+              "v": 48
+            },
+            {
+              "t": 0.26,
+              "v": 72
+            },
+            {
+              "t": 0.33,
+              "v": 96
+            },
+            {
+              "t": 0.45,
+              "v": 96
+            },
+            {
+              "t": 0.6,
+              "v": 96
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 1
+            },
+            {
+              "t": 0.44,
+              "v": 0
+            },
+            {
+              "t": 0.95,
+              "v": 0
+            },
+            {
+              "t": 1,
+              "v": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "root",
+      "type": "arrow",
+      "role": "base",
+      "points": [
+        [
+          272,
+          120
+        ],
+        [
+          250,
+          140
+        ]
+      ],
+      "head": "end"
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "Keep the root on",
+      "x": 252,
+      "y": 108,
+      "anchor": "middle",
+      "role": "base"
+    }
+  ]
+}

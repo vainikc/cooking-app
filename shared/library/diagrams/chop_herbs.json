@@ -1,0 +1,107 @@
+{
+  "id": "core_chop_herbs",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Chop herbs",
+  "intent": "Gather herbs into a tight bundle and chop across with a rocking knife, keeping the tip down.",
+  "duration_ms": 3000,
+  "elements": [
+    {
+      "id": "board",
+      "type": "rect",
+      "x": 24,
+      "y": 190,
+      "w": 272,
+      "h": 14,
+      "corner": 4,
+      "fill": "light"
+    },
+    {
+      "id": "herbs1",
+      "type": "prefab",
+      "name": "herb_sprig",
+      "x": 132,
+      "y": 170,
+      "size": 80,
+      "rotate": 90
+    },
+    {
+      "id": "herbs2",
+      "type": "prefab",
+      "name": "herb_sprig",
+      "x": 140,
+      "y": 176,
+      "size": 80,
+      "rotate": 84
+    },
+    {
+      "id": "knife",
+      "type": "prefab",
+      "name": "knife",
+      "x": 184,
+      "y": 168,
+      "size": 170,
+      "origin": [
+        100,
+        175
+      ],
+      "animate": [
+        {
+          "prop": "rotate",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.25,
+              "v": -18
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": -18
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rock",
+      "type": "arrow",
+      "role": "accent",
+      "curve": true,
+      "head": "both",
+      "points": [
+        [
+          262,
+          92
+        ],
+        [
+          278,
+          120
+        ],
+        [
+          278,
+          152
+        ]
+      ]
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "Bunch them tight",
+      "x": 120,
+      "y": 70,
+      "anchor": "middle",
+      "role": "base"
+    }
+  ]
+}

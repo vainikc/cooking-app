@@ -1,0 +1,298 @@
+{
+  "id": "core_stir_saute",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Stir and saut\u00e9",
+  "intent": "Keep food moving in a hot pan with a spoon so it cooks evenly and doesn't burn.",
+  "duration_ms": 3000,
+  "elements": [
+    {
+      "id": "pan",
+      "type": "prefab",
+      "name": "pan",
+      "x": 150,
+      "y": 140,
+      "size": 220
+    },
+    {
+      "id": "flame",
+      "type": "prefab",
+      "name": "flame",
+      "x": 140,
+      "y": 196,
+      "size": 40
+    },
+    {
+      "id": "f0",
+      "type": "circle",
+      "cx": 96,
+      "cy": 130,
+      "r": 6,
+      "fill": "light",
+      "animate": [
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.25,
+              "v": -4
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": 4
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f1",
+      "type": "circle",
+      "cx": 114,
+      "cy": 130,
+      "r": 6,
+      "fill": "light",
+      "animate": [
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.25,
+              "v": 4
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": -4
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f2",
+      "type": "circle",
+      "cx": 132,
+      "cy": 130,
+      "r": 6,
+      "fill": "light",
+      "animate": [
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.25,
+              "v": -4
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": 4
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f3",
+      "type": "circle",
+      "cx": 150,
+      "cy": 130,
+      "r": 6,
+      "fill": "light",
+      "animate": [
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.25,
+              "v": 4
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": -4
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f4",
+      "type": "circle",
+      "cx": 168,
+      "cy": 130,
+      "r": 6,
+      "fill": "light",
+      "animate": [
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.25,
+              "v": -4
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": 4
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f5",
+      "type": "circle",
+      "cx": 186,
+      "cy": 130,
+      "r": 6,
+      "fill": "light",
+      "animate": [
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.25,
+              "v": 4
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": -4
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spoon",
+      "type": "prefab",
+      "name": "spatula",
+      "x": 150,
+      "y": 96,
+      "size": 110,
+      "rotate": 35,
+      "origin": [
+        195,
+        70
+      ],
+      "animate": [
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0,
+              "v": -30
+            },
+            {
+              "t": 0.5,
+              "v": 30
+            },
+            {
+              "t": 1,
+              "v": -30
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "motion",
+      "type": "arrow",
+      "role": "accent",
+      "head": "both",
+      "curve": true,
+      "points": [
+        [
+          96,
+          60
+        ],
+        [
+          150,
+          50
+        ],
+        [
+          204,
+          60
+        ]
+      ]
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "Keep it moving",
+      "x": 160,
+      "y": 228,
+      "anchor": "middle",
+      "role": "base"
+    }
+  ]
+}

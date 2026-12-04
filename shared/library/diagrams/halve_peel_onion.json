@@ -1,0 +1,307 @@
+{
+  "id": "core_halve_peel_onion",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Halve and peel an onion",
+  "intent": "Cut a whole onion in half from top to root, then peel the papery skin off one half.",
+  "duration_ms": 5000,
+  "elements": [
+    {
+      "id": "board",
+      "type": "rect",
+      "x": 24,
+      "y": 196,
+      "w": 272,
+      "h": 14,
+      "corner": 4,
+      "fill": "light"
+    },
+    {
+      "id": "onion",
+      "type": "prefab",
+      "name": "onion_whole",
+      "x": 160,
+      "y": 140,
+      "size": 104,
+      "animate": [
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.42,
+              "v": 1
+            },
+            {
+              "t": 0.48,
+              "v": 0
+            },
+            {
+              "t": 0.95,
+              "v": 0
+            },
+            {
+              "t": 1,
+              "v": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut",
+      "type": "line",
+      "role": "accent",
+      "x1": 160,
+      "y1": 80,
+      "x2": 160,
+      "y2": 194,
+      "animate": [
+        {
+          "prop": "draw",
+          "keys": [
+            {
+              "t": 0.08,
+              "v": 0
+            },
+            {
+              "t": 0.36,
+              "v": 1
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.42,
+              "v": 1
+            },
+            {
+              "t": 0.48,
+              "v": 0
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "half_l",
+      "type": "prefab",
+      "name": "onion_half",
+      "x": 104,
+      "y": 164,
+      "size": 84,
+      "animate": [
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.45,
+              "v": 0
+            },
+            {
+              "t": 0.52,
+              "v": 1
+            },
+            {
+              "t": 0.95,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "half_r",
+      "type": "prefab",
+      "name": "onion_half",
+      "x": 216,
+      "y": 164,
+      "size": 84,
+      "animate": [
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.45,
+              "v": 0
+            },
+            {
+              "t": 0.52,
+              "v": 1
+            },
+            {
+              "t": 0.95,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "peel",
+      "type": "arrow",
+      "role": "accent",
+      "curve": true,
+      "head": "end",
+      "points": [
+        [
+          180,
+          160
+        ],
+        [
+          196,
+          122
+        ],
+        [
+          232,
+          120
+        ],
+        [
+          262,
+          138
+        ]
+      ],
+      "animate": [
+        {
+          "prop": "draw",
+          "keys": [
+            {
+              "t": 0.58,
+              "v": 0
+            },
+            {
+              "t": 0.85,
+              "v": 1
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.57,
+              "v": 0
+            },
+            {
+              "t": 0.58,
+              "v": 1
+            },
+            {
+              "t": 0.95,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "Cut through the root",
+      "x": 160,
+      "y": 54,
+      "anchor": "middle",
+      "role": "base",
+      "animate": [
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.42,
+              "v": 1
+            },
+            {
+              "t": 0.48,
+              "v": 0
+            },
+            {
+              "t": 0.95,
+              "v": 0
+            },
+            {
+              "t": 1,
+              "v": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label1",
+      "type": "label",
+      "text": "Peel off the skin",
+      "x": 160,
+      "y": 54,
+      "anchor": "middle",
+      "role": "base",
+      "animate": [
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.56,
+              "v": 1
+            },
+            {
+              "t": 0.94,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

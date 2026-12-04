@@ -1,0 +1,233 @@
+{
+  "id": "core_slice",
+  "schema_version": 1,
+  "kind": "technique",
+  "title": "Slice evenly",
+  "intent": "Knife cuts straight down through a carrot, moving along to make even slices of the same thickness.",
+  "duration_ms": 4000,
+  "elements": [
+    {
+      "id": "board",
+      "type": "rect",
+      "x": 24,
+      "y": 190,
+      "w": 272,
+      "h": 14,
+      "corner": 4,
+      "fill": "light"
+    },
+    {
+      "id": "carrot",
+      "type": "prefab",
+      "name": "carrot",
+      "x": 150,
+      "y": 166,
+      "size": 220
+    },
+    {
+      "id": "s0",
+      "type": "line",
+      "role": "accent",
+      "x1": 86,
+      "y1": 140,
+      "x2": 86,
+      "y2": 190,
+      "animate": [
+        {
+          "prop": "draw",
+          "keys": [
+            {
+              "t": 0.12,
+              "v": 0
+            },
+            {
+              "t": 0.2,
+              "v": 1
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.92,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s1",
+      "type": "line",
+      "role": "accent",
+      "x1": 106,
+      "y1": 140,
+      "x2": 106,
+      "y2": 190,
+      "animate": [
+        {
+          "prop": "draw",
+          "keys": [
+            {
+              "t": 0.37,
+              "v": 0
+            },
+            {
+              "t": 0.45,
+              "v": 1
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.92,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "type": "line",
+      "role": "accent",
+      "x1": 126,
+      "y1": 140,
+      "x2": 126,
+      "y2": 190,
+      "animate": [
+        {
+          "prop": "draw",
+          "keys": [
+            {
+              "t": 0.62,
+              "v": 0
+            },
+            {
+              "t": 0.7,
+              "v": 1
+            }
+          ]
+        },
+        {
+          "prop": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.92,
+              "v": 1
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "knife",
+      "type": "prefab",
+      "name": "knife",
+      "x": 90,
+      "y": 104,
+      "size": 150,
+      "rotate": -90,
+      "animate": [
+        {
+          "prop": "dx",
+          "keys": [
+            {
+              "t": 0,
+              "v": -4
+            },
+            {
+              "t": 0.25,
+              "v": 16
+            },
+            {
+              "t": 0.5,
+              "v": 36
+            },
+            {
+              "t": 0.75,
+              "v": 56
+            },
+            {
+              "t": 1,
+              "v": -4
+            }
+          ]
+        },
+        {
+          "prop": "dy",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.12,
+              "v": 14
+            },
+            {
+              "t": 0.25,
+              "v": 0
+            },
+            {
+              "t": 0.37,
+              "v": 14
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.62,
+              "v": 14
+            },
+            {
+              "t": 0.75,
+              "v": 0
+            },
+            {
+              "t": 1,
+              "v": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label0",
+      "type": "label",
+      "text": "Same thickness each time",
+      "x": 160,
+      "y": 50,
+      "anchor": "middle",
+      "role": "base"
+    }
+  ]
+}
