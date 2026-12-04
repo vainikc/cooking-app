@@ -33,6 +33,7 @@ import {
   Recipe,
   store,
 } from '@/lib/recipes';
+import { saveRecipeDiagrams } from '@/lib/diagrams';
 import { colors, radius, space, type } from '@/lib/theme';
 
 export default function RecipeScreen() {
@@ -66,6 +67,7 @@ export default function RecipeScreen() {
     setSaving(true);
     try {
       await store.save(recipe);
+      await saveRecipeDiagrams(recipe.id); // generated diagrams + quality-gate results
       draftStore.remove(recipe.id);
       setDirty(false);
       return true;

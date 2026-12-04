@@ -14,10 +14,13 @@ from dataclasses import dataclass, field
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel
 from google import genai
 
 import costs
+import schemas
 from analyze import AnalysisError, analyze, safe_filename
+from diagrams import diagrams_for_recipe, sketch
 from config import UPLOADS
 from gen import make_client
 from ingest import IngestError, Ingested, ingest_file, ingest_link, ingest_text
@@ -40,7 +43,7 @@ def client() -> genai.Client:
 # ---------------------------------------------------------------------------
 # Jobs (in memory; fine for one server on your Mac)
 # ---------------------------------------------------------------------------
-STAGES = ["Reading recipe", "Organizing steps and check-ins", "Double-checking"]
+STAGES = ["Reading recipe", "Organizing steps and check-ins", "Sketching diagrams", "Final check"]
 
 
 @dataclass
@@ -83,6 +86,14 @@ async def _run(job: Job, make_ingested) -> None:
         job.stage = 1
         recipe = await analyze(client(), ing, job.id)
         job.stage = 2
+        specs, refs, gate_results = await diagrams_for_recipe(client(), recipe, job.id)
+        job.stage = 3
+        recipe["diagrams"] = refs
+        problems = schemas.errors("recipe", recipe)
+        if problems:  # should never happen; refs are built by us
+            logger.error("recipe invalid after adding diagrams: %s", problems[:3])
+            raise AnalysisError("Something went wrong preparing that recipe. Please try again.")
+        job.diagrams, job.gate_results = specs, gate_results
         job.recipe = recipe
         job.status = "done"
         for name in ing.uploaded_files:  # tidy up Gemini Files
@@ -158,16 +169,30 @@ def get_job(job_id: str):
     return job.public()
 
 
+class SketchRequest(BaseModel):
+    description: str
+    session: str = "sketch"
+    recipe_title: str = ""
+
+
+@app.post("/diagrams/sketch")
+async def sketch_diagram(req: SketchRequest):
+    """Mid-cook fallback: generate + quality-gate one diagram (a few seconds)."""
+    result = await sketch(client(), req.description, req.session, req.recipe_title)
+    return result
+
+
 @app.get("/costs")
 def get_costs():
     entries = costs.read_all()
     uploads = [e for e in entries if e["category"] == "upload"]
     cooks = [e for e in entries if e["category"] == "cook"]
+    sessions = {e["job"] for e in cooks if e["kind"] == "live_session"}
     by_job: dict[str, float] = {}
     for e in uploads:
         by_job[e["job"]] = by_job.get(e["job"], 0) + e["cost_usd"]
     return {
         "entries": entries[-500:],
         "uploads": {"count": len(by_job), "total_usd": round(sum(by_job.values()), 4)},
-        "cooks": {"count": len(cooks), "total_usd": round(sum(e["cost_usd"] for e in cooks), 4)},
+        "cooks": {"count": len(sessions), "total_usd": round(sum(e["cost_usd"] for e in cooks), 4)},
     }

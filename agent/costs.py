@@ -19,10 +19,10 @@ def _append(entry: dict) -> None:
         f.write(json.dumps(entry) + "\n")
 
 
-def record_generate(*, job: str, kind: str, model: str, usage: Any, ref: str = "") -> float:
+def record_generate(*, job: str, kind: str, model: str, usage: Any, ref: str = "", category: str = "upload") -> float:
     """Log one generate_content call. `usage` is response.usage_metadata.
 
-    kind: 'analysis' | 'diagram' | 'quality_check'. Returns the estimated cost in USD.
+    kind: 'analysis' | 'diagram' | 'quality_check'. category: 'upload' | 'cook'. Returns the estimated cost in USD.
     """
     p = price_for(model)
     prompt = getattr(usage, "prompt_token_count", 0) or 0
@@ -33,7 +33,7 @@ def record_generate(*, job: str, kind: str, model: str, usage: Any, ref: str = "
         {
             "ts": time.time(),
             "job": job,
-            "category": "upload",
+            "category": category,
             "kind": kind,
             "ref": ref,
             "model": model,

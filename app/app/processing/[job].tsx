@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/ui';
 import { getJob, JobStatus } from '@/lib/api';
+import { putPendingDiagrams, RecipeDiagrams } from '@/lib/diagrams';
 import { draftStore } from '@/lib/recipes';
 import { colors, space, type } from '@/lib/theme';
 
@@ -27,6 +28,10 @@ export default function Processing() {
         if (s.status === 'done' && s.recipe && !done.current) {
           done.current = true;
           draftStore.put(s.recipe);
+          putPendingDiagrams(s.recipe.id, {
+            specs: s.diagrams,
+            gate_results: s.gate_results,
+          } as RecipeDiagrams);
           router.replace(`/recipe/${s.recipe.id}?draft=1`);
           return;
         }

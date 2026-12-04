@@ -39,7 +39,7 @@ logger = logging.getLogger("chef")
 # ---------------------------------------------------------------------------
 # Settings you might want to tweak during testing
 # ---------------------------------------------------------------------------
-GEMINI_MODEL = "gemini-3.8-live"
+GEMINI_MODEL = "gemini-4-live"  # switched from gemini-3.8-live (Google: previous generation)
 CHEF_VOICE = "Puck"  # one of Gemini's built-in voices
 CHEF_NAME = "Chef"
 

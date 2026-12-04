@@ -191,14 +191,15 @@ function elementOps(el: InternalElement, t: number): Op[] {
 }
 
 // ---- templates (reference cards) --------------------------------------------
+// Drawn ~2x real scale so they read on a phone; the ratio between objects is kept.
 const COMPARE_SIZE: Record<string, number> = {
-  pea: 30,
-  chickpea: 36,
-  blueberry: 38,
-  grape: 46,
-  coin: 64,
-  fingertip: 44,
-  thumb: 56,
+  pea: 56,
+  chickpea: 64,
+  blueberry: 68,
+  grape: 80,
+  coin: 100,
+  fingertip: 70,
+  thumb: 84,
 };
 
 function compareObject(kind: string, cx: number, cy: number, s: number): InternalElement[] {
@@ -248,6 +249,7 @@ const PULSE: Anim = {
 };
 
 function cutPiece(piece: string, cx: number, cy: number, s: number): InternalElement[] {
+  s = Math.min(s, 84);
   const h = s / 2;
   const a = (el: InternalElement): InternalElement => ({ ...el, role: 'accent', animate: [PULSE], origin: [cx, cy] });
   switch (piece) {
@@ -263,7 +265,8 @@ function cutPiece(piece: string, cx: number, cy: number, s: number): InternalEle
     }
     default: {
       // isometric-ish cube (dice / chunk)
-      const k = piece === 'chunk' ? s * 1.3 : s;
+      // capped so it never collides with the ≈ sign in the middle
+      const k = Math.min(piece === 'chunk' ? s * 1.3 : s, 84);
       const q = k / 2;
       const o = k * 0.28;
       return [
@@ -316,10 +319,10 @@ export function templateElements(spec: DiagramSpec): InternalElement[] {
     case 'size_guide': {
       const s = COMPARE_SIZE[tp.compare_to ?? 'pea'] ?? 30;
       return [
-        ...cutPiece(tp.piece ?? 'dice', 105, 110, s),
-        { id: 'approx', type: 'path', d: 'M 148 104 Q 154 98 160 104 Q 166 110 172 104 M 148 116 Q 154 110 160 116 Q 166 122 172 116' },
-        ...compareObject(tp.compare_to ?? 'pea', 215, 110, s),
-        ...caption(tp.caption, W / 2, 200),
+        ...cutPiece(tp.piece ?? 'dice', 92, 108, s),
+        { id: 'approx', type: 'path', d: 'M 146 100 Q 153 93 160 100 Q 167 107 174 100 M 146 114 Q 153 107 160 114 Q 167 121 174 114' },
+        ...compareObject(tp.compare_to ?? 'pea', 228, 108, s),
+        ...caption(tp.caption, W / 2, 212),
       ];
     }
     case 'doneness_strip': {

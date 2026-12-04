@@ -1,5 +1,7 @@
 // Talks to our server (agent/api.py). API keys live only on the server.
+import type { DiagramSpec } from '@shared/types/diagram';
 import type { Recipe } from '@shared/types/recipe';
+import type { GateResult } from './diagrams';
 
 const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 
@@ -10,8 +12,8 @@ export type JobStatus = {
   stages: string[];
   error: string | null;
   recipe: Recipe | null;
-  diagrams: unknown[];
-  gate_results: unknown[];
+  diagrams: DiagramSpec[];
+  gate_results: GateResult[];
   cost_usd: number;
   seconds: number;
 };

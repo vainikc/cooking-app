@@ -44,6 +44,7 @@ async def generate(
     kind: str,
     ref: str = "",
     timeout_s: float = 120,
+    category: str = "upload",
 ):
     """Try each model in order. Returns (response, model_used).
 
@@ -67,7 +68,7 @@ async def generate(
             logger.warning("%s gave no answer within %ss, trying next model", model, timeout_s)
             last = e
             continue
-        costs.record_generate(job=job, kind=kind, model=model, usage=resp.usage_metadata, ref=ref)
+        costs.record_generate(job=job, kind=kind, model=model, usage=resp.usage_metadata, ref=ref, category=category)
         if model != models[0]:
             logger.info("used fallback model %s for %s", model, kind)
         return resp, model
