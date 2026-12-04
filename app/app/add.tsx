@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+// Recipe import (extended style): link, PDF, photo, video, pasted text.
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
@@ -9,23 +9,31 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BackButton, PrimaryButton } from '@/components/ui';
+import {
+  BackButton,
+  Button,
+  Card,
+  IconBadge,
+  Screen,
+  TextField,
+  Txt,
+} from '@/components/ds';
 import { startAnalysis, UploadKind } from '@/lib/api';
-import { colors, radius, space, type } from '@/lib/theme';
+import { profileForAI, useProfile } from '@/lib/profile';
+import { color, radius, shadow, space } from '@/theme';
+import { Icon, IconName } from '@/theme/Icon';
 
 type Option = {
   kind: UploadKind;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   title: string;
   sub: string;
+  tone: string;
+  fg: string;
 };
 
 const OPTIONS: Option[] = [
@@ -34,34 +42,45 @@ const OPTIONS: Option[] = [
     icon: 'link',
     title: 'Link',
     sub: 'A recipe website, YouTube, TikTok or Instagram',
-  },
-  {
-    kind: 'pdf',
-    icon: 'document-text-outline',
-    title: 'PDF',
-    sub: 'From your Files',
+    tone: color.tagCarb,
+    fg: color.text,
   },
   {
     kind: 'photo',
-    icon: 'camera-outline',
+    icon: 'photo_camera',
     title: 'Photo',
     sub: 'Cookbook page, recipe card or screenshot',
+    tone: color.tagFat,
+    fg: color.text,
   },
   {
     kind: 'video',
-    icon: 'videocam-outline',
+    icon: 'movie',
     title: 'Video',
     sub: 'A cooking video you saved',
+    tone: color.secondaryContainer,
+    fg: color.onSecondaryContainer,
+  },
+  {
+    kind: 'pdf',
+    icon: 'picture_as_pdf',
+    title: 'PDF',
+    sub: 'From your Files',
+    tone: color.tagProtein,
+    fg: color.text,
   },
   {
     kind: 'text',
-    icon: 'clipboard-outline',
+    icon: 'content_paste',
     title: 'Paste text',
     sub: 'Copy a recipe from anywhere',
+    tone: color.tertiaryContainer,
+    fg: color.onTertiaryContainer,
   },
 ];
 
 export default function AddRecipe() {
+  const profile = useProfile();
   const [open, setOpen] = useState<UploadKind | null>(null);
   const [url, setUrl] = useState('');
   const [text, setText] = useState('');
@@ -73,7 +92,10 @@ export default function AddRecipe() {
   ) {
     setBusy(true);
     try {
-      const jobId = await startAnalysis(kind, input);
+      const jobId = await startAnalysis(kind, {
+        ...input,
+        profile: profileForAI(profile),
+      });
       router.replace(`/processing/${jobId}`);
     } catch (e) {
       Alert.alert("Couldn't start", e instanceof Error ? e.message : String(e));
@@ -120,11 +142,10 @@ export default function AddRecipe() {
     }
     if (res.canceled) return;
     const a = res.assets[0];
-    const fallbackName = kind === 'photo' ? 'photo.jpg' : 'video.mov';
     submit(kind, {
       file: {
         uri: a.uri,
-        name: a.fileName ?? fallbackName,
+        name: a.fileName ?? (kind === 'photo' ? 'photo.jpg' : 'video.mov'),
         mimeType:
           a.mimeType ?? (kind === 'photo' ? 'image/jpeg' : 'video/quicktime'),
       },
@@ -134,10 +155,13 @@ export default function AddRecipe() {
   function choose(kind: UploadKind) {
     if (kind === 'pdf') return pickPdf();
     if (kind === 'photo' || kind === 'video') {
-      const label = kind === 'photo' ? 'Take a photo' : 'Record a video';
       return ActionSheetIOS.showActionSheetWithOptions(
         {
-          options: ['Choose from library', label, 'Cancel'],
+          options: [
+            'Choose from library',
+            kind === 'photo' ? 'Take a photo' : 'Record a video',
+            'Cancel',
+          ],
           cancelButtonIndex: 2,
         },
         (i) => {
@@ -150,29 +174,24 @@ export default function AddRecipe() {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-      >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
-          <BackButton />
-          <Text style={[type.largeTitle, { marginTop: space.sm }]}>
-            Add a recipe
-          </Text>
-          <Text
-            style={[
-              type.callout,
-              { marginTop: space.xs, marginBottom: space.lg },
-            ]}
-          >
-            We&apos;ll turn it into steps and check-ins for your cooking
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={{ flex: 1 }}
+    >
+      <Screen>
+        <BackButton />
+        <View style={{ gap: space.xs }}>
+          <Txt v="labelMd" c={color.textMuted}>
+            Add your own recipe
+          </Txt>
+          <Txt v="displayLgMobile">Where&apos;s the recipe?</Txt>
+          <Txt v="bodyMd" c={color.textMuted}>
+            I&apos;ll turn it into steps, check-ins and diagrams for your
             assistant.
-          </Text>
+          </Txt>
+        </View>
 
+        <View style={{ gap: space.md }}>
           {OPTIONS.map((o) => (
             <View key={o.kind}>
               <Pressable
@@ -180,87 +199,82 @@ export default function AddRecipe() {
                 disabled={busy}
                 style={({ pressed }) => [
                   styles.option,
-                  pressed && { opacity: 0.8 },
+                  shadow.sm,
+                  pressed && { backgroundColor: color.tile },
                 ]}
               >
-                <Ionicons
-                  name={o.icon}
-                  size={26}
-                  color={colors.accent}
-                  style={{ width: 32 }}
-                />
-                <View style={{ flex: 1 }}>
-                  <Text style={type.headline}>{o.title}</Text>
-                  <Text style={type.footnote}>{o.sub}</Text>
+                <IconBadge icon={o.icon} bg={o.tone} fg={o.fg} sizePx={44} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Txt v="titleMd">{o.title}</Txt>
+                  <Txt v="bodyMd" c={color.textMuted}>
+                    {o.sub}
+                  </Txt>
                 </View>
+                <Icon
+                  name={
+                    open === o.kind ? 'keyboard_arrow_down' : 'chevron_right'
+                  }
+                  size={20}
+                  color={color.textMuted}
+                />
               </Pressable>
 
               {open === 'link' && o.kind === 'link' && (
-                <View style={styles.inputBox}>
-                  <TextInput
+                <Card style={styles.inline}>
+                  <TextField
                     value={url}
                     onChangeText={setUrl}
                     placeholder="https://"
                     autoCapitalize="none"
                     autoCorrect={false}
                     keyboardType="url"
-                    style={styles.input}
                     autoFocus
                   />
-                  <PrimaryButton
+                  <Button
                     title="Read recipe"
+                    icon="arrow_forward"
+                    full
                     onPress={() => submit('link', { url })}
                     disabled={!url.trim()}
                     loading={busy}
                   />
-                </View>
+                </Card>
               )}
               {open === 'text' && o.kind === 'text' && (
-                <View style={styles.inputBox}>
-                  <TextInput
+                <Card style={styles.inline}>
+                  <TextField
                     value={text}
                     onChangeText={setText}
                     placeholder="Paste the recipe here"
                     multiline
-                    style={[
-                      styles.input,
-                      { minHeight: 160, textAlignVertical: 'top' },
-                    ]}
                     autoFocus
                   />
-                  <PrimaryButton
+                  <Button
                     title="Read recipe"
+                    icon="arrow_forward"
+                    full
                     onPress={() => submit('text', { text })}
                     disabled={text.trim().length < 40}
                     loading={busy}
                   />
-                </View>
+                </Card>
               )}
             </View>
           ))}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        </View>
+      </Screen>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: space.lg, paddingTop: space.sm, paddingBottom: 60 },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    paddingVertical: space.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.separator,
-  },
-  inputBox: { paddingVertical: space.md, gap: space.md },
-  input: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
     padding: space.md,
-    fontSize: 17,
-    color: colors.text,
+    borderRadius: radius.xl,
+    backgroundColor: color.card,
   },
+  inline: { marginTop: space.sm, gap: space.md },
 });

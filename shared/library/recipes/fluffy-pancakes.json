@@ -2,34 +2,112 @@
   "id": "lib_fluffy_pancakes",
   "schema_version": 1,
   "title": "Fluffy Pancakes",
+  "description": "Thick, fluffy pancakes with golden edges, plus the secret of not over-mixing.",
   "servings": 3,
   "total_time_min": 25,
   "difficulty": "easy",
-  "source": { "type": "library", "attribution": "AI Cooking Teacher kitchen" },
+  "tags": [
+    "breakfast",
+    "vegetarian",
+    "baking"
+  ],
+  "source": {
+    "type": "library",
+    "attribution": "AI Cooking Teacher kitchen"
+  },
   "ingredients": [
-    { "name": "all-purpose flour", "quantity": 190, "unit": "g", "prep_note": "about 1.5 cups", "inferred": false },
-    { "name": "sugar", "quantity": 2, "unit": "tbsp", "inferred": false },
-    { "name": "baking powder", "quantity": 2, "unit": "tsp", "inferred": false },
-    { "name": "salt", "quantity": 0.5, "unit": "tsp", "inferred": false },
-    { "name": "milk", "quantity": 300, "unit": "ml", "inferred": false },
-    { "name": "egg", "quantity": 1, "unit": "large", "inferred": false },
-    { "name": "butter", "quantity": 30, "unit": "g", "prep_note": "melted, plus a little for the pan", "inferred": false }
+    {
+      "name": "all-purpose flour",
+      "quantity": 190,
+      "unit": "g",
+      "prep_note": "about 1.5 cups",
+      "inferred": false,
+      "group": "base"
+    },
+    {
+      "name": "sugar",
+      "quantity": 2,
+      "unit": "tbsp",
+      "inferred": false,
+      "group": "seasoning"
+    },
+    {
+      "name": "baking powder",
+      "quantity": 2,
+      "unit": "tsp",
+      "inferred": false,
+      "group": "seasoning"
+    },
+    {
+      "name": "salt",
+      "quantity": 0.5,
+      "unit": "tsp",
+      "inferred": false,
+      "group": "seasoning"
+    },
+    {
+      "name": "milk",
+      "quantity": 300,
+      "unit": "ml",
+      "inferred": false,
+      "group": "dairy"
+    },
+    {
+      "name": "egg",
+      "quantity": 1,
+      "unit": "large",
+      "inferred": false,
+      "group": "protein"
+    },
+    {
+      "name": "butter",
+      "quantity": 30,
+      "unit": "g",
+      "prep_note": "melted, plus a little for the pan",
+      "inferred": false,
+      "group": "dairy"
+    }
   ],
   "equipment": [
-    { "name": "large bowl", "inferred": false },
-    { "name": "jug or second bowl", "inferred": false },
-    { "name": "whisk", "inferred": false },
-    { "name": "frying pan or griddle", "inferred": false },
-    { "name": "spatula", "inferred": false },
-    { "name": "ladle or measuring cup", "inferred": false }
+    {
+      "name": "large bowl",
+      "inferred": false
+    },
+    {
+      "name": "jug or second bowl",
+      "inferred": false
+    },
+    {
+      "name": "whisk",
+      "inferred": false
+    },
+    {
+      "name": "frying pan or griddle",
+      "inferred": false
+    },
+    {
+      "name": "spatula",
+      "inferred": false
+    },
+    {
+      "name": "ladle or measuring cup",
+      "inferred": false
+    }
   ],
   "steps": [
     {
       "id": "s1",
       "instruction": "In the large bowl, whisk together the flour, sugar, baking powder and salt.",
       "timer_needed": false,
-      "techniques": [{ "core_id": "whisk", "name": "whisk dry ingredients" }],
-      "stove_moment": { "needed": false },
+      "techniques": [
+        {
+          "core_id": "whisk",
+          "name": "whisk dry ingredients"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
       "common_mistakes": [],
       "inferred_fields": []
     },
@@ -37,9 +115,18 @@
       "id": "s2",
       "instruction": "In the jug, whisk the milk, egg and melted butter until smooth.",
       "timer_needed": false,
-      "techniques": [{ "core_id": "whisk", "name": "whisk wet ingredients" }],
-      "stove_moment": { "needed": false },
-      "common_mistakes": ["Adding very hot butter to the egg can scramble it — let it cool a minute."],
+      "techniques": [
+        {
+          "core_id": "whisk",
+          "name": "whisk wet ingredients"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Adding very hot butter to the egg can scramble it — let it cool a minute."
+      ],
       "inferred_fields": []
     },
     {
@@ -47,19 +134,41 @@
       "instruction": "Pour the wet mix into the dry and gently fold together until just combined. A few small lumps are fine. Let the batter rest while the pan heats.",
       "duration_min": 5,
       "timer_needed": true,
-      "techniques": [{ "core_id": "fold", "name": "fold batter" }],
-      "check_moment": { "ask_to_see": "the batter in the bowl", "looks_right": "Thick and a bit lumpy, no dry flour pockets. It should fall off the spoon in a slow ribbon." },
-      "stove_moment": { "needed": false },
-      "common_mistakes": ["Over-mixing until perfectly smooth — makes the pancakes tough and flat."],
+      "techniques": [
+        {
+          "core_id": "fold",
+          "name": "fold batter"
+        }
+      ],
+      "check_moment": {
+        "ask_to_see": "the batter in the bowl",
+        "looks_right": "Thick and a bit lumpy, no dry flour pockets. It should fall off the spoon in a slow ribbon."
+      },
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Over-mixing until perfectly smooth — makes the pancakes tough and flat."
+      ],
       "inferred_fields": []
     },
     {
       "id": "s4",
       "instruction": "Heat the pan over medium heat and wipe it with a little butter. Pour in about a quarter cup of batter per pancake.",
       "timer_needed": false,
-      "techniques": [{ "core_id": "heat_levels", "name": "medium heat" }],
-      "stove_moment": { "needed": true, "show": "Show the pan: the butter should sizzle gently when the batter goes in, not smoke." },
-      "common_mistakes": ["Pan too hot — the outside burns before the middle cooks."],
+      "techniques": [
+        {
+          "core_id": "heat_levels",
+          "name": "medium heat"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pan: the butter should sizzle gently when the batter goes in, not smoke."
+      },
+      "common_mistakes": [
+        "Pan too hot — the outside burns before the middle cooks."
+      ],
       "inferred_fields": []
     },
     {
@@ -67,19 +176,43 @@
       "instruction": "Cook until bubbles pop on the surface and the edges look set, then flip and cook the other side until golden.",
       "duration_min": 3,
       "timer_needed": false,
-      "techniques": [{ "core_id": "flip", "name": "flip pancakes" }],
-      "check_moment": { "ask_to_see": "the pancake in the pan before flipping", "looks_right": "Bubbles popping and staying open across the top, edges matte and set." },
-      "stove_moment": { "needed": true, "show": "Show the pancake so we can catch the right moment to flip." },
-      "common_mistakes": ["Flipping too early — the pancake tears.", "Pressing down with the spatula — squashes out the fluffiness."],
+      "techniques": [
+        {
+          "core_id": "flip",
+          "name": "flip pancakes"
+        }
+      ],
+      "check_moment": {
+        "ask_to_see": "the pancake in the pan before flipping",
+        "looks_right": "Bubbles popping and staying open across the top, edges matte and set."
+      },
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pancake so we can catch the right moment to flip."
+      },
+      "common_mistakes": [
+        "Flipping too early — the pancake tears.",
+        "Pressing down with the spatula — squashes out the fluffiness."
+      ],
       "inferred_fields": []
     },
     {
       "id": "s6",
       "instruction": "Repeat with the rest of the batter, adding a little butter to the pan between batches. Serve warm.",
       "timer_needed": false,
-      "techniques": [{ "core_id": "flip", "name": "flip pancakes" }],
-      "check_moment": { "ask_to_see": "a finished pancake", "looks_right": "Even golden brown on both sides, puffed up, cooked through in the middle." },
-      "stove_moment": { "needed": false },
+      "techniques": [
+        {
+          "core_id": "flip",
+          "name": "flip pancakes"
+        }
+      ],
+      "check_moment": {
+        "ask_to_see": "a finished pancake",
+        "looks_right": "Even golden brown on both sides, puffed up, cooked through in the middle."
+      },
+      "stove_moment": {
+        "needed": false
+      },
       "common_mistakes": [],
       "inferred_fields": []
     }

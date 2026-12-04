@@ -61,6 +61,9 @@ RULES
 9. common_mistakes: 0-3 short, specific mistakes beginners make at that step (include safety).
 10. Step ids are "s1", "s2", ... in order. Warnings may reference a step_id.
 11. difficulty: easy/medium/hard for a beginner. total_time_min includes prep.
+13. description: one or two appealing sentences about the dish, in your own words.
+    tags: every category that fits (quick = 30 min or less total).
+    Ingredient group: base, protein, vegetable, aromatics, sauce, dairy, seasoning, garnish or other.
 12. If the input is NOT a cooking recipe (or has no usable recipe), set is_recipe=false and give a short,
     friendly not_recipe_reason. Do not invent a recipe from nothing.
 Output only JSON matching the schema."""

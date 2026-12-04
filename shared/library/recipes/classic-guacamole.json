@@ -1,0 +1,192 @@
+{
+  "id": "lib_classic_guacamole",
+  "schema_version": 1,
+  "title": "Classic Guacamole",
+  "description": "Chunky guacamole with lime, red onion, chili and cilantro. No cooking, all knife skills.",
+  "servings": 4,
+  "total_time_min": 10,
+  "difficulty": "easy",
+  "tags": [
+    "quick",
+    "vegan",
+    "vegetarian",
+    "knife_skills"
+  ],
+  "source": {
+    "type": "library",
+    "attribution": "AI Cooking Teacher kitchen"
+  },
+  "ingredients": [
+    {
+      "name": "ripe avocados",
+      "inferred": false,
+      "group": "base",
+      "quantity": 3,
+      "unit": "whole"
+    },
+    {
+      "name": "lime",
+      "inferred": false,
+      "group": "seasoning",
+      "quantity": 1,
+      "unit": "whole",
+      "prep_note": "juiced"
+    },
+    {
+      "name": "red onion",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 0.25,
+      "unit": "whole",
+      "prep_note": "finely diced"
+    },
+    {
+      "name": "jalapeño",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 0.5,
+      "unit": "whole",
+      "prep_note": "seeded and minced"
+    },
+    {
+      "name": "tomato",
+      "inferred": false,
+      "group": "vegetable",
+      "quantity": 1,
+      "unit": "small",
+      "prep_note": "diced"
+    },
+    {
+      "name": "cilantro",
+      "inferred": false,
+      "group": "garnish",
+      "quantity": 1,
+      "unit": "handful",
+      "prep_note": "chopped"
+    },
+    {
+      "name": "salt",
+      "inferred": false,
+      "group": "seasoning",
+      "quantity": 0.5,
+      "unit": "tsp"
+    }
+  ],
+  "equipment": [
+    {
+      "name": "cutting board",
+      "inferred": false
+    },
+    {
+      "name": "chef's knife",
+      "inferred": false
+    },
+    {
+      "name": "bowl",
+      "inferred": false
+    },
+    {
+      "name": "fork",
+      "inferred": false
+    },
+    {
+      "name": "spoon",
+      "inferred": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "instruction": "Finely dice the red onion and mince the jalapeño. Dice the tomato.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "claw_grip",
+          "name": "claw grip"
+        },
+        {
+          "core_id": "dice_onion",
+          "name": "dice red onion"
+        },
+        {
+          "core_id": "mince_garlic",
+          "name": "mince chili"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Touching your eyes after cutting chili: wash your hands."
+      ],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the board",
+        "looks_right": "Tiny, even onion pieces; chili finely minced."
+      }
+    },
+    {
+      "id": "s2",
+      "instruction": "Chop the cilantro.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "chop_herbs",
+          "name": "chop herbs"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the cilantro",
+        "looks_right": "Finely chopped leaves and tender stems."
+      }
+    },
+    {
+      "id": "s3",
+      "instruction": "Halve the avocados around the stone, twist apart, remove the stone and scoop the flesh into the bowl.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "name": "avocado halving"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Holding the avocado in your palm while stabbing the stone: lift it out with a spoon instead."
+      ],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the avocado halves",
+        "looks_right": "Bright green, soft but not brown or stringy."
+      }
+    },
+    {
+      "id": "s4",
+      "instruction": "Mash with a fork, leaving some chunks, then fold in everything else with the lime juice and salt. Taste and adjust.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "fold",
+          "name": "fold"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the guacamole",
+        "looks_right": "Chunky, bright green, no watery puddle."
+      }
+    }
+  ],
+  "diagrams": [],
+  "warnings": []
+}

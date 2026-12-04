@@ -1,63 +1,31 @@
-// Small shared UI pieces in the app's style.
-import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+// Compatibility layer: older screens import these. They forward to the design
+// system in components/ds so everything looks the same.
 import { ReactNode } from 'react';
+import { StyleProp, View, ViewStyle } from 'react-native';
 import {
-  ActivityIndicator,
-  Pressable,
-  StyleProp,
-  StyleSheet,
-  Text,
-  View,
-  ViewStyle,
-} from 'react-native';
-import { colors, radius, space, type } from '@/lib/theme';
+  BackButton as DsBack,
+  Card as DsCard,
+  Tag,
+  Txt,
+} from '@/components/ds';
+import { color, space } from '@/theme';
 
-export function PrimaryButton(props: {
-  title: string;
-  onPress: () => void;
-  disabled?: boolean;
-  loading?: boolean;
-  style?: StyleProp<ViewStyle>;
-  variant?: 'accent' | 'plain';
-}) {
-  const plain = props.variant === 'plain';
+export function BackButton() {
   return (
-    <Pressable
-      onPress={props.onPress}
-      disabled={props.disabled || props.loading}
-      style={({ pressed }) => [
-        styles.button,
-        plain ? styles.buttonPlain : styles.buttonAccent,
-        (props.disabled || pressed) && { opacity: props.disabled ? 0.4 : 0.85 },
-        props.style,
-      ]}
-    >
-      {props.loading ? (
-        <ActivityIndicator color={plain ? colors.accent : colors.onAccent} />
-      ) : (
-        <Text style={[styles.buttonText, plain && { color: colors.accent }]}>
-          {props.title}
-        </Text>
-      )}
-    </Pressable>
-  );
-}
-
-export function BackButton({ label = 'Back' }: { label?: string }) {
-  return (
-    <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back}>
-      <Ionicons name="chevron-back" size={24} color={colors.accent} />
-      <Text style={styles.backText}>{label}</Text>
-    </Pressable>
+    <View style={{ alignSelf: 'flex-start' }}>
+      <DsBack />
+    </View>
   );
 }
 
 export function Badge({ text }: { text: string }) {
+  const bad = text === 'failed';
   return (
-    <View style={styles.badge}>
-      <Text style={styles.badgeText}>{text}</Text>
-    </View>
+    <Tag
+      label={text}
+      bg={bad ? color.errorContainer : color.tertiaryContainer}
+      fg={bad ? color.onErrorContainer : color.onTertiaryContainer}
+    />
   );
 }
 
@@ -68,43 +36,16 @@ export function Card({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  return <DsCard style={style}>{children}</DsCard>;
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <Text style={styles.section}>{children}</Text>;
+  return (
+    <Txt
+      v="headlineMd"
+      style={{ marginTop: space.section, marginBottom: space.sm }}
+    >
+      {children}
+    </Txt>
+  );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    height: 56,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: space.lg,
-  },
-  buttonAccent: { backgroundColor: colors.accent },
-  buttonPlain: { backgroundColor: colors.accentSoft },
-  buttonText: { color: colors.onAccent, fontSize: 18, fontWeight: '600' },
-  back: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginLeft: -6,
-    paddingVertical: space.sm,
-  },
-  backText: { color: colors.accent, fontSize: 17 },
-  badge: {
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.pill,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    alignSelf: 'flex-start',
-  },
-  badgeText: { color: colors.accent, fontSize: 12, fontWeight: '600' },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: space.md,
-  },
-  section: { ...type.headline, marginTop: space.xl, marginBottom: space.sm },
-});

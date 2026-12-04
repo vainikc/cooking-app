@@ -1,0 +1,264 @@
+{
+  "id": "lib_creamy_tomato_rigatoni",
+  "schema_version": 1,
+  "title": "Creamy Tomato Rigatoni",
+  "description": "Silky tomato sauce with finely diced shallots, garlic and a splash of cream, tossed with rigatoni and starchy pasta water.",
+  "servings": 2,
+  "total_time_min": 25,
+  "difficulty": "easy",
+  "tags": [
+    "pasta",
+    "quick",
+    "vegetarian",
+    "knife_skills"
+  ],
+  "source": {
+    "type": "library",
+    "attribution": "AI Cooking Teacher kitchen"
+  },
+  "ingredients": [
+    {
+      "name": "rigatoni",
+      "inferred": false,
+      "group": "base",
+      "quantity": 220,
+      "unit": "g"
+    },
+    {
+      "name": "chopped tomatoes",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 400,
+      "unit": "g",
+      "prep_note": "1 can"
+    },
+    {
+      "name": "shallots",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 2,
+      "unit": "whole",
+      "prep_note": "finely diced"
+    },
+    {
+      "name": "garlic",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 3,
+      "unit": "clove",
+      "prep_note": "minced"
+    },
+    {
+      "name": "olive oil",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 2,
+      "unit": "tbsp"
+    },
+    {
+      "name": "heavy cream",
+      "inferred": false,
+      "group": "dairy",
+      "quantity": 60,
+      "unit": "ml"
+    },
+    {
+      "name": "salt",
+      "inferred": false,
+      "group": "seasoning",
+      "quantity": 1,
+      "unit": "tsp",
+      "prep_note": "plus more for the pasta water"
+    },
+    {
+      "name": "parmesan",
+      "inferred": false,
+      "group": "dairy",
+      "quantity": 20,
+      "unit": "g",
+      "prep_note": "finely grated"
+    },
+    {
+      "name": "basil leaves",
+      "inferred": false,
+      "group": "garnish",
+      "quantity": 6,
+      "unit": "leaf",
+      "prep_note": "torn"
+    }
+  ],
+  "equipment": [
+    {
+      "name": "large pot",
+      "inferred": false
+    },
+    {
+      "name": "large frying pan",
+      "inferred": false
+    },
+    {
+      "name": "cutting board",
+      "inferred": false
+    },
+    {
+      "name": "chef's knife",
+      "inferred": false
+    },
+    {
+      "name": "wooden spoon",
+      "inferred": false
+    },
+    {
+      "name": "colander",
+      "inferred": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "instruction": "Bring a large pot of well-salted water to a boil over high heat.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "heat_levels",
+          "name": "high heat"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Under-salting the water: it should taste lightly of the sea."
+      ],
+      "inferred_fields": []
+    },
+    {
+      "id": "s2",
+      "instruction": "Peel the shallots and dice them finely; mince the garlic.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "claw_grip",
+          "name": "claw grip"
+        },
+        {
+          "core_id": "dice_onion",
+          "name": "dice shallots"
+        },
+        {
+          "core_id": "mince_garlic",
+          "name": "mince garlic"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Flat fingers instead of a curled claw.",
+        "Uneven pieces that cook at different speeds."
+      ],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the diced shallots and garlic on the board",
+        "looks_right": "Small, even pieces about the size of a grain of rice; no big chunks."
+      }
+    },
+    {
+      "id": "s3",
+      "instruction": "Warm the olive oil in the frying pan over medium heat and cook the shallots until soft and see-through.",
+      "timer_needed": true,
+      "techniques": [
+        {
+          "core_id": "heat_levels",
+          "name": "medium heat"
+        },
+        {
+          "core_id": "stir_saute",
+          "name": "stir saute"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pan: gentle sizzle, no browning."
+      },
+      "common_mistakes": [
+        "Heat too high, so the shallots brown before softening."
+      ],
+      "inferred_fields": [],
+      "duration_min": 5,
+      "check_moment": {
+        "ask_to_see": "the shallots in the pan",
+        "looks_right": "Soft and translucent, only lightly golden at the edges."
+      }
+    },
+    {
+      "id": "s4",
+      "instruction": "Add the garlic for one minute, then the tomatoes and salt. Simmer gently while the pasta cooks.",
+      "timer_needed": true,
+      "techniques": [
+        {
+          "core_id": "boil_vs_simmer",
+          "name": "simmer"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the sauce so we can check it's a gentle simmer."
+      },
+      "common_mistakes": [
+        "Burning the garlic: add the tomatoes as soon as it smells fragrant."
+      ],
+      "inferred_fields": [],
+      "duration_min": 10,
+      "check_moment": {
+        "ask_to_see": "the sauce bubbling",
+        "looks_right": "Small lazy bubbles, slightly thickened."
+      }
+    },
+    {
+      "id": "s5",
+      "instruction": "Cook the rigatoni for one minute less than the packet says. Save a mug of pasta water, then drain.",
+      "timer_needed": true,
+      "techniques": [
+        {
+          "core_id": "boil_vs_simmer",
+          "name": "rolling boil"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pot: a big rolling boil before the pasta goes in."
+      },
+      "common_mistakes": [
+        "Throwing away all the pasta water."
+      ],
+      "inferred_fields": [],
+      "duration_min": 11
+    },
+    {
+      "id": "s6",
+      "instruction": "Stir the cream into the sauce, add the pasta and a splash of pasta water, and toss for a minute until glossy. Finish with parmesan and basil.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "toss_in_pan",
+          "name": "toss in pan"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Adding cheese on high heat so it turns stringy."
+      ],
+      "inferred_fields": [],
+      "duration_min": 2,
+      "check_moment": {
+        "ask_to_see": "the finished pasta in the pan",
+        "looks_right": "Glossy, creamy sauce clinging to every tube; not watery or dry."
+      }
+    }
+  ],
+  "diagrams": [],
+  "warnings": []
+}

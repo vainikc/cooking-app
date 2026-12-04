@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recipe Details — Mise</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'holo-mint': '#579E88',
+        'holo-glow': '#A9F1D9',
+        'holo-backdrop': '#0F1E1A',
+        'star-gold': '#F5C451',
+        'tag-protein': '#E5F2C9',
+        'tag-fat': '#FCE4CC',
+        'tag-carb': '#D6EFF2',
+        'light-primary': '#1F2429',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2C3136',
+        'light-on-primary-container': '#F1F1EF',
+        'light-secondary': '#9D4324',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDBD0',
+        'light-on-secondary-container': '#5D1800',
+        'light-tertiary': '#1F6A57',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#D8F2E9',
+        'light-on-tertiary-container': '#00382C',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F7F5',
+        'light-on-background': '#1A1C1B',
+        'light-surface': '#F7F7F5',
+        'light-surface-dim': '#DADAD8',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F1EE',
+        'light-surface-container': '#EAEAE6',
+        'light-surface-container-high': '#E2E3DF',
+        'light-surface-container-highest': '#D8D9D5',
+        'light-on-surface': '#1A1C1B',
+        'light-surface-variant': '#E1E2E6',
+        'light-on-surface-variant': '#5C5E62',
+        'light-outline': '#75777B',
+        'light-outline-variant': '#E2E3E1',
+        'light-inverse-surface': '#2F3130',
+        'light-inverse-on-surface': '#F1F1EF',
+        'light-inverse-primary': '#C2C7CD',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#C2C7CD',
+        'dark-on-primary': '#171C21',
+        'dark-primary-container': '#2C3136',
+        'dark-on-primary-container': '#EDF1F8',
+        'dark-secondary': '#FFB59D',
+        'dark-on-secondary': '#5D1800',
+        'dark-secondary-container': '#7E2C0E',
+        'dark-on-secondary-container': '#FFDBD0',
+        'dark-tertiary': '#8DD4BD',
+        'dark-on-tertiary': '#00382C',
+        'dark-tertiary-container': '#005140',
+        'dark-on-tertiary-container': '#B9FFE7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121413',
+        'dark-on-background': '#E2E3E1',
+        'dark-surface': '#121413',
+        'dark-surface-dim': '#121413',
+        'dark-surface-bright': '#383A38',
+        'dark-surface-container-lowest': '#0D0F0E',
+        'dark-surface-container-low': '#1A1C1B',
+        'dark-surface-container': '#1E201F',
+        'dark-surface-container-high': '#282A29',
+        'dark-surface-container-highest': '#333534',
+        'dark-on-surface': '#E2E3E1',
+        'dark-surface-variant': '#44474A',
+        'dark-on-surface-variant': '#C5C6CA',
+        'dark-outline': '#8F9195',
+        'dark-outline-variant': '#44474A',
+        'dark-inverse-surface': '#E2E3E1',
+        'dark-inverse-on-surface': '#2F3130',
+        'dark-inverse-primary': '#5A5F65',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-timer': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-light-surface-container-lowest flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Hero Dish Photo with Floating Controls -->
+    <div class="relative w-full h-72 bg-light-surface-container-low overflow-hidden">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrCjL6igx8lT5tnWeWvDifO1BXVFhL-p_ZAW4rwgaHKOxFo3U9evuz9VtqnaA6bPxAYpphPAd_8tbZLXmJ3a2FXW2FXaSGoaAZa9odKPqCXgcs0Lr9I9H00FmXAhQJB_jikzFxLCqE9hHQfoOE3j2WzoagKxhQz-nlAeHkVsXfnrI6IqqjT1m38ynHF0Nqb-myAfQ3Pvu5MZATvMua_TAqg8BlppMMuxT3ibzK7P35-i7pc_17sW7A790GpL0YiX" alt="Creamy tomato rigatoni with fresh basil" class="w-full h-full object-cover">
+      <div class="absolute top-5 left-5 right-5 flex items-center justify-between">
+        <a href="../home-dashboard/HomeDashboard.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Back to home" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface shadow-sm hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
+        </a>
+        <button data-component-id="button-icon-favorite" data-component-type="button" data-component-variant="icon" type="button" aria-label="Save recipe" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-secondary shadow-sm hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-6 pb-28 flex flex-col gap-section">
+      <!-- Title & Description -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">Creamy tomato rigatoni</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Silky roasted tomato sauce folded with finely diced shallots, garlic, and starchy pasta water—guided step by step.</p>
+      </section>
+
+      <!-- 3-Column Metadata Tiles -->
+      <section aria-label="Recipe summary" class="grid grid-cols-3 gap-gutter-md items-stretch">
+        <div class="h-full flex flex-col justify-between gap-gutter-md p-gutter-md rounded-md bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-light-on-surface" aria-hidden="true">schedule</span>
+          <div class="flex flex-col gap-0.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Cook time</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">25 mins</span>
+          </div>
+        </div>
+        <div class="h-full flex flex-col justify-between gap-gutter-md p-gutter-md rounded-md bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-light-on-surface" aria-hidden="true">skillet</span>
+          <div class="flex flex-col gap-0.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Difficulty</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Easy</span>
+          </div>
+        </div>
+        <div class="h-full flex flex-col justify-between gap-gutter-md p-gutter-md rounded-md bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-light-on-surface" aria-hidden="true">restaurant</span>
+          <div class="flex flex-col gap-0.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Servings</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">2 people</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Techniques to practice -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Techniques you&#39;ll practice</h2>
+        <div class="flex flex-wrap gap-gutter-sm">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">view_in_ar</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Claw-grip dicing</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">view_in_ar</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Sauce emulsion</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Ingredients -->
+      <section class="flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Ingredients (3)</h2>
+        <div class="flex flex-col gap-gutter-md">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex items-center gap-gutter-md p-gutter-md rounded-lg bg-light-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCjLefikBFvmXN1fwdUnqCLPBSwRNCKbDwOuYs1dXvcqFuPoPWa_o8dOzIAuM_oU5adjRnueURvDFM-plDvXreKbN6fzdtUT6DfOb7t85dYZ22gbj6b8FSHL7CwY7Q1aMePk9Uyd6q13VyuYkaBtoO43rLKegbif7UzlOeUa22zFLnDH_YpF_DIEK-koXKdnv-04BDZPMod6rdtHnJ-U1ICpc8aR6KQjMm4Ly-kT5WjSVwSVBa4" alt="Bronze-die rigatoni pasta" class="w-14 h-14 rounded object-cover shrink-0 bg-light-surface-container-lowest">
+            <div class="flex-1 min-w-0">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Rigatoni pasta</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant tabular-nums">220 g</p>
+            </div>
+            <span data-design-text-token="label-sm" class="px-2.5 py-1 rounded-full bg-tag-carb font-label text-label-sm text-light-on-surface shrink-0">Base</span>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex items-center gap-gutter-md p-gutter-md rounded-lg bg-light-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD8R-q-iyAqLjdmjdY3xw9KcA8ee2SKRVmR2cLgil01kpaE6Kyikb0gSUpFlA7kM5gHgUAbPGc1vufxnoTMOjNuyVif3cFd6cqDSXoS9suC1c6Q1DNkDUNcBTdj_ICPwI0sE-Sck7m9JPzmYveZQxPrXa4RCmAc7-sYirA7LtQTV9GD1V5-HRZpFj1NmBxlfXWFkXesHq-gBvnjmgnPrOjQu8gEiChltbLG7DB1GKOAJTqcVA8A" alt="Ripe San Marzano plum tomatoes" class="w-14 h-14 rounded object-cover shrink-0 bg-light-surface-container-lowest">
+            <div class="flex-1 min-w-0">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Plum tomatoes</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant tabular-nums">400 g</p>
+            </div>
+            <span data-design-text-token="label-sm" class="px-2.5 py-1 rounded-full bg-tag-fat font-label text-label-sm text-light-on-surface shrink-0">Sauce</span>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex items-center gap-gutter-md p-gutter-md rounded-lg bg-light-surface-container-low">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDP8snaCPad4FDEZgMYPBnO6dlkNsUYsju3SVQbkZ_4a4lgDLTfGXzdmoYiS9juT4Sk-06KB6ad26FUjJXHg5GlcFlcO5X--aqPCyg7GmbSgDZ3nvzzoDKJ2FMIkPigoH1uU8SakzmvYe5-AbFkd1v9uPPC3SkCEcx7vK0tsuyB3wk4WtoM5mQr_JXpbTMYhn8ZNMoiZevjH5W-KXmPl_daSKxcLKAftk3bQrIiSIKT8LGdrCWvvKfWvO6SFw" alt="Fresh shallots and garlic cloves" class="w-14 h-14 rounded object-cover shrink-0 bg-light-surface-container-lowest">
+            <div class="flex-1 min-w-0">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Shallots &amp; garlic</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant tabular-nums">2 shallots, 3 cloves</p>
+            </div>
+            <span data-design-text-token="label-sm" class="px-2.5 py-1 rounded-full bg-tag-protein font-label text-label-sm text-light-on-surface shrink-0">Aromatics</span>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sticky Bottom CTA -->
+    <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] px-page-margin py-4 bg-light-surface-container-lowest border-t border-light-outline-variant z-20">
+      <a href="../cooking-preparation/CookingPreparation.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">videocam</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Start cooking together</span>
+      </a>
+    </div>
+  </div>
+
+
+</body></html>

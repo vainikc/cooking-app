@@ -1,0 +1,251 @@
+{
+  "id": "lib_chicken_stir_fry",
+  "schema_version": 1,
+  "title": "Chicken & Veggie Stir-Fry",
+  "description": "Juicy chicken and crisp vegetables tossed in a quick soy-ginger sauce. One pan, lots of knife practice.",
+  "servings": 2,
+  "total_time_min": 25,
+  "difficulty": "easy",
+  "tags": [
+    "one_pan",
+    "quick",
+    "meat",
+    "knife_skills"
+  ],
+  "source": {
+    "type": "library",
+    "attribution": "AI Cooking Teacher kitchen"
+  },
+  "ingredients": [
+    {
+      "name": "chicken breast",
+      "inferred": false,
+      "group": "protein",
+      "quantity": 300,
+      "unit": "g",
+      "prep_note": "thinly sliced"
+    },
+    {
+      "name": "bell pepper",
+      "inferred": false,
+      "group": "vegetable",
+      "quantity": 1,
+      "unit": "whole",
+      "prep_note": "sliced"
+    },
+    {
+      "name": "broccoli",
+      "inferred": false,
+      "group": "vegetable",
+      "quantity": 150,
+      "unit": "g",
+      "prep_note": "small florets"
+    },
+    {
+      "name": "carrot",
+      "inferred": false,
+      "group": "vegetable",
+      "quantity": 1,
+      "unit": "whole",
+      "prep_note": "thinly sliced"
+    },
+    {
+      "name": "garlic",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 2,
+      "unit": "clove",
+      "prep_note": "minced"
+    },
+    {
+      "name": "fresh ginger",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 1,
+      "unit": "thumb",
+      "prep_note": "minced"
+    },
+    {
+      "name": "soy sauce",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 3,
+      "unit": "tbsp"
+    },
+    {
+      "name": "honey",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 1,
+      "unit": "tbsp"
+    },
+    {
+      "name": "cornstarch",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 1,
+      "unit": "tsp"
+    },
+    {
+      "name": "neutral oil",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 2,
+      "unit": "tbsp"
+    },
+    {
+      "name": "cooked rice",
+      "inferred": false,
+      "group": "base",
+      "quantity": 2,
+      "unit": "portion",
+      "prep_note": "to serve"
+    }
+  ],
+  "equipment": [
+    {
+      "name": "wok or large frying pan",
+      "inferred": false
+    },
+    {
+      "name": "cutting board",
+      "inferred": false
+    },
+    {
+      "name": "chef's knife",
+      "inferred": false
+    },
+    {
+      "name": "small bowl",
+      "inferred": false
+    },
+    {
+      "name": "spatula",
+      "inferred": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "instruction": "Slice the chicken into thin strips and the vegetables into even, bite-sized pieces. Mince the garlic and ginger.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "claw_grip",
+          "name": "claw grip"
+        },
+        {
+          "core_id": "slice",
+          "name": "slice"
+        },
+        {
+          "core_id": "mince_garlic",
+          "name": "mince garlic"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Uneven pieces: some burn while others stay raw."
+      ],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the board",
+        "looks_right": "Chicken strips about pencil thickness; vegetables all roughly the same size."
+      }
+    },
+    {
+      "id": "s2",
+      "instruction": "Stir the soy sauce, honey, cornstarch and 3 tbsp water together in a bowl.",
+      "timer_needed": false,
+      "techniques": [],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": []
+    },
+    {
+      "id": "s3",
+      "instruction": "Heat half the oil in the pan over high heat until shimmering. Spread the chicken out and sear, then toss until just cooked through. Set aside.",
+      "timer_needed": true,
+      "techniques": [
+        {
+          "core_id": "heat_levels",
+          "name": "high heat"
+        },
+        {
+          "core_id": "sear",
+          "name": "sear"
+        },
+        {
+          "core_id": "toss_in_pan",
+          "name": "toss in pan"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pan: very hot, loud sizzle."
+      },
+      "common_mistakes": [
+        "Crowding the pan so the chicken stews."
+      ],
+      "inferred_fields": [],
+      "duration_min": 5,
+      "check_moment": {
+        "ask_to_see": "a piece of chicken cut open",
+        "looks_right": "White all the way through, no pink."
+      }
+    },
+    {
+      "id": "s4",
+      "instruction": "Add the rest of the oil and the vegetables and toss for 3 to 4 minutes, adding the garlic and ginger for the last 30 seconds.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "toss_in_pan",
+          "name": "toss in pan"
+        },
+        {
+          "core_id": "stir_saute",
+          "name": "stir saute"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pan so we can check the vegetables."
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "duration_min": 4,
+      "check_moment": {
+        "ask_to_see": "the vegetables",
+        "looks_right": "Bright colors, crisp-tender, a few charred edges."
+      }
+    },
+    {
+      "id": "s5",
+      "instruction": "Return the chicken, pour in the sauce and toss for a minute until glossy and thickened. Serve over rice.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "toss_in_pan",
+          "name": "toss in pan"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "duration_min": 1,
+      "check_moment": {
+        "ask_to_see": "the finished stir-fry",
+        "looks_right": "Everything coated in a glossy sauce that clings, not a puddle."
+      }
+    }
+  ],
+  "diagrams": [],
+  "warnings": []
+}

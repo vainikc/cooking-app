@@ -1,0 +1,349 @@
+// Everything drawn over the live camera, in the Stitch style:
+// - prep state  = design/stitch/cooking_preparation.html
+// - live state  = design/stitch/live_ai_cooking_session.html
+// Pure presentation: the cooking screen passes in state + callbacks, so the
+// same overlay can be previewed with sample data (simulator has no camera).
+import { useEffect } from 'react';
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  useAnimatedValue,
+  View,
+} from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { DiagramSpec } from '@shared/types/diagram';
+
+import { HoloDiagramCard } from '@/components/DiagramView';
+import {
+  BackButton,
+  Button,
+  CaptionCard,
+  HoloPanel,
+  LiveControl,
+  TimerChip,
+  Txt,
+} from '@/components/ds';
+import { alpha, color, radius, shadow, space } from '@/theme';
+import { Icon } from '@/theme/Icon';
+
+export type OverlayTimer = { id: string; label: string; remainingMs: number };
+export type OverlayStep = { index: number; total: number; title: string };
+
+export function formatRemaining(ms: number) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** Soft dark gradient (Stitch: holo-backdrop/75 → transparent → /85), kept to the edges. */
+function EdgeShade({ top }: { top: boolean }) {
+  return (
+    <View
+      style={[
+        styles.shade,
+        top ? { top: 0, height: 170 } : { bottom: 0, height: 260 },
+      ]}
+      pointerEvents="none"
+    >
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={top ? 't' : 'b'} x1="0" y1="0" x2="0" y2="1">
+            <Stop
+              offset="0"
+              stopColor={color.holoBackdrop}
+              stopOpacity={top ? 0.6 : 0}
+            />
+            <Stop
+              offset="1"
+              stopColor={color.holoBackdrop}
+              stopOpacity={top ? 0 : 0.7}
+            />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${top ? 't' : 'b'})`} />
+      </Svg>
+    </View>
+  );
+}
+
+export function LiveOverlay(props: {
+  recipeTitle: string;
+  prep: boolean; // show the "prop your phone" preparation state
+  connected: boolean;
+  step: OverlayStep | null;
+  timers: OverlayTimer[];
+  caption: string;
+  diagram: { spec: DiagramSpec; speed: number; nonce: string } | null;
+  micOn: boolean;
+  onToggleMic: () => void;
+  onFlip: () => void;
+  onFinish: () => void;
+  onEnterLive: () => void;
+  onBack: () => void;
+  onDiagramDone: () => void;
+}) {
+  // Caption fades out 7s after the assistant stops adding words.
+  const captionOpacity = useAnimatedValue(0);
+  useEffect(() => {
+    if (!props.caption) return;
+    captionOpacity.setValue(1);
+    const fade = Animated.timing(captionOpacity, {
+      toValue: 0,
+      duration: 800,
+      delay: 7000,
+      useNativeDriver: true,
+    });
+    fade.start();
+    return () => fade.stop();
+  }, [props.caption, captionOpacity]);
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <EdgeShade top />
+      <EdgeShade top={false} />
+
+      <SafeAreaView style={styles.safe} pointerEvents="box-none">
+        {props.prep ? (
+          <>
+            {/* Prep header: back + status pill */}
+            <View style={styles.headerPrep}>
+              <BackButton onPress={props.onBack} />
+              <View style={styles.statusPill}>
+                <View
+                  style={[
+                    styles.dot,
+                    {
+                      backgroundColor: props.connected
+                        ? color.holoGlow
+                        : color.star,
+                    },
+                  ]}
+                />
+                <Txt v="labelMd" c={color.white}>
+                  {props.connected
+                    ? 'Camera & mic active'
+                    : 'Starting camera & mic…'}
+                </Txt>
+              </View>
+            </View>
+
+            {/* Framing guide */}
+            <View style={styles.frameWrap} pointerEvents="none">
+              <View style={styles.frame}>
+                <View style={styles.frameLabel}>
+                  <Txt v="labelMd" c={color.holoGlow}>
+                    Cutting board in view
+                  </Txt>
+                </View>
+              </View>
+            </View>
+
+            {/* Voice-led prompt */}
+            <View style={styles.footer}>
+              <View style={[styles.promptCard, shadow.md]}>
+                <View style={styles.row}>
+                  <Icon name="graphic_eq" size={18} color={color.tertiary} />
+                  <Txt v="labelMd" c={color.tertiary}>
+                    Ready when you are
+                  </Txt>
+                </View>
+                <Txt v="headlineMd">
+                  Prop your phone so I can see your cutting board and stove.
+                </Txt>
+                <Txt v="bodyMd" c={color.textMuted}>
+                  Once it&apos;s framed, just say &quot;I&apos;m ready&quot; and
+                  we&apos;ll start {props.recipeTitle || 'cooking'} together.
+                </Txt>
+              </View>
+              <View style={{ alignItems: 'center' }}>
+                <Button
+                  title="Enter live session"
+                  icon="play_arrow"
+                  onPress={props.onEnterLive}
+                />
+              </View>
+            </View>
+          </>
+        ) : (
+          <>
+            {/* Live header: step context + timer(s) */}
+            <View style={styles.headerLive} pointerEvents="none">
+              <HoloPanel style={styles.stepPanel}>
+                <Txt v="labelSm" c={color.holoGlow} numberOfLines={1}>
+                  {props.step && props.step.index > 0
+                    ? `Step ${props.step.index} of ${props.step.total} · `
+                    : ''}
+                  {props.recipeTitle}
+                </Txt>
+                <Txt v="titleMd" c={color.white} numberOfLines={1}>
+                  {props.step?.title ?? 'Getting started'}
+                </Txt>
+              </HoloPanel>
+              <View style={{ gap: space.sm, alignItems: 'flex-end' }}>
+                {props.timers.map((t) => (
+                  <TimerChip
+                    key={t.id}
+                    label={props.timers.length > 1 ? t.label : undefined}
+                    time={
+                      t.remainingMs <= 0
+                        ? 'Done'
+                        : formatRemaining(t.remainingMs)
+                    }
+                    done={t.remainingMs <= 0}
+                  />
+                ))}
+              </View>
+            </View>
+
+            <View style={{ flex: 1 }} pointerEvents="none" />
+
+            {/* Floating diagram, bottom-right, separate from the workspace */}
+            {props.diagram && (
+              <View style={styles.diagramWrap} pointerEvents="box-none">
+                <HoloDiagramCard
+                  key={props.diagram.nonce}
+                  spec={props.diagram.spec}
+                  speed={props.diagram.speed}
+                  loopsToShow={2}
+                  onDone={props.onDiagramDone}
+                />
+              </View>
+            )}
+
+            {/* Caption + discreet controls */}
+            <View style={styles.footerLive}>
+              <Animated.View
+                style={{ opacity: captionOpacity }}
+                pointerEvents="none"
+              >
+                {!!props.caption && <CaptionCard text={props.caption} />}
+              </Animated.View>
+              <View style={styles.controls}>
+                <LiveControl
+                  icon={props.micOn ? 'mic' : 'mic_off'}
+                  active={!props.micOn}
+                  onPress={props.onToggleMic}
+                  label={props.micOn ? 'Mute microphone' : 'Unmute microphone'}
+                />
+                <LiveControl
+                  icon="cameraswitch"
+                  onPress={props.onFlip}
+                  label="Flip camera"
+                />
+                <Pressable
+                  onPress={props.onFinish}
+                  accessibilityLabel="Finish cooking"
+                  style={({ pressed }) => [
+                    styles.finish,
+                    shadow.sm,
+                    pressed && { opacity: 0.9 },
+                  ]}
+                >
+                  <Icon name="stop" size={20} color={color.onError} filled />
+                  <Txt v="labelLg" c={color.onError}>
+                    Finish
+                  </Txt>
+                </Pressable>
+              </View>
+            </View>
+          </>
+        )}
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  shade: { position: 'absolute', left: 0, right: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  headerPrep: {
+    paddingHorizontal: space.page,
+    paddingTop: space.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.full,
+    backgroundColor: alpha(color.holoBackdrop, 0.8),
+    borderWidth: 1,
+    borderColor: alpha(color.holoMint, 0.4),
+  },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  frameWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 32 },
+  frame: {
+    aspectRatio: 4 / 3,
+    borderRadius: radius.xxl,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: alpha(color.holoGlow, 0.8),
+    backgroundColor: alpha(color.holoBackdrop, 0.15),
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    padding: space.lg,
+  },
+  frameLabel: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+    backgroundColor: alpha(color.holoBackdrop, 0.8),
+  },
+  footer: {
+    paddingHorizontal: space.page,
+    paddingBottom: space.sm,
+    gap: space.md,
+  },
+  promptCard: {
+    backgroundColor: color.card,
+    borderRadius: radius.xxl,
+    padding: space.xl,
+    gap: space.sm,
+  },
+  headerLive: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: space.sm,
+  },
+  stepPanel: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    flexShrink: 1,
+    maxWidth: '72%',
+  },
+  diagramWrap: {
+    paddingHorizontal: space.lg,
+    alignItems: 'flex-end',
+    marginBottom: space.md,
+  },
+  footerLive: {
+    paddingHorizontal: space.lg,
+    paddingBottom: space.sm,
+    gap: space.md,
+  },
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.xl,
+    paddingTop: 4,
+  },
+  finish: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 48,
+    paddingHorizontal: 18,
+    borderRadius: radius.full,
+    backgroundColor: color.error,
+  },
+});

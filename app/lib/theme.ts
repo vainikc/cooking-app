@@ -1,25 +1,28 @@
-// Clean, minimal, Apple-like: white background, one warm accent, large type.
+// Compatibility layer: older code imports these names. They now map to the
+// ONE design system in app/theme (from the Google Stitch exports).
+import { color as c, radius as r, space as s, type as t } from '@/theme';
+
 export const colors = {
-  bg: '#FFFFFF',
-  surface: '#F5F5F7', // cards, inputs
-  text: '#1C1C1E',
-  secondary: '#6E6E73',
-  tertiary: '#AEAEB2',
-  separator: '#E5E5EA',
-  accent: '#E8783A', // the one warm accent
-  accentSoft: '#FCEBDF', // accent tint for "estimated" badges, selected states
-  danger: '#D93025',
-  onAccent: '#FFFFFF',
+  bg: c.background,
+  surface: c.tile,
+  text: c.text,
+  secondary: c.textMuted,
+  tertiary: c.outline,
+  separator: c.divider,
+  accent: c.tertiary,
+  accentSoft: c.tertiaryContainer,
+  danger: c.error,
+  onAccent: c.onPrimary,
 };
 
 export const type = {
-  largeTitle: { fontSize: 34, fontWeight: '700' as const, letterSpacing: 0.2, color: colors.text },
-  title: { fontSize: 24, fontWeight: '700' as const, color: colors.text },
-  headline: { fontSize: 19, fontWeight: '600' as const, color: colors.text },
-  body: { fontSize: 17, lineHeight: 24, color: colors.text },
-  callout: { fontSize: 16, lineHeight: 22, color: colors.secondary },
-  footnote: { fontSize: 13, lineHeight: 18, color: colors.secondary },
+  largeTitle: { ...t.displayLgMobile, color: c.text },
+  title: { ...t.headlineLg, color: c.text },
+  headline: { ...t.headlineMd, color: c.text },
+  body: { ...t.bodyLg, color: c.text },
+  callout: { ...t.bodyMd, color: c.textMuted },
+  footnote: { ...t.labelMd, color: c.textMuted },
 };
 
-export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
-export const radius = { md: 14, lg: 20, pill: 999 };
+export const space = { xs: s.xs, sm: s.sm, md: s.lg, lg: s.page, xl: s.section + 8 };
+export const radius = { md: r.md, lg: r.xl, pill: r.full };

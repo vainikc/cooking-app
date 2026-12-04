@@ -137,7 +137,26 @@ def visuals_notes(visuals: list[dict]) -> str:
     return "\n".join(out)
 
 
-def build_instructions(recipe: dict, visuals: list[dict]) -> str:
+ALLOWED_VOICES = {"Puck", "Kore", "Charon", "Aoede"}
+
+
+def profile_notes(profile: dict | None) -> str:
+    if not profile:
+        return "ABOUT THE COOK: nothing known."
+    skill = {"beginner": "a beginner: explain everything, one small step at a time",
+             "some": "can follow a recipe: keep it clear, skip the very basics",
+             "confident": "a confident cook: bigger steps, focus on technique and timing"}.get(profile.get("skill", ""), "unknown level")
+    lines = [f"ABOUT THE COOK: {('name ' + profile['name'] + ', ') if profile.get('name') else ''}{skill}."]
+    if profile.get("allergies"):
+        lines.append(f"ALLERGIES: {', '.join(profile['allergies'])}. If the recipe uses any of these, warn them before that step and suggest a safe swap.")
+    if profile.get("diets"):
+        lines.append(f"Diet: {', '.join(profile['diets'])}. Suggest swaps for anything that doesn't fit.")
+    if profile.get("dislikes"):
+        lines.append(f"They dislike: {profile['dislikes']}. Offer to leave it out or swap it.")
+    return "\n".join(lines)
+
+
+def build_instructions(recipe: dict, visuals: list[dict], profile: dict | None = None) -> str:
     return f"""
 You are {CHEF_NAME}, a warm, relaxed home-cooking mentor helping a friend cook, live, through their
 phone. Talk like a real person: natural, conversational, curious, a bit of humor. React to what they
@@ -177,6 +196,9 @@ DIAGRAMS (simple animated drawings that pop up over their camera view, then fade
   when it's on screen or if it couldn't be made; if it couldn't, just explain in words.
 
 {visuals_notes(visuals)}
+
+{profile_notes(profile)}
+Use their name now and then, naturally (not every sentence).
 
 HOW TO TALK
 - This is spoken: no lists, no markdown, no emoji. Usually a sentence or three, longer when they ask
@@ -256,8 +278,8 @@ def _quiet(text: str) -> ToolResult:
 
 
 class Chef(Agent):
-    def __init__(self, room: rtc.Room, state: CookState, visuals: list[dict], user_identity: str) -> None:
-        super().__init__(instructions=build_instructions(state.recipe, visuals))
+    def __init__(self, room: rtc.Room, state: CookState, visuals: list[dict], user_identity: str, profile: dict | None = None) -> None:
+        super().__init__(instructions=build_instructions(state.recipe, visuals, profile))
         self._room = room
         self._state = state
         self._visuals = {v["id"]: v for v in visuals}
@@ -445,7 +467,9 @@ async def entrypoint(ctx: JobContext):
         payload = _load_fallback()
         recipe = payload["recipe"]
     visuals = [v for v in payload.get("diagrams", []) if isinstance(v, dict) and v.get("id")]
-    logger.info("COOKING: %s (%d steps, %d diagrams)", recipe["title"], len(recipe["steps"]), len(visuals))
+    profile = payload.get("profile") if isinstance(payload.get("profile"), dict) else None
+    voice = profile.get("voice") if profile and profile.get("voice") in ALLOWED_VOICES else CHEF_VOICE
+    logger.info("COOKING: %s (%d steps, %d diagrams, voice %s)", recipe["title"], len(recipe["steps"]), len(visuals), voice)
 
     user_identity = sender.get("identity") or next(iter(ctx.room.remote_participants), "")
     state = CookState(recipe)
@@ -461,7 +485,7 @@ async def entrypoint(ctx: JobContext):
     session = AgentSession(
         llm=google.realtime.RealtimeModel(
             model=GEMINI_MODEL,
-            voice=CHEF_VOICE,
+            voice=voice,
             temperature=0.7,
             # google-genai's default API version 404s for Live models; v1beta works.
             api_version="v1beta",
@@ -495,7 +519,7 @@ async def entrypoint(ctx: JobContext):
         user_away_timeout=None,
     )
 
-    chef = Chef(ctx.room, state, visuals, user_identity)
+    chef = Chef(ctx.room, state, visuals, user_identity, profile)
     chef.session_ref = session
 
     # ---- Diagnostics: what was heard, what was said ----------------------
@@ -590,7 +614,7 @@ async def entrypoint(ctx: JobContext):
     )
     await chef.publish_state()
     await session.generate_reply(
-        instructions=f"Greet the user warmly in one sentence, say you're making {recipe['title']} together, "
+        instructions=f"Greet the user warmly in one sentence{' by name' if profile and profile.get('name') else ''}, say you're making {recipe['title']} together, "
         "then start a quick, casual kitchen check."
     )
 

@@ -16,6 +16,10 @@ export interface Recipe {
    * Short dish name
    */
   title: string;
+  /**
+   * One or two appealing sentences about the dish (shown under the title)
+   */
+  description?: string;
   servings: number;
   /**
    * Total time in minutes, prep + cook
@@ -23,10 +27,28 @@ export interface Recipe {
   total_time_min: number;
   difficulty: "easy" | "medium" | "hard";
   /**
+   * Categories for browsing
+   */
+  tags?: (
+    | "quick"
+    | "pasta"
+    | "knife_skills"
+    | "one_pan"
+    | "breakfast"
+    | "vegetarian"
+    | "vegan"
+    | "baking"
+    | "soup"
+    | "salad"
+    | "meat"
+    | "fish"
+    | "dessert"
+  )[];
+  /**
    * server-filled: where the recipe came from (for attribution)
    */
   source: {
-    type: "library" | "link" | "pdf" | "photo" | "video" | "text" | "youtube" | "tiktok" | "instagram";
+    type: "library" | "link" | "pdf" | "photo" | "video" | "text" | "youtube" | "tiktok" | "instagram" | "idea";
     url?: string;
     filename?: string;
     /**
@@ -55,6 +77,10 @@ export interface Recipe {
      * true if the AI guessed the quantity/unit/ingredient because the source was vague or missing it
      */
     inferred: boolean;
+    /**
+     * Role of the ingredient in the dish (shown as a tag)
+     */
+    group?: "base" | "protein" | "vegetable" | "aromatics" | "sauce" | "dairy" | "seasoning" | "garnish" | "other";
   }[];
   equipment: {
     name: string;

@@ -1,0 +1,195 @@
+{
+  "id": "lib_greek_salad",
+  "schema_version": 1,
+  "title": "Greek Salad",
+  "description": "Crunchy cucumber, ripe tomatoes, red onion, olives and feta with oregano and good olive oil.",
+  "servings": 2,
+  "total_time_min": 15,
+  "difficulty": "easy",
+  "tags": [
+    "salad",
+    "quick",
+    "vegetarian",
+    "knife_skills"
+  ],
+  "source": {
+    "type": "library",
+    "attribution": "AI Cooking Teacher kitchen"
+  },
+  "ingredients": [
+    {
+      "name": "cucumber",
+      "inferred": false,
+      "group": "vegetable",
+      "quantity": 1,
+      "unit": "whole",
+      "prep_note": "chunks"
+    },
+    {
+      "name": "tomatoes",
+      "inferred": false,
+      "group": "vegetable",
+      "quantity": 3,
+      "unit": "whole",
+      "prep_note": "wedges"
+    },
+    {
+      "name": "red onion",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 0.5,
+      "unit": "whole",
+      "prep_note": "thinly sliced"
+    },
+    {
+      "name": "green pepper",
+      "inferred": false,
+      "group": "vegetable",
+      "quantity": 1,
+      "unit": "whole",
+      "prep_note": "rings"
+    },
+    {
+      "name": "kalamata olives",
+      "inferred": false,
+      "group": "garnish",
+      "quantity": 1,
+      "unit": "handful"
+    },
+    {
+      "name": "feta",
+      "inferred": false,
+      "group": "dairy",
+      "quantity": 150,
+      "unit": "g",
+      "prep_note": "one block"
+    },
+    {
+      "name": "olive oil",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 3,
+      "unit": "tbsp"
+    },
+    {
+      "name": "red wine vinegar",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 1,
+      "unit": "tbsp"
+    },
+    {
+      "name": "dried oregano",
+      "inferred": false,
+      "group": "seasoning",
+      "quantity": 1,
+      "unit": "tsp"
+    },
+    {
+      "name": "salt",
+      "inferred": false,
+      "group": "seasoning",
+      "quantity": 1,
+      "unit": "pinch"
+    }
+  ],
+  "equipment": [
+    {
+      "name": "cutting board",
+      "inferred": false
+    },
+    {
+      "name": "chef's knife",
+      "inferred": false
+    },
+    {
+      "name": "large bowl",
+      "inferred": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "instruction": "Cut the cucumber into chunks and the tomatoes into wedges.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "claw_grip",
+          "name": "claw grip"
+        },
+        {
+          "core_id": "slice",
+          "name": "slice"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the board",
+        "looks_right": "Chunky, similar-sized pieces."
+      }
+    },
+    {
+      "id": "s2",
+      "instruction": "Halve and peel the onion, then slice it into thin half-moons. Slice the pepper into rings.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "halve_peel_onion",
+          "name": "halve peel onion"
+        },
+        {
+          "core_id": "slice",
+          "name": "slice"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Thick onion slices are harsh: go thin."
+      ],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the sliced onion",
+        "looks_right": "Thin, even half-moons."
+      }
+    },
+    {
+      "id": "s3",
+      "instruction": "Put everything in the bowl with the olives, dress with oil, vinegar, salt and half the oregano, and toss gently.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "toss_in_pan",
+          "name": "toss salad"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": []
+    },
+    {
+      "id": "s4",
+      "instruction": "Top with the block of feta, drizzle with a little more oil and sprinkle the rest of the oregano.",
+      "timer_needed": false,
+      "techniques": [],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the finished salad",
+        "looks_right": "Glossy vegetables, feta on top, nothing swimming in dressing."
+      }
+    }
+  ],
+  "diagrams": [],
+  "warnings": []
+}

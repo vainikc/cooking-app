@@ -6,12 +6,15 @@ import {
   StyleSheet,
   Text,
   useAnimatedValue,
+  View,
   ViewStyle,
 } from 'react-native';
 import Svg, { Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { DiagramSpec } from '@shared/types/diagram';
 import { evaluate } from '@shared/diagram/evaluate';
 import { STYLE } from '@shared/diagram/style';
+import { alpha, color, shadow, type } from '@/theme';
+import { Icon } from '@/theme/Icon';
 
 /** Animation clock: ms since start, scaled by speed. ~30 fps is plenty for line art. */
 function useClock(running: boolean, speed: number) {
@@ -188,5 +191,108 @@ const styles = StyleSheet.create({
     top: 10,
     fontSize: 12,
     color: '#6E6E73',
+  },
+});
+
+/**
+ * Live-session diagram card (Stitch "Floating Holographic Demonstration"):
+ * dark holo frame, mint border, 240 wide, bottom-right over the camera. The
+ * diagram itself keeps the renderer's fixed white-canvas line style.
+ */
+export function HoloDiagramCard({
+  spec,
+  speed = 1,
+  loopsToShow = 2,
+  onDone,
+  width = 240,
+}: {
+  spec: DiagramSpec;
+  speed?: number;
+  loopsToShow?: number;
+  onDone?: () => void;
+  width?: number;
+}) {
+  const opacity = useAnimatedValue(0);
+  useEffect(() => {
+    Animated.timing(opacity, {
+      toValue: 1,
+      duration: 280,
+      useNativeDriver: true,
+    }).start();
+  }, [opacity, spec.id]);
+  const handleLoop = (count: number) => {
+    if (count >= loopsToShow) {
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: 180,
+        useNativeDriver: true,
+      }).start(() => onDone?.());
+    }
+  };
+  const speedLabel = speed === 1 ? '1x' : `${speed}x`;
+  return (
+    <Animated.View style={[holo.card, { width, opacity }]}>
+      <View style={holo.head}>
+        <View style={holo.headLeft}>
+          <Icon name="view_in_ar" size={15} color={color.holoGlow} />
+          <Text
+            style={[type.labelSm, { color: color.holoGlow, flexShrink: 1 }]}
+            numberOfLines={1}
+          >
+            {spec.title} · {speedLabel}
+          </Text>
+        </View>
+        <Text style={[type.labelSm, { color: alpha(color.white, 0.7) }]}>
+          Looping
+        </Text>
+      </View>
+      <View style={holo.body}>
+        <DiagramView
+          key={`${spec.id}-${speed}`}
+          spec={spec}
+          width={width - 2}
+          speed={speed}
+          onLoop={handleLoop}
+        />
+      </View>
+      <View style={holo.foot}>
+        <Text style={[type.labelSm, { color: alpha(color.holoGlow, 0.9) }]}>
+          Say &quot;slower&quot; or &quot;show me again&quot; anytime
+        </Text>
+      </View>
+    </Animated.View>
+  );
+}
+
+const holo = StyleSheet.create({
+  card: {
+    borderRadius: 24,
+    backgroundColor: alpha(color.holoBackdrop, 0.9),
+    borderWidth: 1,
+    borderColor: alpha(color.holoMint, 0.6),
+    overflow: 'hidden',
+    ...shadow.lg,
+  },
+  head: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: alpha(color.holoMint, 0.25),
+  },
+  headLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+  },
+  body: { backgroundColor: '#FFFFFF' },
+  foot: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: color.holoBackdrop,
   },
 });

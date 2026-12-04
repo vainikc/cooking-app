@@ -6,6 +6,7 @@ API keys stay here on the server; the app never sees them.
 """
 
 import asyncio
+import json
 import logging
 import mimetypes
 import time
@@ -23,7 +24,8 @@ from analyze import AnalysisError, analyze, safe_filename
 from diagrams import diagrams_for_recipe, sketch
 from config import UPLOADS
 from gen import make_client
-from ingest import IngestError, Ingested, ingest_file, ingest_link, ingest_text
+from ingest import IngestError, Ingested, ingest_file, ingest_idea, ingest_link, ingest_text
+from pantry import PantryError, suggest as pantry_suggest
 
 load_dotenv(".env.local")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -59,6 +61,7 @@ class Job:
     gate_results: list[dict] = field(default_factory=list)
     created: float = field(default_factory=time.time)
     finished: float | None = None
+    profile: dict | None = None
 
     def public(self) -> dict:
         return {
@@ -83,6 +86,8 @@ async def _run(job: Job, make_ingested) -> None:
     try:
         job.stage = 0
         ing: Ingested = await make_ingested()
+        if job.profile:
+            ing.hints.append(_profile_hint(job.profile))
         job.stage = 1
         recipe = await analyze(client(), ing, job.id)
         job.stage = 2
@@ -111,6 +116,32 @@ async def _run(job: Job, make_ingested) -> None:
         logger.info("job %s %s in %.1fs cost $%.4f", job.id, job.status, job.finished - job.created, costs.job_total(job.id))
 
 
+def _parse_profile(raw: str | None) -> dict | None:
+    if not raw:
+        return None
+    try:
+        p = json.loads(raw)
+        return p if isinstance(p, dict) else None
+    except json.JSONDecodeError:
+        return None
+
+
+def _profile_hint(p: dict) -> str:
+    bits = []
+    if p.get("allergies"):
+        bits.append(f"allergic to {', '.join(p['allergies'])}")
+    if p.get("diets"):
+        bits.append(f"diet: {', '.join(p['diets'])}")
+    if p.get("dislikes"):
+        bits.append(f"dislikes: {p['dislikes']}")
+    if p.get("skill"):
+        bits.append(f"skill: {p['skill']}")
+    return (
+        "The cook's preferences: " + "; ".join(bits) + ". Do NOT change the recipe to fit them, but add a "
+        "warning for any ingredient that conflicts with their allergies or diet, with a simple swap."
+    ) if bits else "No special preferences."
+
+
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
@@ -121,17 +152,23 @@ def health():
 
 @app.post("/recipes/analyze")
 async def start_analysis(
-    kind: str = Form(..., description="link | text | pdf | photo | video"),
+    kind: str = Form(..., description="link | text | pdf | photo | video | idea"),
     url: str | None = Form(None),
     text: str | None = Form(None),
+    profile: str | None = Form(None, description="JSON: diets, allergies, dislikes, skill"),
     file: UploadFile | None = File(None),
 ):
     job = Job(id=f"j_{uuid.uuid4().hex[:10]}", kind=kind)
+    job.profile = _parse_profile(profile)
 
     if kind == "link":
         if not url:
             raise HTTPException(400, "Paste a link first.")
         make = lambda: ingest_link(url)  # noqa: E731
+    elif kind == "idea":
+        if not text:
+            raise HTTPException(400, "Pick a recipe idea first.")
+        make = lambda: asyncio.sleep(0, result=ingest_idea(text))  # noqa: E731
     elif kind == "text":
         if not text:
             raise HTTPException(400, "Paste the recipe text first.")
@@ -180,6 +217,31 @@ async def sketch_diagram(req: SketchRequest):
     """Mid-cook fallback: generate + quality-gate one diagram (a few seconds)."""
     result = await sketch(client(), req.description, req.session, req.recipe_title)
     return result
+
+
+@app.post("/pantry/suggest")
+async def pantry(
+    photos: list[UploadFile] = File(default=[]),
+    profile: str | None = Form(None),
+    ingredients: str | None = Form(None, description="JSON list of ingredients the user confirmed"),
+):
+    """Cook with what I have: photos (and/or a confirmed ingredient list) -> 3 ideas."""
+    job = f"p_{uuid.uuid4().hex[:10]}"
+    data = []
+    for f in photos[:3]:
+        b = await f.read()
+        if b:
+            data.append((b, f.content_type or "image/jpeg"))
+    typed: list[str] = []
+    if ingredients:
+        try:
+            typed = [str(x) for x in json.loads(ingredients)][:40]
+        except json.JSONDecodeError:
+            typed = []
+    try:
+        return await pantry_suggest(client(), data, _parse_profile(profile), typed, job)
+    except PantryError as e:
+        raise HTTPException(400, str(e)) from e
 
 
 @app.get("/costs")

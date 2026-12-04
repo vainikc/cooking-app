@@ -1,0 +1,187 @@
+{
+  "id": "lib_roasted_tomato_soup",
+  "schema_version": 1,
+  "title": "Roasted Tomato Soup",
+  "description": "Deep, sweet tomato soup from oven-roasted tomatoes, onion and garlic, blended silky smooth.",
+  "servings": 4,
+  "total_time_min": 50,
+  "difficulty": "easy",
+  "tags": [
+    "soup",
+    "vegetarian",
+    "vegan"
+  ],
+  "source": {
+    "type": "library",
+    "attribution": "AI Cooking Teacher kitchen"
+  },
+  "ingredients": [
+    {
+      "name": "tomatoes",
+      "inferred": false,
+      "group": "vegetable",
+      "quantity": 1,
+      "unit": "kg",
+      "prep_note": "halved"
+    },
+    {
+      "name": "onion",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 1,
+      "unit": "whole",
+      "prep_note": "cut in wedges"
+    },
+    {
+      "name": "garlic",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 4,
+      "unit": "clove",
+      "prep_note": "peeled"
+    },
+    {
+      "name": "olive oil",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 3,
+      "unit": "tbsp"
+    },
+    {
+      "name": "vegetable stock",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 500,
+      "unit": "ml"
+    },
+    {
+      "name": "salt",
+      "inferred": false,
+      "group": "seasoning",
+      "quantity": 1,
+      "unit": "tsp"
+    },
+    {
+      "name": "basil",
+      "inferred": false,
+      "group": "garnish",
+      "quantity": 1,
+      "unit": "handful"
+    }
+  ],
+  "equipment": [
+    {
+      "name": "baking tray",
+      "inferred": false
+    },
+    {
+      "name": "large pot",
+      "inferred": false
+    },
+    {
+      "name": "blender or stick blender",
+      "inferred": false
+    },
+    {
+      "name": "cutting board",
+      "inferred": false
+    },
+    {
+      "name": "knife",
+      "inferred": false
+    },
+    {
+      "name": "ladle",
+      "inferred": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "instruction": "Heat the oven to 200°C (400°F). Halve the tomatoes and cut the onion into wedges.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "halve_peel_onion",
+          "name": "halve peel onion"
+        },
+        {
+          "core_id": "slice",
+          "name": "slice"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the tray",
+        "looks_right": "Tomatoes cut side up in one layer, onion wedges between them."
+      }
+    },
+    {
+      "id": "s2",
+      "instruction": "Add the garlic, drizzle with oil, season with salt and roast until soft and caramelized at the edges.",
+      "timer_needed": true,
+      "techniques": [
+        {
+          "name": "roasting"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Overcrowding the tray so they stew instead of roasting."
+      ],
+      "inferred_fields": [],
+      "duration_min": 35,
+      "check_moment": {
+        "ask_to_see": "the tray from the oven",
+        "looks_right": "Tomatoes collapsed and blistered with dark edges, juices bubbling."
+      }
+    },
+    {
+      "id": "s3",
+      "instruction": "Tip everything into the pot with the stock and bring to a simmer for 5 minutes.",
+      "timer_needed": true,
+      "techniques": [
+        {
+          "core_id": "boil_vs_simmer",
+          "name": "simmer"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pot: gentle simmer."
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "duration_min": 5
+    },
+    {
+      "id": "s4",
+      "instruction": "Blend until smooth, taste for salt and serve with torn basil.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "name": "blending"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Blending hot soup in a sealed blender: vent the lid and cover with a towel."
+      ],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "a spoonful of soup",
+        "looks_right": "Smooth and velvety; coats the back of a spoon."
+      }
+    }
+  ],
+  "diagrams": [],
+  "warnings": []
+}

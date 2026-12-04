@@ -1,0 +1,182 @@
+{
+  "id": "lib_french_herb_omelette",
+  "schema_version": 1,
+  "title": "French Herb Omelette",
+  "description": "A soft, pale-gold rolled omelette with fresh chives and parsley. A great way to learn heat control.",
+  "servings": 1,
+  "total_time_min": 10,
+  "difficulty": "medium",
+  "tags": [
+    "breakfast",
+    "quick",
+    "vegetarian"
+  ],
+  "source": {
+    "type": "library",
+    "attribution": "AI Cooking Teacher kitchen"
+  },
+  "ingredients": [
+    {
+      "name": "eggs",
+      "inferred": false,
+      "group": "protein",
+      "quantity": 3,
+      "unit": "large"
+    },
+    {
+      "name": "butter",
+      "inferred": false,
+      "group": "dairy",
+      "quantity": 15,
+      "unit": "g"
+    },
+    {
+      "name": "chives",
+      "inferred": false,
+      "group": "garnish",
+      "quantity": 1,
+      "unit": "tbsp",
+      "prep_note": "finely chopped"
+    },
+    {
+      "name": "parsley",
+      "inferred": false,
+      "group": "garnish",
+      "quantity": 1,
+      "unit": "tbsp",
+      "prep_note": "finely chopped"
+    },
+    {
+      "name": "salt",
+      "inferred": false,
+      "group": "seasoning",
+      "quantity": 1,
+      "unit": "pinch"
+    }
+  ],
+  "equipment": [
+    {
+      "name": "20 cm non-stick pan",
+      "inferred": false
+    },
+    {
+      "name": "bowl",
+      "inferred": false
+    },
+    {
+      "name": "fork",
+      "inferred": false
+    },
+    {
+      "name": "silicone spatula",
+      "inferred": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "instruction": "Chop the chives and parsley finely.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "chop_herbs",
+          "name": "chop herbs"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the chopped herbs",
+        "looks_right": "Fine, even and bright green."
+      }
+    },
+    {
+      "id": "s2",
+      "instruction": "Beat the eggs with the salt until completely smooth with no streaks of white.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "whisk",
+          "name": "whisk"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the beaten eggs",
+        "looks_right": "One even yellow, slightly frothy."
+      }
+    },
+    {
+      "id": "s3",
+      "instruction": "Melt the butter in the pan over medium-low heat until it foams.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "heat_levels",
+          "name": "medium-low heat"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pan: foaming butter, not browning."
+      },
+      "common_mistakes": [
+        "Too hot: the omelette browns and turns rubbery."
+      ],
+      "inferred_fields": []
+    },
+    {
+      "id": "s4",
+      "instruction": "Add the eggs and stir quickly with the spatula while shaking the pan until they form small soft curds but still look wet on top.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "stir_saute",
+          "name": "stir and shake"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pan so we can stop at the right moment."
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "duration_min": 1,
+      "check_moment": {
+        "ask_to_see": "the eggs in the pan",
+        "looks_right": "Small creamy curds, top still glossy and wet."
+      }
+    },
+    {
+      "id": "s5",
+      "instruction": "Smooth the top, scatter the herbs, tilt the pan and roll the omelette onto a plate.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "fold",
+          "name": "roll"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Waiting too long: it keeps setting on the plate."
+      ],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the omelette on the plate",
+        "looks_right": "Pale yellow outside with no brown, soft in the middle."
+      }
+    }
+  ],
+  "diagrams": [],
+  "warnings": []
+}

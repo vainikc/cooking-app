@@ -1,0 +1,199 @@
+{
+  "id": "lib_sheet_pan_chickpeas_veg",
+  "schema_version": 1,
+  "title": "Sheet-Pan Chickpeas & Veg",
+  "description": "Crispy spiced chickpeas roasted with sweet potato, red onion and peppers, finished with a lemony yogurt drizzle.",
+  "servings": 3,
+  "total_time_min": 40,
+  "difficulty": "easy",
+  "tags": [
+    "one_pan",
+    "vegetarian"
+  ],
+  "source": {
+    "type": "library",
+    "attribution": "AI Cooking Teacher kitchen"
+  },
+  "ingredients": [
+    {
+      "name": "chickpeas",
+      "inferred": false,
+      "group": "protein",
+      "quantity": 400,
+      "unit": "g",
+      "prep_note": "1 can, drained and dried"
+    },
+    {
+      "name": "sweet potato",
+      "inferred": false,
+      "group": "base",
+      "quantity": 1,
+      "unit": "large",
+      "prep_note": "2 cm cubes"
+    },
+    {
+      "name": "red onion",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 1,
+      "unit": "whole",
+      "prep_note": "wedges"
+    },
+    {
+      "name": "bell pepper",
+      "inferred": false,
+      "group": "vegetable",
+      "quantity": 1,
+      "unit": "whole",
+      "prep_note": "chunks"
+    },
+    {
+      "name": "olive oil",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 3,
+      "unit": "tbsp"
+    },
+    {
+      "name": "smoked paprika",
+      "inferred": false,
+      "group": "seasoning",
+      "quantity": 2,
+      "unit": "tsp"
+    },
+    {
+      "name": "cumin",
+      "inferred": false,
+      "group": "seasoning",
+      "quantity": 1,
+      "unit": "tsp"
+    },
+    {
+      "name": "salt",
+      "inferred": false,
+      "group": "seasoning",
+      "quantity": 1,
+      "unit": "tsp"
+    },
+    {
+      "name": "plain yogurt",
+      "inferred": false,
+      "group": "dairy",
+      "quantity": 120,
+      "unit": "g"
+    },
+    {
+      "name": "lemon",
+      "inferred": false,
+      "group": "seasoning",
+      "quantity": 0.5,
+      "unit": "whole",
+      "prep_note": "juiced"
+    }
+  ],
+  "equipment": [
+    {
+      "name": "large baking tray",
+      "inferred": false
+    },
+    {
+      "name": "cutting board",
+      "inferred": false
+    },
+    {
+      "name": "chef's knife",
+      "inferred": false
+    },
+    {
+      "name": "small bowl",
+      "inferred": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "instruction": "Heat the oven to 220°C (425°F). Cut the sweet potato into even cubes and the onion and pepper into chunks.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "claw_grip",
+          "name": "claw grip"
+        },
+        {
+          "core_id": "dice_onion",
+          "name": "cube sweet potato"
+        },
+        {
+          "core_id": "slice",
+          "name": "slice"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Cutting toward your hand on round vegetables: slice a flat side first."
+      ],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the board",
+        "looks_right": "Sweet potato cubes all about 2 cm so they cook evenly."
+      }
+    },
+    {
+      "id": "s2",
+      "instruction": "Toss the vegetables and chickpeas with the oil, spices and salt on the tray, spread in one layer and roast, turning once halfway.",
+      "timer_needed": true,
+      "techniques": [
+        {
+          "name": "roasting"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Piling everything up: use two trays if needed."
+      ],
+      "inferred_fields": [],
+      "duration_min": 30,
+      "check_moment": {
+        "ask_to_see": "the tray",
+        "looks_right": "Sweet potato tender with browned edges; chickpeas crisp."
+      }
+    },
+    {
+      "id": "s3",
+      "instruction": "Stir the yogurt with lemon juice and a pinch of salt.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "whisk",
+          "name": "whisk"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": []
+    },
+    {
+      "id": "s4",
+      "instruction": "Drizzle the yogurt over the tray and serve.",
+      "timer_needed": false,
+      "techniques": [],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the finished tray",
+        "looks_right": "Golden, crisp edges with a white yogurt drizzle."
+      }
+    }
+  ],
+  "diagrams": [],
+  "warnings": []
+}

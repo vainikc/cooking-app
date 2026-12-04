@@ -263,3 +263,28 @@ def ingest_text(text: str) -> Ingested:
         source={"type": "text", "attribution": "Pasted by you"},
         hints=["The source is text the user pasted."],
     )
+
+
+def ingest_idea(payload: str) -> Ingested:
+    """A recipe idea chosen in "Cook with what I have" -> create the full recipe."""
+    try:
+        data = json.loads(payload)
+        idea = data["idea"]
+        on_hand = data.get("ingredients_on_hand", [])
+    except (json.JSONDecodeError, KeyError, TypeError) as e:
+        raise IngestError("That recipe idea couldn't be read. Please pick it again.") from e
+    text = (
+        f"Create a complete recipe for: {idea.get('title')}.\n"
+        f"Idea: {idea.get('why', '')}\n"
+        f"Target time: about {idea.get('total_time_min', 30)} minutes. Difficulty: {idea.get('difficulty', 'easy')}.\n"
+        f"Ingredients the cook has: {', '.join(on_hand) or 'not specified'}.\n"
+        f"They may also need: {', '.join(idea.get('missing', [])) or 'nothing else'}."
+    )
+    return Ingested(
+        parts=[types.Part.from_text(text=text)],
+        source={"type": "idea", "attribution": "Created for you from what's in your kitchen"},
+        hints=[
+            "You are writing this recipe yourself from the idea (not converting a source). Use the cook's "
+            "ingredients; give real quantities. Mark inferred=true only for ingredients they didn't say they have."
+        ],
+    )

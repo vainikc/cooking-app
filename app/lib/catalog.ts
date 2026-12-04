@@ -1,0 +1,79 @@
+// Browsing helpers: categories, search, allergen hints.
+import type { Recipe } from './recipes';
+
+export type Category = { id: string; label: string; match: (r: Recipe) => boolean };
+
+const hasTag = (t: string) => (r: Recipe) => (r.tags ?? []).includes(t as never);
+
+export const CATEGORIES: Category[] = [
+  { id: 'quick', label: 'Quick meals', match: (r) => hasTag('quick')(r) || r.total_time_min <= 30 },
+  { id: 'pasta', label: 'Pasta', match: hasTag('pasta') },
+  { id: 'knife_skills', label: 'Knife skills', match: hasTag('knife_skills') },
+  { id: 'one_pan', label: 'One-pan', match: hasTag('one_pan') },
+  { id: 'breakfast', label: 'Breakfast', match: hasTag('breakfast') },
+  { id: 'vegetarian', label: 'Vegetarian', match: (r) => hasTag('vegetarian')(r) || hasTag('vegan')(r) },
+  { id: 'soup', label: 'Soups & salads', match: (r) => hasTag('soup')(r) || hasTag('salad')(r) },
+];
+
+export function searchRecipes(all: Recipe[], q: string): Recipe[] {
+  const terms = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (!terms.length) return all;
+  const text = (r: Recipe) =>
+    [
+      r.title,
+      r.description ?? '',
+      ...r.ingredients.map((i) => i.name),
+      ...r.steps.flatMap((s) => s.techniques.map((t) => t.name)),
+      ...(r.tags ?? []),
+    ]
+      .join(' ')
+      .toLowerCase();
+  return all
+    .map((r) => ({ r, t: text(r) }))
+    .filter(({ t }) => terms.every((term) => t.includes(term)))
+    .map(({ r }) => r);
+}
+
+/** Readable technique names for chips (unique, max n). */
+export function techniqueNames(r: Recipe, n = 6): { name: string; coreId?: string }[] {
+  const seen = new Set<string>();
+  const out: { name: string; coreId?: string }[] = [];
+  for (const s of r.steps)
+    for (const t of s.techniques) {
+      const key = t.core_id ?? t.name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ name: t.name.charAt(0).toUpperCase() + t.name.slice(1), coreId: t.core_id });
+    }
+  return out.slice(0, n);
+}
+
+const ALLERGEN_WORDS: Record<string, string[]> = {
+  nuts: ['almond', 'walnut', 'pecan', 'cashew', 'hazelnut', 'pistachio', 'nut'],
+  peanuts: ['peanut'],
+  dairy: ['milk', 'butter', 'cream', 'cheese', 'parmesan', 'feta', 'yogurt', 'yoghurt'],
+  eggs: ['egg'],
+  gluten: ['flour', 'pasta', 'spaghetti', 'rigatoni', 'bread', 'toast', 'soy sauce', 'couscous'],
+  shellfish: ['shrimp', 'prawn', 'crab', 'lobster', 'mussel', 'clam', 'scallop'],
+  fish: ['salmon', 'tuna', 'cod', 'anchovy', 'fish'],
+  soy: ['soy', 'tofu', 'edamame'],
+  sesame: ['sesame', 'tahini'],
+};
+
+/** Allergens from your profile that this recipe's ingredients seem to contain. */
+export function allergenHits(r: Recipe, allergies: string[]): string[] {
+  const names = r.ingredients.map((i) => i.name.toLowerCase()).join(' | ');
+  return allergies.filter((a) => (ALLERGEN_WORDS[a] ?? [a]).some((w) => names.includes(w)));
+}
+
+export const GROUP_TAG: Record<string, { label: string; bg: string }> = {
+  base: { label: 'Base', bg: '#D6EFF2' },
+  protein: { label: 'Protein', bg: '#E5F2C9' },
+  vegetable: { label: 'Veg', bg: '#E5F2C9' },
+  aromatics: { label: 'Aromatics', bg: '#E5F2C9' },
+  sauce: { label: 'Sauce', bg: '#FCE4CC' },
+  dairy: { label: 'Dairy', bg: '#D6EFF2' },
+  seasoning: { label: 'Seasoning', bg: '#F1F1EE' },
+  garnish: { label: 'Garnish', bg: '#D8F2E9' },
+  other: { label: 'Other', bg: '#F1F1EE' },
+};

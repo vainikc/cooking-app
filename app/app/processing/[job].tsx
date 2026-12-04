@@ -1,16 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
+// Import processing: the server's real stages (no fake timers), new style.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { PrimaryButton } from '@/components/ui';
+import { Button, Card, IconBadge, Txt } from '@/components/ds';
 import { getJob, JobStatus } from '@/lib/api';
 import { putPendingDiagrams, RecipeDiagrams } from '@/lib/diagrams';
 import { draftStore } from '@/lib/recipes';
-import { colors, space, type } from '@/lib/theme';
+import { color, space } from '@/theme';
+import { Icon } from '@/theme/Icon';
 
-// Shows the server's real progress (no fake timers).
 export default function Processing() {
   const { job } = useLocalSearchParams<{ job: string }>();
   const [status, setStatus] = useState<JobStatus | null>(null);
@@ -55,27 +55,32 @@ export default function Processing() {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.center}>
-          <Ionicons
-            name="alert-circle-outline"
-            size={48}
-            color={colors.accent}
+          <IconBadge
+            icon="warning"
+            bg={color.errorContainer}
+            fg={color.onErrorContainer}
+            sizePx={64}
           />
-          <Text
-            style={[type.title, { marginTop: space.md, textAlign: 'center' }]}
-          >
+          <Txt v="headlineLg" center>
             We couldn&apos;t read that
-          </Text>
-          <Text
-            style={[type.callout, { marginTop: space.sm, textAlign: 'center' }]}
-          >
+          </Txt>
+          <Txt v="bodyLg" c={color.textMuted} center>
             {status.error}
-          </Text>
+          </Txt>
         </View>
-        <PrimaryButton
-          title="Try another way"
-          onPress={() => router.replace('/add')}
-          style={{ margin: space.lg }}
-        />
+        <View style={styles.footer}>
+          <Button
+            title="Try another way"
+            full
+            onPress={() => router.replace('/add')}
+          />
+          <Button
+            title="Back to home"
+            variant="secondary"
+            full
+            onPress={() => router.dismissTo('/')}
+          />
+        </View>
       </SafeAreaView>
     );
   }
@@ -83,65 +88,84 @@ export default function Processing() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.center}>
-        <Text style={[type.title, { marginBottom: space.lg }]}>
+        <IconBadge
+          icon="wand_stars"
+          bg={color.tertiaryContainer}
+          fg={color.onTertiaryContainer}
+          sizePx={64}
+        />
+        <Txt v="headlineLg" center>
           Preparing your recipe
-        </Text>
-        {stages.map((name, i) => {
-          const state =
-            i < current ? 'done' : i === current ? 'active' : 'todo';
-          return (
-            <View key={name} style={styles.stage}>
-              <View style={styles.stageIcon}>
-                {state === 'done' && (
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={24}
-                    color={colors.accent}
-                  />
-                )}
-                {state === 'active' && (
-                  <ActivityIndicator color={colors.accent} />
-                )}
-                {state === 'todo' && <View style={styles.dot} />}
+        </Txt>
+        <Card style={styles.card}>
+          {stages.map((name, i) => {
+            const state =
+              i < current ? 'done' : i === current ? 'active' : 'todo';
+            return (
+              <View key={name} style={styles.stage}>
+                <View style={styles.stageIcon}>
+                  {state === 'done' && (
+                    <Icon
+                      name="check_circle"
+                      size={22}
+                      color={color.tertiary}
+                      filled
+                    />
+                  )}
+                  {state === 'active' && (
+                    <ActivityIndicator color={color.tertiary} />
+                  )}
+                  {state === 'todo' && <View style={styles.dot} />}
+                </View>
+                <Txt
+                  v="bodyLg"
+                  c={state === 'todo' ? color.outline : color.text}
+                >
+                  {name}
+                </Txt>
               </View>
-              <Text
-                style={[
-                  type.body,
-                  state === 'todo' && { color: colors.tertiary },
-                ]}
-              >
-                {name}
-              </Text>
-            </View>
-          );
-        })}
+            );
+          })}
+        </Card>
         {netError && (
-          <Text style={[type.footnote, { marginTop: space.lg }]}>
+          <Txt v="labelMd" c={color.secondary} center>
             {netError}
-          </Text>
+          </Txt>
         )}
-        <Text style={[type.footnote, { marginTop: space.xl }]}>
-          Videos can take a minute or two.
-        </Text>
+        <Txt v="labelMd" c={color.textMuted} center>
+          Videos can take a minute or two. You can keep this screen open.
+        </Txt>
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, justifyContent: 'center', paddingHorizontal: space.xl },
+  safe: { flex: 1, backgroundColor: color.background },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: space.page,
+    gap: space.lg,
+  },
+  card: { alignSelf: 'stretch', gap: space.xs },
   stage: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
     paddingVertical: space.sm,
   },
-  stageIcon: { width: 28, alignItems: 'center' },
+  stageIcon: { width: 26, alignItems: 'center' },
   dot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: colors.separator,
+    backgroundColor: color.divider,
+  },
+  footer: {
+    paddingHorizontal: space.page,
+    paddingBottom: space.lg,
+    gap: space.md,
   },
 });

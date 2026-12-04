@@ -8,6 +8,7 @@ import { Room, RoomEvent } from 'livekit-client';
 import type { DiagramSpec } from '@shared/types/diagram';
 import { appendRecipeDiagram, diagramsForRecipe, GateResult } from '@/lib/diagrams';
 import type { Recipe } from '@/lib/recipes';
+import { loadProfile, profileForAI } from '@/lib/profile';
 
 export type ShownVisual = { spec: DiagramSpec; speed: number; nonce: string };
 
@@ -62,8 +63,13 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
       kind: s.kind,
       for: forById.get(s.id) ?? s.id.replace(/^core_/, ''),
     }));
-    room.localParticipant
-      .sendText(JSON.stringify({ recipe, diagrams }), { topic: 'cook.recipe', destinationIdentities: [agentIdentity] })
+    loadProfile()
+      .then((p) =>
+        room.localParticipant.sendText(JSON.stringify({ recipe, diagrams, profile: profileForAI(p) }), {
+          topic: 'cook.recipe',
+          destinationIdentities: [agentIdentity],
+        })
+      )
       .catch((e) => {
         console.warn('could not send recipe to the assistant', e);
         sent.current = false; // try again on the next change

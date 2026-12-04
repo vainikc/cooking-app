@@ -1,0 +1,205 @@
+{
+  "id": "lib_garlic_herb_salmon",
+  "schema_version": 1,
+  "title": "Garlic Herb Salmon",
+  "description": "Crisp-skinned salmon finished with garlic, butter and fresh herbs in one pan, ready in under 20 minutes.",
+  "servings": 2,
+  "total_time_min": 18,
+  "difficulty": "easy",
+  "tags": [
+    "fish",
+    "quick",
+    "one_pan"
+  ],
+  "source": {
+    "type": "library",
+    "attribution": "AI Cooking Teacher kitchen"
+  },
+  "ingredients": [
+    {
+      "name": "salmon fillets, skin on",
+      "inferred": false,
+      "group": "protein",
+      "quantity": 2,
+      "unit": "whole",
+      "prep_note": "about 150 g each"
+    },
+    {
+      "name": "olive oil",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 1,
+      "unit": "tbsp"
+    },
+    {
+      "name": "butter",
+      "inferred": false,
+      "group": "dairy",
+      "quantity": 20,
+      "unit": "g"
+    },
+    {
+      "name": "garlic",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 2,
+      "unit": "clove",
+      "prep_note": "smashed"
+    },
+    {
+      "name": "parsley and dill",
+      "inferred": false,
+      "group": "garnish",
+      "quantity": 1,
+      "unit": "handful",
+      "prep_note": "chopped"
+    },
+    {
+      "name": "lemon",
+      "inferred": false,
+      "group": "garnish",
+      "quantity": 0.5,
+      "unit": "whole",
+      "prep_note": "cut in wedges"
+    },
+    {
+      "name": "salt",
+      "inferred": false,
+      "group": "seasoning",
+      "quantity": 0.5,
+      "unit": "tsp"
+    },
+    {
+      "name": "black pepper",
+      "inferred": false,
+      "group": "seasoning",
+      "unit": "to taste"
+    }
+  ],
+  "equipment": [
+    {
+      "name": "non-stick or stainless frying pan",
+      "inferred": false
+    },
+    {
+      "name": "fish spatula",
+      "inferred": false
+    },
+    {
+      "name": "cutting board",
+      "inferred": false
+    },
+    {
+      "name": "knife",
+      "inferred": false
+    },
+    {
+      "name": "paper towels",
+      "inferred": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "instruction": "Pat the salmon very dry with paper towels and season both sides with salt and pepper.",
+      "timer_needed": false,
+      "techniques": [],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Wet skin won't crisp."
+      ],
+      "inferred_fields": []
+    },
+    {
+      "id": "s2",
+      "instruction": "Smash the garlic cloves and chop the herbs.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "smash_peel_garlic",
+          "name": "smash peel garlic"
+        },
+        {
+          "core_id": "chop_herbs",
+          "name": "chop herbs"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the chopped herbs",
+        "looks_right": "Fine, fluffy pieces, not bruised dark mush."
+      }
+    },
+    {
+      "id": "s3",
+      "instruction": "Heat the oil in the pan over medium-high heat. Lay the salmon in skin-side down, press gently for 10 seconds, then leave it alone.",
+      "timer_needed": true,
+      "techniques": [
+        {
+          "core_id": "heat_levels",
+          "name": "medium-high heat"
+        },
+        {
+          "core_id": "sear",
+          "name": "sear"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pan: steady sizzle, salmon flesh turning pale from the bottom up."
+      },
+      "common_mistakes": [
+        "Moving the fish too early so the skin tears."
+      ],
+      "inferred_fields": [],
+      "duration_min": 5
+    },
+    {
+      "id": "s4",
+      "instruction": "Flip the salmon, add the butter and garlic, and spoon the foaming butter over the fish for 1 to 2 minutes.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "flip",
+          "name": "flip"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pan so we can check the butter is foaming, not burning."
+      },
+      "common_mistakes": [
+        "Overcooking: salmon keeps cooking off the heat."
+      ],
+      "inferred_fields": [],
+      "duration_min": 2,
+      "check_moment": {
+        "ask_to_see": "the salmon in the pan",
+        "looks_right": "Skin deep golden and crisp; flesh just opaque at the edges, a little translucent in the very middle."
+      }
+    },
+    {
+      "id": "s5",
+      "instruction": "Turn off the heat, scatter over the herbs and serve with lemon wedges.",
+      "timer_needed": false,
+      "techniques": [],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the plated salmon",
+        "looks_right": "Crisp skin side up, glossy with herb butter."
+      }
+    }
+  ],
+  "diagrams": [],
+  "warnings": []
+}

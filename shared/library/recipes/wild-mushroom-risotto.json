@@ -1,0 +1,256 @@
+{
+  "id": "lib_wild_mushroom_risotto",
+  "schema_version": 1,
+  "title": "Wild Mushroom Risotto",
+  "description": "Creamy, slowly stirred risotto with golden mushrooms, thyme and parmesan.",
+  "servings": 2,
+  "total_time_min": 35,
+  "difficulty": "medium",
+  "tags": [
+    "vegetarian"
+  ],
+  "source": {
+    "type": "library",
+    "attribution": "AI Cooking Teacher kitchen"
+  },
+  "ingredients": [
+    {
+      "name": "arborio rice",
+      "inferred": false,
+      "group": "base",
+      "quantity": 160,
+      "unit": "g"
+    },
+    {
+      "name": "mixed mushrooms",
+      "inferred": false,
+      "group": "vegetable",
+      "quantity": 250,
+      "unit": "g",
+      "prep_note": "sliced"
+    },
+    {
+      "name": "vegetable stock",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 800,
+      "unit": "ml",
+      "prep_note": "kept hot"
+    },
+    {
+      "name": "onion",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 1,
+      "unit": "small",
+      "prep_note": "finely diced"
+    },
+    {
+      "name": "garlic",
+      "inferred": false,
+      "group": "aromatics",
+      "quantity": 2,
+      "unit": "clove",
+      "prep_note": "minced"
+    },
+    {
+      "name": "dry white wine",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 80,
+      "unit": "ml",
+      "prep_note": "optional"
+    },
+    {
+      "name": "butter",
+      "inferred": false,
+      "group": "dairy",
+      "quantity": 30,
+      "unit": "g"
+    },
+    {
+      "name": "parmesan",
+      "inferred": false,
+      "group": "dairy",
+      "quantity": 40,
+      "unit": "g",
+      "prep_note": "grated"
+    },
+    {
+      "name": "olive oil",
+      "inferred": false,
+      "group": "sauce",
+      "quantity": 2,
+      "unit": "tbsp"
+    },
+    {
+      "name": "thyme",
+      "inferred": false,
+      "group": "garnish",
+      "quantity": 3,
+      "unit": "sprig"
+    }
+  ],
+  "equipment": [
+    {
+      "name": "wide saucepan",
+      "inferred": false
+    },
+    {
+      "name": "small pot for stock",
+      "inferred": false
+    },
+    {
+      "name": "wooden spoon",
+      "inferred": false
+    },
+    {
+      "name": "cutting board",
+      "inferred": false
+    },
+    {
+      "name": "knife",
+      "inferred": false
+    },
+    {
+      "name": "ladle",
+      "inferred": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "instruction": "Warm the stock in a small pot and keep it at a bare simmer.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "boil_vs_simmer",
+          "name": "simmer"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": []
+    },
+    {
+      "id": "s2",
+      "instruction": "Dice the onion finely, mince the garlic and slice the mushrooms.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "dice_onion",
+          "name": "dice onion"
+        },
+        {
+          "core_id": "mince_garlic",
+          "name": "mince garlic"
+        },
+        {
+          "core_id": "slice",
+          "name": "slice"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "check_moment": {
+        "ask_to_see": "the prepped vegetables",
+        "looks_right": "Small even onion dice; mushrooms in even slices."
+      }
+    },
+    {
+      "id": "s3",
+      "instruction": "Brown the mushrooms in half the oil over high heat without stirring too much, then set them aside.",
+      "timer_needed": true,
+      "techniques": [
+        {
+          "core_id": "sear",
+          "name": "sear"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pan: loud sizzle, mushrooms in one layer."
+      },
+      "common_mistakes": [
+        "Crowding the pan so the mushrooms steam."
+      ],
+      "inferred_fields": [],
+      "duration_min": 5,
+      "check_moment": {
+        "ask_to_see": "the mushrooms in the pan",
+        "looks_right": "Golden brown on the cut sides, not grey and watery."
+      }
+    },
+    {
+      "id": "s4",
+      "instruction": "Soften the onion in the rest of the oil over medium heat, add the garlic and rice and stir until the rice edges look glassy. Add the wine and let it bubble away.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "stir_saute",
+          "name": "stir saute"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the rice: edges translucent, centers still white."
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "duration_min": 4
+    },
+    {
+      "id": "s5",
+      "instruction": "Add hot stock a ladle at a time, stirring often and waiting until it's mostly absorbed before adding more.",
+      "timer_needed": true,
+      "techniques": [
+        {
+          "core_id": "stir_saute",
+          "name": "stir"
+        }
+      ],
+      "stove_moment": {
+        "needed": true,
+        "show": "Show the pan between ladles so we can judge the texture."
+      },
+      "common_mistakes": [
+        "Adding all the stock at once.",
+        "Cooking until stiff: it should flow slowly on the plate."
+      ],
+      "inferred_fields": [],
+      "duration_min": 18,
+      "check_moment": {
+        "ask_to_see": "the risotto",
+        "looks_right": "Creamy and loose, rice tender with a slight bite."
+      }
+    },
+    {
+      "id": "s6",
+      "instruction": "Off the heat, stir in the butter, parmesan, mushrooms and thyme leaves. Rest for 2 minutes and serve.",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "fold",
+          "name": "fold"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": [],
+      "duration_min": 2,
+      "check_moment": {
+        "ask_to_see": "the finished risotto",
+        "looks_right": "Glossy and flowing like slow lava when you tilt the pan."
+      }
+    }
+  ],
+  "diagrams": [],
+  "warnings": []
+}

@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "aicookingteacher",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
       "bitcode": false,
@@ -64,6 +64,14 @@
           "photosPermission": "Choose a recipe photo, screenshot or cooking video to add.",
           "cameraPermission": "The cooking assistant uses your camera to check your cooking.",
           "microphonePermission": "Talk to your cooking assistant hands-free."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Your cooking assistant uses the camera to see your cooking and ingredients.",
+          "microphonePermission": "Talk to your cooking assistant hands-free.",
+          "recordAudioAndroid": true
         }
       ]
     ],

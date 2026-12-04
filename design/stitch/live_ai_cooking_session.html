@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live AI Cooking Session — Mise</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'holo-mint': '#579E88',
+        'holo-glow': '#A9F1D9',
+        'holo-backdrop': '#0F1E1A',
+        'star-gold': '#F5C451',
+        'tag-protein': '#E5F2C9',
+        'tag-fat': '#FCE4CC',
+        'tag-carb': '#D6EFF2',
+        'light-primary': '#1F2429',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2C3136',
+        'light-on-primary-container': '#F1F1EF',
+        'light-secondary': '#9D4324',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDBD0',
+        'light-on-secondary-container': '#5D1800',
+        'light-tertiary': '#1F6A57',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#D8F2E9',
+        'light-on-tertiary-container': '#00382C',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F7F5',
+        'light-on-background': '#1A1C1B',
+        'light-surface': '#F7F7F5',
+        'light-surface-dim': '#DADAD8',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F1EE',
+        'light-surface-container': '#EAEAE6',
+        'light-surface-container-high': '#E2E3DF',
+        'light-surface-container-highest': '#D8D9D5',
+        'light-on-surface': '#1A1C1B',
+        'light-surface-variant': '#E1E2E6',
+        'light-on-surface-variant': '#5C5E62',
+        'light-outline': '#75777B',
+        'light-outline-variant': '#E2E3E1',
+        'light-inverse-surface': '#2F3130',
+        'light-inverse-on-surface': '#F1F1EF',
+        'light-inverse-primary': '#C2C7CD',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#C2C7CD',
+        'dark-on-primary': '#171C21',
+        'dark-primary-container': '#2C3136',
+        'dark-on-primary-container': '#EDF1F8',
+        'dark-secondary': '#FFB59D',
+        'dark-on-secondary': '#5D1800',
+        'dark-secondary-container': '#7E2C0E',
+        'dark-on-secondary-container': '#FFDBD0',
+        'dark-tertiary': '#8DD4BD',
+        'dark-on-tertiary': '#00382C',
+        'dark-tertiary-container': '#005140',
+        'dark-on-tertiary-container': '#B9FFE7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121413',
+        'dark-on-background': '#E2E3E1',
+        'dark-surface': '#121413',
+        'dark-surface-dim': '#121413',
+        'dark-surface-bright': '#383A38',
+        'dark-surface-container-lowest': '#0D0F0E',
+        'dark-surface-container-low': '#1A1C1B',
+        'dark-surface-container': '#1E201F',
+        'dark-surface-container-high': '#282A29',
+        'dark-surface-container-highest': '#333534',
+        'dark-on-surface': '#E2E3E1',
+        'dark-surface-variant': '#44474A',
+        'dark-on-surface-variant': '#C5C6CA',
+        'dark-outline': '#8F9195',
+        'dark-outline-variant': '#44474A',
+        'dark-inverse-surface': '#E2E3E1',
+        'dark-inverse-on-surface': '#2F3130',
+        'dark-inverse-primary': '#5A5F65',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-timer': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-holo-backdrop text-light-on-primary font-body antialiased">
+  <div class="relative min-h-[884px] max-w-[390px] mx-auto overflow-hidden flex flex-col justify-between bg-holo-backdrop" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Full-Screen Live Workspace Camera -->
+    <img src="https://lh3.googleusercontent.com/aida/ALJJyrCq_ZDapxCNTBCknWXTjUKxzRyuGpCNLxaNPOAbRRrPXRlSMzSCL1nHofNtjAKsQ9ZXvPKro29rXbY0r8RCIyO_DpfHst6Q7MmdRJHrct9SL41-0yo30x3f5t8mo4rMPjQ-IkCULwbnAlW-NLTet9YZvvRyxNXyuZTGXGDJTATFvaNYqxu5tgAwPBjs8LfKAAN05TUSNSUbPdVd8Pwf2ZiCQcLyjMld_AjTf9Psa7afTrs1Qo8JLMqi60I" alt="Live view of hands dicing a shallot on a wooden cutting board" class="absolute inset-0 w-full h-full object-cover">
+    <div class="absolute inset-0 bg-gradient-to-b from-holo-backdrop/75 via-transparent to-holo-backdrop/85"></div>
+
+    <!-- Top Compact Recipe Context & Timer -->
+    <header class="relative z-10 px-4 pt-6 flex items-center justify-between gap-gutter-sm">
+      <div class="flex flex-col px-3.5 py-2 rounded-lg bg-holo-backdrop/80 border border-light-on-primary/15">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-holo-glow">Step 2 of 5 · Creamy tomato rigatoni</span>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-primary">Fine dice shallots</span>
+      </div>
+
+      <div data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-gutter-xs px-3.5 py-2 rounded-full bg-light-surface-container-lowest text-light-on-surface shadow-sm shrink-0">
+        <span class="material-symbols-outlined text-[16px] text-light-secondary" aria-hidden="true">timer</span>
+        <span data-design-text-token="mono-timer" class="font-mono text-mono-timer tabular-nums">04:12</span>
+      </div>
+    </header>
+
+    <!-- Floating Holographic Demonstration (Separate from Workspace) -->
+    <section aria-label="Floating technique demonstration" class="relative z-10 px-4 mt-auto flex justify-end">
+      <div class="w-60 rounded-xl bg-holo-backdrop/90 border border-holo-mint/60 shadow-lg overflow-hidden flex flex-col">
+        <div class="px-3 py-2 flex items-center justify-between border-b border-holo-mint/25">
+          <div class="flex items-center gap-1.5 text-holo-glow">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">view_in_ar</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Claw grip · 0.75x</span>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-primary/70">Looping</span>
+        </div>
+        <div class="relative h-36 bg-holo-backdrop">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrC0gnSKgEst0OFIvBI4vhajvZbwHnzHJSE_wrDJVU6vXaKZRFn2NQ_N81JJMtuWDMBSRPR6-6IcXsPKaeoQSrVGNHSGwodBKUNSSPAvvmMi5mEA-DSOveM1Dvyhtd_Covp2N8JUMI3sHKNeFUalr49sHKa69SIaEvSl8hhfrLMqFSNZTDa7L26IUJnom33lx8ZxoJVSfxSqiEHtE_ic-7DVXo0Pen-uDcCD9e7p_9QykT1h6lCHL6c" alt="Holographic 3D demonstration of curled-finger claw grip while dicing" class="w-full h-full object-cover">
+        </div>
+        <div class="px-3 py-2 bg-holo-backdrop">
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-holo-glow/90">Say &#34;slower&#34; or &#34;replay&#34; anytime</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spoken Caption & Discreet Hands-Free Controls -->
+    <footer class="relative z-10 px-4 pb-8 flex flex-col gap-gutter-md">
+      <!-- Brief Teacher Spoken Caption -->
+      <div class="px-4 py-3 rounded-xl bg-light-surface-container-lowest/95 text-light-on-surface shadow-md flex items-start gap-gutter-sm">
+        <span class="material-symbols-outlined text-[18px] text-light-tertiary mt-0.5 shrink-0" aria-hidden="true">graphic_eq</span>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-pretty">Curl your fingertips inward like the demo—watch the blade angle, then keep going.</p>
+      </div>
+
+      <!-- Discreet Mic, Camera, and End Call Controls Only -->
+      <div class="flex items-center justify-center gap-5 pt-1">
+        <button type="button" aria-label="Mute microphone" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-holo-backdrop/80 border border-light-on-primary/20 text-light-on-primary hover:bg-holo-backdrop transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">mic</span>
+        </button>
+        <button type="button" aria-label="Toggle camera" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-holo-backdrop/80 border border-light-on-primary/20 text-light-on-primary hover:bg-holo-backdrop transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">videocam</span>
+        </button>
+        <a href="../cooking-completion/CookingCompletion.html" aria-label="End cooking call" class="inline-flex items-center justify-center w-14 h-12 rounded-full bg-light-error text-light-on-error shadow-sm hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">call_end</span>
+        </a>
+      </div>
+    </footer>
+  </div>
+
+
+</body></html>

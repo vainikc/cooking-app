@@ -11,9 +11,18 @@ export type Ingredient = Recipe['ingredients'][number];
 
 // ---- Library (bundled, read-only) -----------------------------------------
 const LIBRARY: Recipe[] = [
+  require('@shared/library/recipes/creamy-tomato-rigatoni.json'),
+  require('@shared/library/recipes/garlic-herb-salmon.json'),
+  require('@shared/library/recipes/wild-mushroom-risotto.json'),
+  require('@shared/library/recipes/french-herb-omelette.json'),
   require('@shared/library/recipes/garlic-tomato-pasta.json'),
+  require('@shared/library/recipes/chicken-stir-fry.json'),
   require('@shared/library/recipes/soft-scrambled-eggs.json'),
   require('@shared/library/recipes/fluffy-pancakes.json'),
+  require('@shared/library/recipes/classic-guacamole.json'),
+  require('@shared/library/recipes/greek-salad.json'),
+  require('@shared/library/recipes/roasted-tomato-soup.json'),
+  require('@shared/library/recipes/sheet-pan-chickpeas-veg.json'),
 ];
 
 export function libraryRecipes(): Recipe[] {
