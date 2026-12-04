@@ -1,108 +1,47 @@
-# AI Cooking Teacher — Technical Test
+# AI Cooking Teacher
 
-A FaceTime-style call with an AI chef (Gemini Live), running one test recipe:
-**Garlic Tomato Pasta**.
+Pick a recipe (our library, or add your own from a link, PDF, photo, video or text), prop up your
+phone, and cook with an AI assistant that sees you, hears you, checks your work on camera and pops
+up simple animated diagrams.
 
 ```
- iPhone app (app/)  ──live audio+video──▶  LiveKit Cloud  ◀──▶  Chef (agent/, runs on your Mac)  ◀──▶  Gemini Live
- camera, timers,                            (call relay)         recipe, steps, timers,
- step label, captions                                            delay + cost logging
+ iPhone app (app/)                         Mac: agent/ (Python)                         Google
+ ├─ Home / Add / Processing / Review ──Wi-Fi──▶ api.py   recipe upload + analysis ──▶ gemini-3.8-flash
+ ├─ My recipes + diagrams (on phone)            diagrams.py  AI diagrams + quality gate   (fallbacks: 4 Hydrogen,
+ ├─ Cooking screen (live camera) ◀─LiveKit─▶ chef.py  live cooking assistant ──▶ gemini-4-live  3.5 Flash-Lite)
+ └─ Diagram renderer ─────── shared/ ─────── render CLI (same renderer → PNG for the quality check)
 ```
 
-- `app/` — the phone app (Expo / React Native)
-- `agent/` — the chef. `chef.py` is the personality and rules, `recipe.py` is the recipe script
+- `shared/`: the ONE Recipe format and Diagram Spec format (JSON Schemas), the diagram renderer used
+  by both app and server, the recipe library and the 15 hand-reviewed core diagrams
+- `agent/`: `api.py` (upload/analysis/diagrams), `chef.py` (live assistant), `costs.py` (cost log)
+- `app/`: the Expo iPhone app
 
----
+## Run it (three things on your Mac)
 
-## One-time setup
+| What | Command (in Terminal) |
+|---|---|
+| Recipe server | `cd ~/cooking-app/agent && uv run uvicorn api:app --host 0.0.0.0 --port 8787` |
+| Cooking assistant | `cd ~/cooking-app/agent && uv run chef.py dev` |
+| App code server | `cd ~/cooking-app/app && npx expo start --dev-client` |
 
-### 1. Accept the Xcode license
-Open the **Terminal** app and run this. It asks for your Mac password, and nothing shows as you type:
-```
-sudo xcodebuild -license accept
-```
+Your Mac and iPhone must be on the **same Wi-Fi**. The app finds the recipe server through
+`EXPO_PUBLIC_API_URL` in `app/.env` (your Mac's Wi-Fi address, e.g. `http://192.168.1.3:8787`).
 
-### 2. Get a Gemini API key
-1. Go to https://aistudio.google.com and choose **Get API key** → **Create API key**.
-2. Open `agent/.env.local` in any text editor. Paste the key after `GOOGLE_API_KEY=`.
+First-time setup on a new Mac: `cd shared && npm install`, `cd app && npm install`,
+`cd agent && uv sync`. Keys go in `agent/.env.local` (see `agent/.env.example`) and `app/.env`.
 
-### 3. Create a free LiveKit Cloud account
-LiveKit relays the live audio and video between your phone and the chef.
-1. Sign up at https://cloud.livekit.io and create a project. Any name works.
-2. **Settings → API Keys**: create a key. Copy the three values into `agent/.env.local`:
-   - `LIVEKIT_URL` (starts with `wss://`)
-   - `LIVEKIT_API_KEY`
-   - `LIVEKIT_API_SECRET`
-3. **Settings → Development token server**: turn it on and copy the **Token server ID**.
-   Paste it into `app/.env` after `EXPO_PUBLIC_LIVEKIT_TOKEN_SERVER_ID=`.
+## Developer gallery
+Long-press **"What are we cooking?"** on the Home screen. Diagrams tab: every core diagram plus the
+AI-generated ones grouped by recipe, with quality-gate pass/fail and reasons (failed ones are never
+shown during a cook). Costs tab: estimated cost per upload and per cooking session.
 
-> Never share or screenshot `agent/.env.local`. It holds secret keys.
+## Tests
+`cd agent && uv run pytest` (schemas, library recipes, core diagrams render inside limits,
+diagram generation helpers).
 
-### 4. Let Xcode install apps on your iPhone (free Apple ID is fine)
-1. Open **Xcode → Settings → Accounts**, click **+**, and sign in with your Apple ID.
-2. Plug your iPhone into the Mac with a cable. Tap **Trust** on the phone if asked.
-3. On the iPhone: **Settings → Privacy & Security → Developer Mode → On**. The phone restarts.
-   (This option only appears after the phone has been plugged into a Mac running Xcode.)
-
----
-
-## Running a test cook
-
-You need **two Terminal windows**. Keep both open the whole time.
-
-**Window 1: start the chef**
-```
-cd ~/cooking-app/agent
-uv run chef.py dev
-```
-Wait until you see `registered worker`. Leave this window open.
-
-**Window 2: install and run the app on your phone** (iPhone plugged in, same Wi-Fi as the Mac)
-```
-cd ~/cooking-app/app
-npx expo run:ios --device
-```
-- Pick your iPhone from the list.
-- If it offers to install **CocoaPods**, say yes.
-- The first build takes 5–15 minutes. Later builds are much faster.
-- If it fails with a **signing** error, run `open ios/*.xcworkspace`. In Xcode, click the
-  project at the top left, then **Signing & Capabilities**. Set **Team** to your name
-  (Personal Team), then run the command again.
-- If the phone says "Untrusted Developer": **Settings → General → VPN & Device Management**,
-  tap your Apple ID, then **Trust**.
-
-Then on the phone: tap **Start cooking**, allow camera and microphone, prop the phone up, and talk.
-
-> With a free Apple ID, the app stops opening after 7 days. Run the command in window 2 again
-> to reinstall. A paid Apple Developer account ($99/yr) removes that limit and enables TestFlight.
-
----
-
-## What to watch during a test (the measurements from the spec)
-
-Watch **window 1** (the chef):
-- `REPLY DELAY 0.84s (after 312s since chef last spoke)`: how long until the chef starts
-  answering after you stop talking. Target: **under ~1s**, especially after long silences.
-  Anything over 1s is flagged `<-- over 1s target`.
-- `USAGE SUMMARY for this cook: ...` is printed when the call ends. It shows the tokens used,
-  which we convert into **cost per cook** using Gemini's pricing page.
-- `step -> 3` and `timer started: ...` show the chef driving the phone screen.
-
-Things to try:
-- Say "done" and "does this look right?" with the board in view, and with it out of view.
-- Say "hold on", stay silent for 5+ minutes, then say "I'm back". Check the reply delay.
-- Let a timer run out. The phone should buzz and the chef should speak up.
-- Run the range fan and water and leave a TV on. Does the chef still hear you? Does it answer the TV?
-
-## Tweaking the chef
-- Personality and rules: `build_instructions()` in `agent/chef.py`
-- Voice and model: `CHEF_VOICE` and `GEMINI_MODEL` at the top of `agent/chef.py`
-- Camera photos sent to the AI (cost): `FRAMES_PER_SEC_WHILE_SPEAKING` and `..._SILENT`
-- Recipe: `agent/recipe.py`
-
-After a change, stop window 1 with **Ctrl+C** and run `uv run chef.py dev` again.
-Changes to the app's screens show up on the phone instantly while window 2 is running.
-
-## Not in this test yet
-Recipe library and upload, technique diagrams and step images, multiple chefs, wake words,
-memory between cooks, and a real token server for launch.
+## Notes
+- Costs are estimates at Google's paid prices (`agent/config.py`). On the free tier you pay nothing
+  but Gemini 3.8 Flash is limited to 20 requests/day, so uploads fall back to other models.
+- `agent/patches.py` fixes a LiveKit Gemini plugin bug (1.8.13) that cut off the assistant's words
+  whenever it updated the screen mid-sentence. Remove it when the plugin is updated.

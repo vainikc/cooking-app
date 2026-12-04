@@ -213,7 +213,7 @@ def plan_targets(recipe: dict) -> tuple[list[Target], list[dict]]:
             Target(
                 kind="reference",
                 key=step["id"],
-                title=f"What it should look like"[:40],
+                title="What it should look like",
                 intent=f"What '{cm['ask_to_see']}' should look like: {cm['looks_right']}",
                 diagram_id=f"{rid}_ref_{step['id']}",
             )

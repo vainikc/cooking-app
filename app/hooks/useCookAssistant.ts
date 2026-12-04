@@ -1,0 +1,102 @@
+// Connects the cooking screen to the assistant (agent/chef.py):
+// - when the assistant says it's ready, send it the recipe (standard format)
+//   and the list of diagrams this recipe has (core + generated)
+// - receive diagrams the assistant sketches mid-cook, save them with the recipe
+// - follow the assistant's "visual" attribute: which diagram to show, speed
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Room, RoomEvent } from 'livekit-client';
+import type { DiagramSpec } from '@shared/types/diagram';
+import { appendRecipeDiagram, diagramsForRecipe, GateResult } from '@/lib/diagrams';
+import type { Recipe } from '@/lib/recipes';
+
+export type ShownVisual = { spec: DiagramSpec; speed: number; nonce: string };
+
+type VisualAttr = { action: 'show' | 'hide'; id: string; speed: number; nonce: string };
+
+export function useCookAssistant(room: Room, recipe: Recipe | null) {
+  const [specs, setSpecs] = useState<Map<string, DiagramSpec> | null>(null);
+  const [agentIdentity, setAgentIdentity] = useState<string | null>(null);
+  const [visual, setVisual] = useState<VisualAttr | null>(null);
+  const [shown, setShown] = useState<ShownVisual | null>(null);
+  const sent = useRef(false);
+  const lastNonce = useRef<string | null>(null);
+
+  // Load this recipe's diagrams (core library + saved generated ones).
+  useEffect(() => {
+    if (!recipe) return;
+    diagramsForRecipe(recipe).then((list) => setSpecs(new Map(list.map((s) => [s.id, s]))));
+  }, [recipe]);
+
+  // Watch the assistant's attributes: "ready" and "visual".
+  useEffect(() => {
+    const read = () => {
+      for (const p of room.remoteParticipants.values()) {
+        const a = p.attributes ?? {};
+        if (a.ready === '1') setAgentIdentity(p.identity);
+        if (a.visual) {
+          try {
+            setVisual(JSON.parse(a.visual));
+          } catch {
+            // ignore malformed
+          }
+        }
+      }
+    };
+    read();
+    room.on(RoomEvent.ParticipantAttributesChanged, read);
+    room.on(RoomEvent.ParticipantConnected, read);
+    return () => {
+      room.off(RoomEvent.ParticipantAttributesChanged, read);
+      room.off(RoomEvent.ParticipantConnected, read);
+    };
+  }, [room]);
+
+  // Send the recipe once the assistant is ready and we have everything.
+  useEffect(() => {
+    if (sent.current || !agentIdentity || !recipe || !specs) return;
+    sent.current = true;
+    const forById = new Map(recipe.diagrams.map((d) => [d.diagram_id, d.for]));
+    const diagrams = [...specs.values()].map((s) => ({
+      id: s.id,
+      title: s.title,
+      kind: s.kind,
+      for: forById.get(s.id) ?? s.id.replace(/^core_/, ''),
+    }));
+    room.localParticipant
+      .sendText(JSON.stringify({ recipe, diagrams }), { topic: 'cook.recipe', destinationIdentities: [agentIdentity] })
+      .catch((e) => {
+        console.warn('could not send recipe to the assistant', e);
+        sent.current = false; // try again on the next change
+      });
+  }, [agentIdentity, recipe, specs, room]);
+
+  // Receive diagrams sketched mid-cook; keep them with the recipe for next time.
+  useEffect(() => {
+    if (!recipe) return;
+    const handler = async (reader: { readAll: () => Promise<string> }) => {
+      try {
+        const { spec, gate } = JSON.parse(await reader.readAll()) as { spec: DiagramSpec; gate: GateResult };
+        setSpecs((prev) => new Map(prev ?? []).set(spec.id, spec));
+        await appendRecipeDiagram(recipe.id, spec, { ...gate, diagram_id: spec.id });
+      } catch (e) {
+        console.warn('bad sketched diagram', e);
+      }
+    };
+    room.registerTextStreamHandler('cook.diagram', handler);
+    return () => room.unregisterTextStreamHandler('cook.diagram');
+  }, [room, recipe]);
+
+  // Turn the assistant's visual command into what's on screen.
+  useEffect(() => {
+    if (!visual || visual.nonce === lastNonce.current) return;
+    lastNonce.current = visual.nonce;
+    if (visual.action === 'hide') return setShown(null);
+    const spec = specs?.get(visual.id);
+    if (spec) setShown({ spec, speed: visual.speed || 1, nonce: visual.nonce });
+  }, [visual, specs]);
+
+  return useMemo(
+    () => ({ shown, dismiss: () => setShown(null), ready: !!agentIdentity }),
+    [shown, agentIdentity]
+  );
+}

@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Text,
   useAnimatedValue,
-  View,
   ViewStyle,
 } from 'react-native';
 import Svg, { Path, Rect, Text as SvgText } from 'react-native-svg';

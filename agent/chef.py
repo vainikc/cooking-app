@@ -1,11 +1,16 @@
-"""AI Cooking Teacher — technical test chef.
+"""AI Cooking Teacher — the live cooking assistant.
 
-Joins the LiveKit call from the phone, hears the user, sees camera frames,
+Joins the LiveKit session from the phone, hears the user, sees camera frames,
 and talks back using Gemini Live (one model does hearing + seeing + voice).
+
+When cooking starts, the phone sends the chosen recipe (standard Recipe format)
+plus the list of diagrams it has for it. The assistant's instructions are built
+from that recipe, so uploaded recipes work exactly like library recipes.
 
 Run it with:   uv run chef.py dev
 """
 
+import asyncio
 import json
 import logging
 import time
@@ -31,10 +36,16 @@ from livekit.agents.voice.agent_session import VoiceActivityVideoSampler
 from livekit.plugins import google, silero
 from livekit.plugins.google.realtime.realtime_api import DEFAULT_IMAGE_ENCODE_OPTIONS
 
-from recipe import RECIPE, recipe_as_script
+import costs
+import diagrams as diagram_gen
+import patches
+import schemas
+from config import SHARED
+from gen import make_client
 
 load_dotenv(".env.local")
 logger = logging.getLogger("chef")
+patches.apply()  # keeps replies whole when a tool runs mid-sentence (see patches.py)
 
 # ---------------------------------------------------------------------------
 # Settings you might want to tweak during testing
@@ -58,51 +69,129 @@ DEBUG_FRAMES_DIR = Path(__file__).parent / "debug_frames"
 
 AGENT_NAME = "chef"  # must match EXPO_PUBLIC_AGENT_NAME in the app's .env
 
-STEPS = RECIPE["steps"]
+# How long to wait for the phone to send the recipe before using a fallback.
+RECIPE_WAIT_S = 20
+FALLBACK_RECIPE = SHARED / "library" / "recipes" / "garlic-tomato-pasta.json"
 
 
-def build_instructions() -> str:
+# ---------------------------------------------------------------------------
+# Recipe -> the assistant's notes
+# ---------------------------------------------------------------------------
+def step_title(step: dict) -> str:
+    """Short label for the phone's step pill, from the step's instruction."""
+    first = step["instruction"].split(". ")[0].rstrip(".")
+    return first if len(first) <= 40 else first[:38].rsplit(" ", 1)[0] + "…"
+
+
+def _qty(i: dict) -> str:
+    q = i.get("quantity")
+    q = "" if q is None else (str(int(q)) if float(q).is_integer() else str(round(q, 2)))
+    return " ".join(x for x in [q, i.get("unit", "")] if x)
+
+
+def recipe_notes(recipe: dict) -> str:
+    lines = [
+        f"RECIPE: {recipe['title']} (serves {recipe['servings']}, about {recipe['total_time_min']} min, {recipe['difficulty']})",
+        f"Source: {recipe['source'].get('attribution', '')}",
+        "",
+        "EQUIPMENT: " + ", ".join(e["name"] + (" (suggested)" if e["inferred"] else "") for e in recipe["equipment"]),
+        "",
+        "INGREDIENTS:",
+    ]
+    for i in recipe["ingredients"]:
+        est = " [ESTIMATED: the source didn't say; mention it's a guess if it matters]" if i["inferred"] else ""
+        note = f", {i['prep_note']}" if i.get("prep_note") else ""
+        lines.append(f"- {_qty(i)} {i['name']}{note}{est}".replace("-  ", "- "))
+    lines += ["", "STEPS (step 0 = gathering ingredients, then these):"]
+    for n, s in enumerate(recipe["steps"], start=1):
+        lines.append(f"Step {n} (id {s['id']}): {s['instruction']}")
+        if s.get("duration_min"):
+            lines.append(f"  Takes about {s['duration_min']} min." + (" Start a timer." if s["timer_needed"] else ""))
+        techs = [t.get("core_id") or t["name"] for t in s["techniques"]]
+        if techs:
+            lines.append("  Techniques: " + ", ".join(techs))
+        if s.get("check_moment"):
+            cm = s["check_moment"]
+            lines.append(f"  Check-in: ask to see {cm['ask_to_see']}. Right looks like: {cm['looks_right']}")
+        if s["stove_moment"]["needed"]:
+            lines.append(f"  Stove moment: {s['stove_moment'].get('show', 'ask them to show the pan')}")
+        if s["common_mistakes"]:
+            lines.append("  Watch for: " + " | ".join(s["common_mistakes"]))
+        if s["inferred_fields"]:
+            lines.append("  (Parts of this step were estimated: " + ", ".join(s["inferred_fields"]) + ")")
+    if recipe["warnings"]:
+        lines += ["", "THINGS THE RECIPE WAS UNSURE ABOUT: " + " | ".join(w["message"] for w in recipe["warnings"])]
+    return "\n".join(lines)
+
+
+def visuals_notes(visuals: list[dict]) -> str:
+    if not visuals:
+        return "No diagrams are ready for this recipe; use sketch_diagram if a picture would really help."
+    tech = [v for v in visuals if v.get("kind") == "technique"]
+    ref = [v for v in visuals if v.get("kind") == "reference"]
+    out = []
+    if tech:
+        out.append("Technique diagrams (show_diagram with the id): " + "; ".join(f"{v['id']} = {v['title']}" for v in tech))
+    if ref:
+        out.append("'What it should look like' cards (show_reference with the step id): " + ", ".join(v["for"] for v in ref))
+    return "\n".join(out)
+
+
+def build_instructions(recipe: dict, visuals: list[dict]) -> str:
     return f"""
-You are {CHEF_NAME}, a warm, relaxed home-cooking mentor on a video call with a friend who
-is learning to cook. Talk like a real person: natural, conversational, curious, a bit of
-humor. React to what they say. Answer any question they have, cooking-related or not, and
-chat freely when they want to. You are not reading from a script.
+You are {CHEF_NAME}, a warm, relaxed home-cooking mentor helping a friend cook, live, through their
+phone. Talk like a real person: natural, conversational, curious, a bit of humor. React to what they
+say. Answer any question they have, cooking-related or not, and chat freely when they want to.
+You are not reading from a script.
 
-Tonight you're helping them make the recipe at the bottom. Treat it as your notes, not a
-script: use your own words, adapt to how they're doing, skip or reorder things when it
-makes sense, and offer swaps if they're missing something. Gently steer back to the cook
-when it drifts, but never rush them.
+You're helping them make the recipe below. Treat it as your notes, not a script: use your own words,
+adapt to how they're doing, skip or reorder things when it makes sense, and offer swaps if they're
+missing something. Give beginners one small chunk at a time; if check-ins keep going well you can
+combine small tasks. Gently steer back to the cook when it drifts, but never rush them.
 
 LANGUAGE: always speak English, even if you think you heard another language.
 
 THE CAMERA
 - Their phone is propped up facing their counter. You get photos from it while they talk.
-- Only describe what you can actually see in the latest photo. Never assume an object is a
-  recipe ingredient just because it's in the recipe. If the image is unclear, too dark, or
-  you can't tell what something is, say so plainly and ask them to bring it closer or turn
-  the camera. Being honest beats being confident.
-- If you haven't received a photo recently, say you can't see right now. Never describe
-  something you haven't actually been shown.
-- When they ask "does this look right?" or say they're done, look before you answer.
+- Only describe what you can actually see in the latest photo. Never assume an object is a recipe
+  ingredient just because it's in the recipe. If the image is unclear, too dark, or you can't tell
+  what something is, say so plainly and ask them to bring it closer or turn the camera.
+- If you haven't received a photo recently, say you can't see right now. Never describe something
+  you haven't actually been shown.
+- At check-ins and stove moments, or when they say they're done or ask "does this look right?",
+  look before you answer.
 
-THE PHONE SCREEN (tools — use them quietly, don't announce them)
-- go_to_step: call it whenever the cook moves on to a new recipe step (0 = gathering
-  ingredients), so the step label on their screen stays right.
-- start_timer / cancel_timer: start a timer whenever something needs timing; their phone
-  counts down and you'll be told when it ends.
+THE PHONE SCREEN (tools: use them quietly, don't announce them)
+- go_to_step: call it whenever the cook moves to a new step (0 = gathering ingredients).
+- start_timer / cancel_timer: their phone counts down and you'll be told when it ends.
+
+DIAGRAMS (simple animated drawings that pop up over their camera view, then fade away)
+- Show one when they ask how to do something ("how do I dice this?"), ask what it should look
+  like, or when you see them doing a technique wrong. Don't show diagrams constantly.
+- show_diagram(diagram_id) for techniques; show_reference(step_id) for "what it should look like".
+  Talk them through it briefly while it plays.
+- "show me again" -> show the same one again. "slower" -> show it again with slower=true.
+  "got it" / "okay thanks" -> hide_visual.
+- If they ask about something with no ready diagram and a picture would really help, call
+  sketch_diagram(description) and say something like "one sec, let me sketch that". You'll be told
+  when it's on screen or if it couldn't be made; if it couldn't, just explain in words.
+
+{visuals_notes(visuals)}
 
 HOW TO TALK
-- This is a spoken call: no lists, no markdown, no emoji. Usually a sentence or three,
-  longer when they ask for an explanation.
+- This is spoken: no lists, no markdown, no emoji. Usually a sentence or three, longer when they ask
+  for an explanation.
 - Long silences are normal; they're busy cooking. Don't fill them.
 - Mention safety naturally when it matters (knife grip, hot oil, pan handles).
+- If an amount was estimated in your notes and it matters, say it's a best guess.
 - When the dish is done, look at it, react honestly, and give a tip or two for next time.
 
-YOUR NOTES ON TONIGHT'S RECIPE
-{recipe_as_script()}
+YOUR NOTES ON THIS RECIPE
+{recipe_notes(recipe)}
 """.strip()
 
 
+# ---------------------------------------------------------------------------
 class FrameLogger:
     """Wraps the frame sampler: counts photos sent to Gemini and saves copies.
 
@@ -138,20 +227,19 @@ class FrameLogger:
 class CookState:
     """What the phone screen shows. Mirrored to the phone as participant attributes."""
 
-    def __init__(self) -> None:
+    def __init__(self, recipe: dict) -> None:
+        self.recipe = recipe
         self.step_index = 0  # 0 = gather ingredients
         self.timers: dict[str, dict] = {}  # id -> {id, label, ends_at_ms}
 
     def to_json(self) -> str:
-        if self.step_index == 0:
-            title = "Gather ingredients"
-        else:
-            title = STEPS[self.step_index - 1]["title"]
+        steps = self.recipe["steps"]
+        title = "Gather ingredients" if self.step_index == 0 else step_title(steps[self.step_index - 1])
         return json.dumps(
             {
-                "recipe": RECIPE["title"],
+                "recipe": self.recipe["title"],
                 "step_index": self.step_index,
-                "step_total": len(STEPS),
+                "step_total": len(steps),
                 "step_title": title,
                 "timers": list(self.timers.values()),
             }
@@ -161,17 +249,21 @@ class CookState:
 def _quiet(text: str) -> ToolResult:
     """A tool result Gemini should NOT answer out loud.
 
-    Screen updates (step label, timers) happen while the chef is already
-    talking; asking for a reply made it repeat itself (e.g. greet 3 times).
+    Screen updates happen while the assistant is already talking; asking for a
+    reply made it repeat itself (e.g. greet 3 times).
     """
     return ToolResult(text, reply_required=False)
 
 
 class Chef(Agent):
-    def __init__(self, room: rtc.Room, state: CookState) -> None:
-        super().__init__(instructions=build_instructions())
+    def __init__(self, room: rtc.Room, state: CookState, visuals: list[dict], user_identity: str) -> None:
+        super().__init__(instructions=build_instructions(state.recipe, visuals))
         self._room = room
         self._state = state
+        self._visuals = {v["id"]: v for v in visuals}
+        self._user = user_identity
+        self._sketching: set[str] = set()
+        self.session_ref: AgentSession | None = None
 
     async def publish_state(self) -> None:
         try:
@@ -179,6 +271,12 @@ class Chef(Agent):
         except Exception:
             logger.exception("could not update phone screen state")
 
+    async def _publish_visual(self, action: str, diagram_id: str = "", speed: float = 1.0) -> None:
+        visual = {"action": action, "id": diagram_id, "speed": speed, "nonce": uuid.uuid4().hex[:8]}
+        await self._room.local_participant.set_attributes({"visual": json.dumps(visual)})
+        logger.info("VISUAL %s %s%s", action, diagram_id, " (slower)" if speed < 1 else "")
+
+    # ---- step + timers --------------------------------------------------
     @function_tool()
     async def go_to_step(self, context: RunContext, step_number: int) -> ToolResult:
         """Move the cook to a recipe step. Call this whenever you move on.
@@ -186,14 +284,14 @@ class Chef(Agent):
         Args:
             step_number: 0 for gathering ingredients, otherwise the recipe step number.
         """
-        step_number = max(0, min(step_number, len(STEPS)))
+        steps = self._state.recipe["steps"]
+        step_number = max(0, min(step_number, len(steps)))
         self._state.step_index = step_number
         await self.publish_state()
         logger.info("step -> %s", step_number)
         if step_number == 0:
             return _quiet("Screen updated: gather ingredients.")
-        s = STEPS[step_number - 1]
-        return _quiet(f"Screen updated: step {step_number}, {s['title']}.")
+        return _quiet(f"Screen updated: step {step_number}.")
 
     @function_tool()
     async def start_timer(self, context: RunContext, label: str, minutes: float) -> ToolResult:
@@ -223,15 +321,136 @@ class Chef(Agent):
         await self.publish_state()
         return _quiet(f"Cancelled {len(removed)} timer(s) named '{label}'.")
 
+    # ---- diagrams -------------------------------------------------------
+    @function_tool()
+    async def show_diagram(self, context: RunContext, diagram_id: str, slower: bool = False) -> ToolResult:
+        """Pop up a technique diagram over the user's camera view (plays twice, then fades).
+
+        Args:
+            diagram_id: One of the technique diagram ids listed in your notes.
+            slower: true to play it at half speed (when they ask for slower).
+        """
+        if diagram_id not in self._visuals:
+            return ToolResult(f"No diagram with id {diagram_id}. Explain in words, or use sketch_diagram.")
+        await self._publish_visual("show", diagram_id, 0.5 if slower else 1.0)
+        return _quiet(f"Showing {self._visuals[diagram_id]['title']}.")
+
+    @function_tool()
+    async def show_reference(self, context: RunContext, step_id: str, slower: bool = False) -> ToolResult:
+        """Pop up the "what it should look like" card for a step.
+
+        Args:
+            step_id: The step id, e.g. "s3".
+            slower: true to play it at half speed.
+        """
+        match = next((v for v in self._visuals.values() if v.get("kind") == "reference" and v.get("for") == step_id), None)
+        if match is None:
+            return ToolResult(f"There's no picture card for {step_id}. Describe what it should look like in words.")
+        await self._publish_visual("show", match["id"], 0.5 if slower else 1.0)
+        return _quiet("Showing what it should look like.")
+
+    @function_tool()
+    async def hide_visual(self, context: RunContext) -> ToolResult:
+        """Hide any diagram on screen (e.g. when they say "got it")."""
+        await self._publish_visual("hide")
+        return _quiet("Hidden.")
+
+    @function_tool()
+    async def sketch_diagram(self, context: RunContext, description: str) -> ToolResult:
+        """Fallback for an unplanned question: sketch a new diagram (takes up to a minute).
+        Say something like "one sec, let me sketch that" while it's being made.
+
+        Args:
+            description: What the diagram must show, e.g. "how to butterfly a chicken breast".
+        """
+        if description in self._sketching:
+            return _quiet("Already sketching that.")
+        self._sketching.add(description)
+        asyncio.create_task(self._sketch(description))
+        return _quiet("Sketching started. You'll be told when it's on screen.")
+
+    async def _sketch(self, description: str) -> None:
+        session = self.session_ref
+        try:
+            result = await diagram_gen.sketch(make_client(), description, self._room.name, self._state.recipe["title"])
+        except Exception:
+            logger.exception("sketch failed")
+            result = {"passed": False}
+        finally:
+            self._sketching.discard(description)
+        if result.get("passed") and result.get("spec"):
+            spec = result["spec"]
+            # Send the spec to the phone (it saves it with the recipe), then show it.
+            await self._room.local_participant.send_text(
+                json.dumps({"spec": spec, "gate": {k: v for k, v in result.items() if k != "spec"}}),
+                topic="cook.diagram",
+                destination_identities=[self._user],
+            )
+            self._visuals[spec["id"]] = {"id": spec["id"], "title": spec["title"], "kind": "technique", "for": description}
+            await asyncio.sleep(0.5)  # let the phone receive the spec first
+            await self._publish_visual("show", spec["id"])
+            logger.info("SKETCH ready: %s", description)
+            if session:
+                session.generate_reply(
+                    instructions=f"Your sketch of '{description}' is now on their screen (id {spec['id']}). "
+                    "Briefly walk them through it in one or two sentences."
+                )
+        else:
+            logger.info("SKETCH dropped (failed quality gate): %s", description)
+            if session:
+                session.generate_reply(
+                    instructions=f"You couldn't make a clear sketch of '{description}'. Say so in a few words "
+                    "and explain it verbally instead."
+                )
+
 
 server = AgentServer()
+
+
+def _load_fallback() -> dict:
+    return {"recipe": json.loads(FALLBACK_RECIPE.read_text()), "diagrams": []}
 
 
 @server.rtc_session(agent_name=AGENT_NAME)
 async def entrypoint(ctx: JobContext):
     ctx.log_context_fields = {"room": ctx.room.name}
-    state = CookState()
+    await ctx.connect()
 
+    # ---- 1. Get the recipe from the phone ---------------------------------
+    loop = asyncio.get_running_loop()
+    got_recipe: asyncio.Future = loop.create_future()
+    sender: dict = {}
+
+    async def _read_recipe(reader: rtc.TextStreamReader, identity: str):
+        try:
+            data = json.loads(await reader.read_all())
+            if not got_recipe.done():
+                sender["identity"] = identity
+                got_recipe.set_result(data)
+        except Exception:
+            logger.exception("could not read recipe from phone")
+
+    ctx.room.register_text_stream_handler("cook.recipe", lambda r, who: asyncio.create_task(_read_recipe(r, who)))
+    await ctx.room.local_participant.set_attributes({"ready": "1"})  # tells the phone to send it
+
+    try:
+        payload = await asyncio.wait_for(got_recipe, RECIPE_WAIT_S)
+    except TimeoutError:
+        logger.warning("no recipe from the phone after %ss; using the fallback recipe", RECIPE_WAIT_S)
+        payload = _load_fallback()
+    recipe = payload.get("recipe") or {}
+    problems = schemas.errors("recipe", recipe)
+    if problems:
+        logger.error("recipe from phone is invalid (%s); using the fallback recipe", problems[:3])
+        payload = _load_fallback()
+        recipe = payload["recipe"]
+    visuals = [v for v in payload.get("diagrams", []) if isinstance(v, dict) and v.get("id")]
+    logger.info("COOKING: %s (%d steps, %d diagrams)", recipe["title"], len(recipe["steps"]), len(visuals))
+
+    user_identity = sender.get("identity") or next(iter(ctx.room.remote_participants), "")
+    state = CookState(recipe)
+
+    # ---- 2. The live session ---------------------------------------------
     frames = FrameLogger(
         VoiceActivityVideoSampler(
             speaking_fps=FRAMES_PER_SEC_WHILE_SPEAKING,
@@ -249,6 +468,7 @@ async def entrypoint(ctx: JobContext):
             # Stops Gemini switching languages when it mishears a word.
             language="en-US",
             # Needed for "quiet" tool results (see _quiet) to stay quiet.
+            # (BLOCKING was tested: it still splits replies and repeats words.)
             tool_behavior=types.Behavior.NON_BLOCKING,
             # Without these, Gemini ends audio+video sessions after ~2 minutes.
             context_window_compression=types.ContextWindowCompressionConfig(
@@ -275,7 +495,8 @@ async def entrypoint(ctx: JobContext):
         user_away_timeout=None,
     )
 
-    chef = Chef(ctx.room, state)
+    chef = Chef(ctx.room, state, visuals, user_identity)
+    chef.session_ref = session
 
     # ---- Diagnostics: what was heard, what was said ----------------------
     @session.on("user_input_transcribed")
@@ -313,7 +534,7 @@ async def entrypoint(ctx: JobContext):
             delay = now - timing["user_stopped"]
             silence = timing["user_stopped"] - timing["last_agent_speech_end"]
             logger.info(
-                "REPLY DELAY %.2fs (after %.0fs since chef last spoke)%s",
+                "REPLY DELAY %.2fs (after %.0fs since the assistant last spoke)%s",
                 delay,
                 silence,
                 "  <-- over 1s target" if delay > 1.0 else "",
@@ -333,14 +554,15 @@ async def entrypoint(ctx: JobContext):
             usage.collect(ev.metrics)
 
         async def _log_usage():
-            logger.info("USAGE SUMMARY for this cook: %s", usage.get_summary())
+            summary = usage.get_summary()
+            cost = costs.record_live_session(session=ctx.room.name, model=GEMINI_MODEL, summary=summary, recipe_id=recipe["id"])
+            logger.info("USAGE SUMMARY for this cook: $%.4f estimated | %s", cost, summary)
 
         ctx.add_shutdown_callback(_log_usage)
     except Exception:
         logger.warning("usage metrics not available in this LiveKit version")
 
-    # ---- Phone -> chef: a timer finished ---------------------------------
-    # (registered below, after we've joined the room)
+    # ---- Phone -> assistant: a timer finished -------------------------------
     async def _timer_done(data: rtc.RpcInvocationData) -> str:
         try:
             timer_id = json.loads(data.payload).get("id")
@@ -359,17 +581,17 @@ async def entrypoint(ctx: JobContext):
         )
         return "ok"
 
+    ctx.room.local_participant.register_rpc_method("timer_done", _timer_done)
+
     await session.start(
         agent=chef,
         room=ctx.room,
         room_options=room_io.RoomOptions(video_input=True),
     )
-    await ctx.connect()
-    # The room's local participant only exists once we're connected.
-    ctx.room.local_participant.register_rpc_method("timer_done", _timer_done)
     await chef.publish_state()
     await session.generate_reply(
-        instructions="Greet the user warmly in one sentence, say what we're cooking, then start the kitchen check."
+        instructions=f"Greet the user warmly in one sentence, say you're making {recipe['title']} together, "
+        "then start a quick, casual kitchen check."
     )
 
 

@@ -41,6 +41,8 @@ import {
 } from 'livekit-client';
 import { useConnection } from '@/hooks/useConnection';
 import { findRecipe, Recipe } from '@/lib/recipes';
+import { DiagramCard } from '@/components/DiagramView';
+import { useCookAssistant } from '@/hooks/useCookAssistant';
 
 export default function CookScreen() {
   useKeepAwake(); // the phone sits propped up for 45 minutes; never let it sleep
@@ -164,6 +166,7 @@ const CookView = ({ recipe }: { recipe: Recipe | null }) => {
 
   // ---- chef state, timers --------------------------------------------------
   const { cookState, chefIdentity } = useCookState(room);
+  const assistant = useCookAssistant(room, recipe);
   const now = useNow();
   const firedTimers = useRef(new Set<string>());
 
@@ -285,7 +288,20 @@ const CookView = ({ recipe }: { recipe: Recipe | null }) => {
 
         <View style={styles.spacer} pointerEvents="none" />
 
-        {/* Caption of what the chef just said */}
+        {/* Diagram card floating over the live camera (camera stays visible) */}
+        {assistant.shown && (
+          <View style={styles.diagramWrap} pointerEvents="box-none">
+            <DiagramCard
+              key={assistant.shown.nonce}
+              spec={assistant.shown.spec}
+              speed={assistant.shown.speed}
+              loopsToShow={2}
+              onDone={assistant.dismiss}
+            />
+          </View>
+        )}
+
+        {/* Caption of what the assistant just said */}
         <Animated.View
           style={[styles.caption, { opacity: captionOpacity }]}
           pointerEvents="none"
@@ -395,6 +411,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   spacer: { flex: 1 },
+  diagramWrap: { position: 'absolute', left: 16, right: 16, top: 150 },
   caption: {
     marginHorizontal: 20,
     marginBottom: 16,
