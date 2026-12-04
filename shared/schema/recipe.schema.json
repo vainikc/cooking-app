@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aicookingteacher.app/schema/recipe.schema.json",
+  "title": "Recipe",
+  "description": "The ONE standard recipe format. Every recipe (library or uploaded) is converted to this before the cooking assistant sees it. Fields marked server-filled are added by the server, not the AI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "schema_version",
+    "title",
+    "servings",
+    "total_time_min",
+    "difficulty",
+    "source",
+    "ingredients",
+    "equipment",
+    "steps",
+    "diagrams",
+    "warnings"
+  ],
+  "properties": {
+    "id": { "type": "string", "description": "server-filled: unique recipe id" },
+    "schema_version": { "type": "integer", "enum": [1], "description": "server-filled" },
+    "title": { "type": "string", "description": "Short dish name" },
+    "servings": { "type": "integer", "minimum": 1, "maximum": 50 },
+    "total_time_min": { "type": "integer", "minimum": 1, "maximum": 1440, "description": "Total time in minutes, prep + cook" },
+    "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+    "source": {
+      "type": "object",
+      "description": "server-filled: where the recipe came from (for attribution)",
+      "additionalProperties": false,
+      "required": ["type", "attribution"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["library", "link", "pdf", "photo", "video", "text", "youtube", "tiktok", "instagram"]
+        },
+        "url": { "type": "string" },
+        "filename": { "type": "string" },
+        "attribution": { "type": "string", "description": "Human-readable credit, e.g. 'Adapted from Jane Doe, example.com'" }
+      }
+    },
+    "ingredients": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "inferred"],
+        "properties": {
+          "name": { "type": "string" },
+          "quantity": { "type": "number", "minimum": 0, "description": "Numeric amount, e.g. 0.5. Omit for 'to taste'." },
+          "unit": { "type": "string", "description": "e.g. g, ml, tbsp, tsp, cup, clove, pinch, whole" },
+          "prep_note": { "type": "string", "description": "e.g. 'finely diced', 'room temperature'" },
+          "inferred": { "type": "boolean", "description": "true if the AI guessed the quantity/unit/ingredient because the source was vague or missing it" }
+        }
+      }
+    },
+    "equipment": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "inferred"],
+        "properties": {
+          "name": { "type": "string" },
+          "inferred": { "type": "boolean" }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "instruction", "timer_needed", "techniques", "stove_moment", "common_mistakes", "inferred_fields"],
+        "properties": {
+          "id": { "type": "string", "description": "Stable step id: s1, s2, ..." },
+          "instruction": { "type": "string", "description": "Rewritten in our own words, never copied verbatim from the source" },
+          "duration_min": { "type": "number", "minimum": 0, "description": "How long this step takes, if it has a duration" },
+          "timer_needed": { "type": "boolean" },
+          "techniques": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name"],
+              "properties": {
+                "core_id": {
+                  "type": "string",
+                  "description": "Set ONLY when one of the core technique ids matches",
+                  "enum": [
+                    "claw_grip", "halve_peel_onion", "dice_onion", "mince_garlic", "slice",
+                    "smash_peel_garlic", "chop_herbs", "stir_saute", "toss_in_pan", "fold",
+                    "whisk", "flip", "sear", "boil_vs_simmer", "heat_levels"
+                  ]
+                },
+                "name": { "type": "string", "description": "Short plain technique name, e.g. 'dice onion', 'deglaze'" }
+              }
+            }
+          },
+          "check_moment": {
+            "type": "object",
+            "description": "What the assistant should ask to see after this step, and what 'right' looks like",
+            "additionalProperties": false,
+            "required": ["ask_to_see", "looks_right"],
+            "properties": {
+              "ask_to_see": { "type": "string" },
+              "looks_right": { "type": "string" }
+            }
+          },
+          "stove_moment": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["needed"],
+            "properties": {
+              "needed": { "type": "boolean" },
+              "show": { "type": "string", "description": "What to point the camera at and what to look for" }
+            }
+          },
+          "common_mistakes": { "type": "array", "items": { "type": "string" } },
+          "inferred_fields": {
+            "type": "array",
+            "description": "Which parts of this step the AI filled in because the source was vague",
+            "items": { "type": "string", "enum": ["instruction", "duration_min", "check_moment", "stove_moment", "techniques"] }
+          }
+        }
+      }
+    },
+    "diagrams": {
+      "type": "array",
+      "description": "server-filled: references to saved Diagram Specs for this recipe",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["diagram_id", "kind", "for"],
+        "properties": {
+          "diagram_id": { "type": "string" },
+          "kind": { "type": "string", "enum": ["technique", "reference"] },
+          "for": { "type": "string", "description": "Technique core_id/name, or step id for reference cards" }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "description": "Anything the AI was unsure about or had to fill in",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["message"],
+        "properties": {
+          "step_id": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    }
+  }
+}

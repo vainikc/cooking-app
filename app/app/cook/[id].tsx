@@ -1,9 +1,9 @@
 /**
- * The call screen. Locked requirement: from start to wrap-up this looks like
- * one continuous FaceTime-style call. No screen switches, no spinners.
+ * The cooking screen. From "Start cooking" to "Finish" this stays one
+ * continuous live view: no screen switches, no spinners.
  *
  * Everything here is drawn by the phone (camera feed, step label, timers,
- * caption), so it stays "live" even while the AI is idle.
+ * caption), so it stays live even while the AI is idle.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -16,7 +16,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -40,18 +40,30 @@ import {
   VideoPresets,
 } from 'livekit-client';
 import { useConnection } from '@/hooks/useConnection';
+import { findRecipe, Recipe } from '@/lib/recipes';
 
-export default function CallScreen() {
+export default function CookScreen() {
   useKeepAwake(); // the phone sits propped up for 45 minutes; never let it sleep
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const connection = useConnection();
+  const [recipe, setRecipe] = useState<Recipe | null>(null);
 
   useEffect(() => {
+    findRecipe(id).then(setRecipe);
+  }, [id]);
+
+  // Start the audio session, then start cooking (join the live session).
+  useEffect(() => {
     AudioSession.startAudioSession();
+    connection.connect();
     return () => {
+      connection.disconnect();
       AudioSession.stopAudioSession();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <CallView />;
+  return <CookView recipe={recipe} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -116,7 +128,7 @@ function formatRemaining(ms: number) {
 
 // ---------------------------------------------------------------------------
 
-const CallView = () => {
+const CookView = ({ recipe }: { recipe: Recipe | null }) => {
   const router = useRouter();
   const connection = useConnection();
   const room = useRoomContext();
@@ -216,12 +228,10 @@ const CallView = () => {
     }
   }, [facing, cameraTrack]);
 
-  const endCall = useCallback(() => {
+  const finish = useCallback(() => {
     connection.disconnect();
     router.back();
   }, [connection, router]);
-
-  const chefJoined = chefIdentity !== null;
 
   return (
     <View style={styles.root}>
@@ -238,11 +248,10 @@ const CallView = () => {
       )}
 
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">
-        {/* Top: who we're talking to + current step + timers */}
+        {/* Top: recipe + current step + timers */}
         <View style={styles.top} pointerEvents="none">
-          <Text style={styles.callerName}>Chef</Text>
-          <Text style={styles.callerStatus}>
-            {chefJoined ? (cookState?.recipe ?? '') : 'Calling…'}
+          <Text style={styles.recipeTitle} numberOfLines={1}>
+            {recipe?.title ?? ''}
           </Text>
 
           {cookState && (
@@ -294,7 +303,13 @@ const CallView = () => {
             active={!isMicrophoneEnabled}
           />
           <RoundButton icon="camera-reverse" onPress={flipCamera} />
-          <RoundButton icon="call" onPress={endCall} danger />
+          <TouchableOpacity
+            onPress={finish}
+            activeOpacity={0.8}
+            style={styles.finish}
+          >
+            <Text style={styles.finishText}>Finish</Text>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     </View>
@@ -304,24 +319,18 @@ const CallView = () => {
 function RoundButton(props: {
   icon: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
-  danger?: boolean;
   active?: boolean;
 }) {
   return (
     <TouchableOpacity
       onPress={props.onPress}
       activeOpacity={0.7}
-      style={[
-        styles.roundButton,
-        props.active && styles.roundButtonActive,
-        props.danger && styles.roundButtonDanger,
-      ]}
+      style={[styles.roundButton, props.active && styles.roundButtonActive]}
     >
       <Ionicons
         name={props.icon}
         size={26}
         color={props.active ? '#000' : '#fff'}
-        style={props.danger ? { transform: [{ rotate: '135deg' }] } : undefined}
       />
     </TouchableOpacity>
   );
@@ -338,8 +347,22 @@ const styles = StyleSheet.create({
   noVideo: { backgroundColor: '#111' },
   overlay: { flex: 1 },
   top: { alignItems: 'center', paddingTop: 8 },
-  callerName: { color: '#fff', fontSize: 26, fontWeight: '600', ...shadow },
-  callerStatus: { color: '#e5e5e5', fontSize: 15, marginTop: 2, ...shadow },
+  recipeTitle: {
+    color: '#fff',
+    fontSize: 22,
+    fontWeight: '600',
+    paddingHorizontal: 24,
+    ...shadow,
+  },
+  finish: {
+    height: 60,
+    paddingHorizontal: 28,
+    borderRadius: 30,
+    backgroundColor: '#E8783A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  finishText: { color: '#fff', fontSize: 18, fontWeight: '600' },
   stepPill: {
     marginTop: 12,
     backgroundColor: 'rgba(0,0,0,0.45)',
@@ -400,5 +423,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   roundButtonActive: { backgroundColor: '#fff' },
-  roundButtonDanger: { backgroundColor: '#ff3b30' },
 });

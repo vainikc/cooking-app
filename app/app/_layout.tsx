@@ -1,27 +1,36 @@
-import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/hooks/useColorScheme';
 import { ConnectionProvider } from '@/hooks/useConnection';
+import { colors } from '@/lib/theme';
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <ConnectionProvider>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack>
-          <Stack.Screen name="(start)" options={{ headerShown: false }} />
-          <Stack.Screen name="assistant" options={{ headerShown: false }} />
-        </Stack>
-        <StatusBar style="auto" />
-      </ThemeProvider>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="add" />
+        <Stack.Screen
+          name="processing/[job]"
+          options={{ gestureEnabled: false }}
+        />
+        <Stack.Screen name="recipe/[id]" />
+        <Stack.Screen
+          name="cook/[id]"
+          options={{
+            gestureEnabled: false,
+            contentStyle: { backgroundColor: '#000' },
+          }}
+        />
+        <Stack.Screen name="dev" />
+      </Stack>
+      <StatusBar style="dark" />
     </ConnectionProvider>
   );
 }

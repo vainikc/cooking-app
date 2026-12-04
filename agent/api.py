@@ -1,0 +1,173 @@
+"""HTTP API for the app: recipe upload + analysis jobs, cost log.
+
+Run:  uv run uvicorn api:app --host 0.0.0.0 --port 8787
+(The live cooking assistant is a separate process: uv run chef.py dev)
+API keys stay here on the server; the app never sees them.
+"""
+
+import asyncio
+import logging
+import mimetypes
+import time
+import uuid
+from dataclasses import dataclass, field
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from google import genai
+
+import costs
+from analyze import AnalysisError, analyze, safe_filename
+from config import UPLOADS
+from gen import make_client
+from ingest import IngestError, Ingested, ingest_file, ingest_link, ingest_text
+
+load_dotenv(".env.local")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("api")
+
+app = FastAPI(title="AI Cooking Teacher API")
+_client: genai.Client | None = None
+
+
+def client() -> genai.Client:
+    global _client
+    if _client is None:
+        _client = make_client()  # reads GOOGLE_API_KEY; time limits + retries
+    return _client
+
+
+# ---------------------------------------------------------------------------
+# Jobs (in memory; fine for one server on your Mac)
+# ---------------------------------------------------------------------------
+STAGES = ["Reading recipe", "Organizing steps and check-ins", "Double-checking"]
+
+
+@dataclass
+class Job:
+    id: str
+    kind: str
+    status: str = "running"  # running | done | error
+    stage: int = 0
+    stages: list[str] = field(default_factory=lambda: list(STAGES))
+    error: str | None = None
+    recipe: dict | None = None
+    diagrams: list[dict] = field(default_factory=list)
+    gate_results: list[dict] = field(default_factory=list)
+    created: float = field(default_factory=time.time)
+    finished: float | None = None
+
+    def public(self) -> dict:
+        return {
+            "job_id": self.id,
+            "kind": self.kind,
+            "status": self.status,
+            "stage": self.stage,
+            "stages": self.stages,
+            "error": self.error,
+            "recipe": self.recipe,
+            "diagrams": self.diagrams,
+            "gate_results": self.gate_results,
+            "cost_usd": costs.job_total(self.id),
+            "seconds": round((self.finished or time.time()) - self.created, 1),
+        }
+
+
+JOBS: dict[str, Job] = {}
+
+
+async def _run(job: Job, make_ingested) -> None:
+    try:
+        job.stage = 0
+        ing: Ingested = await make_ingested()
+        job.stage = 1
+        recipe = await analyze(client(), ing, job.id)
+        job.stage = 2
+        job.recipe = recipe
+        job.status = "done"
+        for name in ing.uploaded_files:  # tidy up Gemini Files
+            try:
+                await client().aio.files.delete(name=name)
+            except Exception:  # noqa: BLE001
+                logger.warning("could not delete uploaded file %s", name)
+    except (IngestError, AnalysisError) as e:
+        job.status, job.error = "error", str(e)
+    except Exception:
+        logger.exception("job %s crashed", job.id)
+        job.status, job.error = "error", "Something went wrong on our side. Please try again."
+    finally:
+        job.finished = time.time()
+        logger.info("job %s %s in %.1fs cost $%.4f", job.id, job.status, job.finished - job.created, costs.job_total(job.id))
+
+
+# ---------------------------------------------------------------------------
+# Routes
+# ---------------------------------------------------------------------------
+@app.get("/health")
+def health():
+    return {"ok": True}
+
+
+@app.post("/recipes/analyze")
+async def start_analysis(
+    kind: str = Form(..., description="link | text | pdf | photo | video"),
+    url: str | None = Form(None),
+    text: str | None = Form(None),
+    file: UploadFile | None = File(None),
+):
+    job = Job(id=f"j_{uuid.uuid4().hex[:10]}", kind=kind)
+
+    if kind == "link":
+        if not url:
+            raise HTTPException(400, "Paste a link first.")
+        make = lambda: ingest_link(url)  # noqa: E731
+    elif kind == "text":
+        if not text:
+            raise HTTPException(400, "Paste the recipe text first.")
+        make = lambda: asyncio.sleep(0, result=ingest_text(text))  # noqa: E731
+    elif kind in ("pdf", "photo", "video"):
+        if file is None:
+            raise HTTPException(400, "Choose a file first.")
+        name = safe_filename(file.filename or kind)
+        path = UPLOADS / f"{job.id}_{name}"
+        with path.open("wb") as out:
+            while chunk := await file.read(1024 * 1024):
+                out.write(chunk)
+        mime = file.content_type or mimetypes.guess_type(name)[0] or "application/octet-stream"
+        if kind == "pdf":
+            mime = "application/pdf"
+
+        async def make(path=path, mime=mime, name=name):
+            try:
+                return await ingest_file(client(), kind, path, mime, file.filename or name)
+            finally:
+                path.unlink(missing_ok=True)  # don't keep user uploads around
+    else:
+        raise HTTPException(400, f"Unknown kind {kind!r}")
+
+    JOBS[job.id] = job
+    asyncio.create_task(_run(job, make))
+    return {"job_id": job.id}
+
+
+@app.get("/jobs/{job_id}")
+def get_job(job_id: str):
+    job = JOBS.get(job_id)
+    if job is None:
+        raise HTTPException(404, "Unknown job")
+    return job.public()
+
+
+@app.get("/costs")
+def get_costs():
+    entries = costs.read_all()
+    uploads = [e for e in entries if e["category"] == "upload"]
+    cooks = [e for e in entries if e["category"] == "cook"]
+    by_job: dict[str, float] = {}
+    for e in uploads:
+        by_job[e["job"]] = by_job.get(e["job"], 0) + e["cost_usd"]
+    return {
+        "entries": entries[-500:],
+        "uploads": {"count": len(by_job), "total_usd": round(sum(by_job.values()), 4)},
+        "cooks": {"count": len(cooks), "total_usd": round(sum(e["cost_usd"] for e in cooks), 4)},
+    }

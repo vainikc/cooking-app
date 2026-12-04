@@ -12,11 +12,12 @@
       "bitcode": false,
       "bundleIdentifier": "com.aicookingteacher.devlimkp",
       "infoPlist": {
-        "NSCameraUsageDescription": "The chef uses your camera to check your cooking.",
-        "NSMicrophoneUsageDescription": "Talk to the chef hands-free while you cook.",
+        "NSCameraUsageDescription": "Your cooking assistant uses the camera to see your cooking.",
+        "NSMicrophoneUsageDescription": "Talk to your cooking assistant hands-free while you cook.",
         "UIBackgroundModes": [
           "audio"
-        ]
+        ],
+        "NSPhotoLibraryUsageDescription": "Choose a recipe photo, screenshot or cooking video to add."
       },
       "appleTeamId": "4H678C39QM"
     },
@@ -56,7 +57,15 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a recipe photo, screenshot or cooking video to add.",
+          "cameraPermission": "The cooking assistant uses your camera to check your cooking.",
+          "microphonePermission": "Talk to your cooking assistant hands-free."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

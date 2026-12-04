@@ -22,3 +22,6 @@ app/dist/
 
 # ---- Mac clutter ----
 .DS_Store
+
+# Server data: user uploads (deleted after use) and cost log
+agent/data/

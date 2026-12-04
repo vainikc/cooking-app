@@ -1,0 +1,80 @@
+{
+  "id": "lib_soft_scrambled_eggs",
+  "schema_version": 1,
+  "title": "Soft Scrambled Eggs",
+  "servings": 1,
+  "total_time_min": 10,
+  "difficulty": "easy",
+  "source": { "type": "library", "attribution": "AI Cooking Teacher kitchen" },
+  "ingredients": [
+    { "name": "eggs", "quantity": 3, "unit": "large", "inferred": false },
+    { "name": "butter", "quantity": 1, "unit": "tbsp", "inferred": false },
+    { "name": "salt", "quantity": 1, "unit": "pinch", "inferred": false },
+    { "name": "black pepper", "unit": "to taste", "inferred": false },
+    { "name": "chives", "quantity": 1, "unit": "tbsp", "prep_note": "finely chopped, optional", "inferred": false },
+    { "name": "toast", "quantity": 1, "unit": "slice", "prep_note": "to serve, optional", "inferred": false }
+  ],
+  "equipment": [
+    { "name": "non-stick frying pan", "inferred": false },
+    { "name": "bowl", "inferred": false },
+    { "name": "fork or whisk", "inferred": false },
+    { "name": "silicone spatula", "inferred": false }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "instruction": "If you're using chives, chop them finely first so they're ready.",
+      "timer_needed": false,
+      "techniques": [{ "core_id": "chop_herbs", "name": "chop herbs" }],
+      "check_moment": { "ask_to_see": "the chopped chives", "looks_right": "Thin little rings, not long strands or bruised mush." },
+      "stove_moment": { "needed": false },
+      "common_mistakes": ["Sawing back and forth with a dull knife bruises herbs — use one clean motion."],
+      "inferred_fields": []
+    },
+    {
+      "id": "s2",
+      "instruction": "Crack the eggs into the bowl, add the salt, and whisk until the yolks and whites are completely mixed with no streaks.",
+      "timer_needed": false,
+      "techniques": [{ "core_id": "whisk", "name": "whisk eggs" }],
+      "check_moment": { "ask_to_see": "the whisked eggs in the bowl", "looks_right": "One even yellow color, a little frothy, no clear streaks of white." },
+      "stove_moment": { "needed": false },
+      "common_mistakes": ["Leaving streaks of white — the eggs cook unevenly."],
+      "inferred_fields": []
+    },
+    {
+      "id": "s3",
+      "instruction": "Melt the butter in the pan over low heat until it foams gently.",
+      "timer_needed": false,
+      "techniques": [{ "core_id": "heat_levels", "name": "low heat" }],
+      "stove_moment": { "needed": true, "show": "Show the pan: butter melted and gently foaming, not browning." },
+      "common_mistakes": ["Pan too hot — the butter browns and the eggs turn rubbery."],
+      "inferred_fields": []
+    },
+    {
+      "id": "s4",
+      "instruction": "Pour in the eggs. Wait a few seconds, then slowly push them from the edges to the middle with the spatula, making big soft folds. Keep going until they're mostly set but still a little wet and shiny.",
+      "duration_min": 3,
+      "timer_needed": false,
+      "techniques": [
+        { "core_id": "fold", "name": "gentle folding" },
+        { "core_id": "heat_levels", "name": "low heat" }
+      ],
+      "check_moment": { "ask_to_see": "the eggs in the pan", "looks_right": "Large soft curds, glossy and slightly wet on top — they'll finish cooking off the heat." },
+      "stove_moment": { "needed": true, "show": "Show the pan so we can judge when to take the eggs off." },
+      "common_mistakes": ["Stirring fast makes small dry crumbs.", "Waiting until they look fully done — they keep cooking on the plate."],
+      "inferred_fields": []
+    },
+    {
+      "id": "s5",
+      "instruction": "Take the pan off the heat, season with pepper, scatter over the chives and serve right away, on toast if you like.",
+      "timer_needed": false,
+      "techniques": [],
+      "check_moment": { "ask_to_see": "the finished plate", "looks_right": "Soft, pillowy curds that hold together, not watery and not dry." },
+      "stove_moment": { "needed": false },
+      "common_mistakes": [],
+      "inferred_fields": []
+    }
+  ],
+  "diagrams": [],
+  "warnings": []
+}

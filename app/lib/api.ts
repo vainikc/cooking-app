@@ -1,0 +1,70 @@
+// Talks to our server (agent/api.py). API keys live only on the server.
+import type { Recipe } from '@shared/types/recipe';
+
+const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+
+export type JobStatus = {
+  job_id: string;
+  status: 'running' | 'done' | 'error';
+  stage: number;
+  stages: string[];
+  error: string | null;
+  recipe: Recipe | null;
+  diagrams: unknown[];
+  gate_results: unknown[];
+  cost_usd: number;
+  seconds: number;
+};
+
+export type UploadKind = 'link' | 'text' | 'pdf' | 'photo' | 'video';
+
+export function apiConfigured() {
+  return API_URL.length > 0;
+}
+
+async function check(res: Response) {
+  if (!res.ok) {
+    let msg = `Server error (${res.status})`;
+    try {
+      const body = await res.json();
+      if (typeof body?.detail === 'string') msg = body.detail;
+    } catch {
+      // keep generic message
+    }
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+export async function startAnalysis(
+  kind: UploadKind,
+  input: { url?: string; text?: string; file?: { uri: string; name: string; mimeType: string } }
+): Promise<string> {
+  if (!apiConfigured()) throw new Error('Server address missing: set EXPO_PUBLIC_API_URL in app/.env');
+  const form = new FormData();
+  form.append('kind', kind);
+  if (input.url) form.append('url', input.url);
+  if (input.text) form.append('text', input.text);
+  if (input.file) {
+    // React Native's FormData accepts { uri, name, type } for files.
+    form.append('file', { uri: input.file.uri, name: input.file.name, type: input.file.mimeType } as any);
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/recipes/analyze`, { method: 'POST', body: form });
+  } catch {
+    throw new Error("Can't reach the recipe server. Is it running on your Mac, on the same Wi-Fi?");
+  }
+  const body = await check(res);
+  return body.job_id as string;
+}
+
+export async function getJob(jobId: string): Promise<JobStatus> {
+  const res = await fetch(`${API_URL}/jobs/${jobId}`);
+  return check(res);
+}
+
+export async function getCosts() {
+  const res = await fetch(`${API_URL}/costs`);
+  return check(res);
+}

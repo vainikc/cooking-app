@@ -1,0 +1,141 @@
+{
+  "id": "lib_garlic_tomato_pasta",
+  "schema_version": 1,
+  "title": "Garlic Tomato Pasta",
+  "servings": 2,
+  "total_time_min": 30,
+  "difficulty": "easy",
+  "source": { "type": "library", "attribution": "AI Cooking Teacher kitchen" },
+  "ingredients": [
+    { "name": "spaghetti", "quantity": 200, "unit": "g", "inferred": false },
+    { "name": "onion", "quantity": 1, "unit": "small", "prep_note": "finely diced", "inferred": false },
+    { "name": "garlic", "quantity": 3, "unit": "clove", "prep_note": "thinly sliced", "inferred": false },
+    { "name": "chopped tomatoes", "quantity": 400, "unit": "g", "prep_note": "1 can", "inferred": false },
+    { "name": "olive oil", "quantity": 3, "unit": "tbsp", "inferred": false },
+    { "name": "salt", "quantity": 1, "unit": "tsp", "prep_note": "plus a big pinch for the pasta water", "inferred": false },
+    { "name": "chili flakes", "quantity": 1, "unit": "pinch", "prep_note": "optional", "inferred": false },
+    { "name": "basil leaves", "quantity": 5, "unit": "leaf", "prep_note": "optional", "inferred": false },
+    { "name": "parmesan", "unit": "to taste", "prep_note": "optional, to serve", "inferred": false }
+  ],
+  "equipment": [
+    { "name": "large pot", "inferred": false },
+    { "name": "large frying pan", "inferred": false },
+    { "name": "cutting board", "inferred": false },
+    { "name": "chef's knife", "inferred": false },
+    { "name": "colander", "inferred": false },
+    { "name": "wooden spoon", "inferred": false }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "instruction": "Fill the large pot about three-quarters with water, add a big pinch of salt, put the lid on and set it over high heat to come to a boil.",
+      "timer_needed": false,
+      "techniques": [{ "core_id": "heat_levels", "name": "high heat" }],
+      "stove_moment": { "needed": false },
+      "common_mistakes": ["Not salting the water enough — it should taste a little like the sea."],
+      "inferred_fields": []
+    },
+    {
+      "id": "s2",
+      "instruction": "Peel the onion and dice it finely. Peel the garlic cloves and slice them thinly.",
+      "timer_needed": false,
+      "techniques": [
+        { "core_id": "halve_peel_onion", "name": "halve and peel an onion" },
+        { "core_id": "dice_onion", "name": "dice an onion" },
+        { "core_id": "claw_grip", "name": "claw grip" },
+        { "core_id": "slice", "name": "slice garlic" }
+      ],
+      "check_moment": {
+        "ask_to_see": "the cutting board with the diced onion and sliced garlic",
+        "looks_right": "Onion pieces small and even, about pea-sized; garlic slices thin and see-through at the edges."
+      },
+      "stove_moment": { "needed": false },
+      "common_mistakes": ["Flat fingers instead of a curled claw while cutting.", "Uneven onion pieces — big chunks stay crunchy."],
+      "inferred_fields": []
+    },
+    {
+      "id": "s3",
+      "instruction": "Set the frying pan over medium heat with the olive oil. Add the onion and the teaspoon of salt and cook, stirring now and then, until soft and see-through.",
+      "duration_min": 6,
+      "timer_needed": true,
+      "techniques": [
+        { "core_id": "heat_levels", "name": "medium heat" },
+        { "core_id": "stir_saute", "name": "sauté" }
+      ],
+      "check_moment": {
+        "ask_to_see": "the onions in the pan",
+        "looks_right": "Soft, translucent onion, only lightly golden at the edges — not browned."
+      },
+      "stove_moment": { "needed": true, "show": "Point the camera at the pan: onion should be softening and see-through, with gentle sizzling." },
+      "common_mistakes": ["Heat too high — the onion browns and burns before it softens."],
+      "inferred_fields": []
+    },
+    {
+      "id": "s4",
+      "instruction": "Add the garlic (and chili flakes if you like) and stir for about a minute, until it smells fragrant.",
+      "duration_min": 1,
+      "timer_needed": false,
+      "techniques": [{ "core_id": "stir_saute", "name": "sauté" }],
+      "check_moment": {
+        "ask_to_see": "the garlic in the pan",
+        "looks_right": "Garlic pale gold at most. If it's turning brown, take the pan off the heat right away."
+      },
+      "stove_moment": { "needed": true, "show": "Show the pan so we can watch the garlic color." },
+      "common_mistakes": ["Burnt garlic tastes bitter — it goes from golden to burnt in seconds."],
+      "inferred_fields": []
+    },
+    {
+      "id": "s5",
+      "instruction": "Pour in the tomatoes, stir, and turn the heat down so the sauce bubbles gently. Let it simmer, stirring now and then.",
+      "duration_min": 10,
+      "timer_needed": true,
+      "techniques": [{ "core_id": "boil_vs_simmer", "name": "simmer" }],
+      "check_moment": {
+        "ask_to_see": "the sauce bubbling",
+        "looks_right": "Small, lazy bubbles breaking the surface — not a violent, splattering boil."
+      },
+      "stove_moment": { "needed": true, "show": "Show the sauce so we can check it's a gentle simmer." },
+      "common_mistakes": ["Boiling too hard — the sauce splatters and catches on the bottom."],
+      "inferred_fields": []
+    },
+    {
+      "id": "s6",
+      "instruction": "When the water is at a rolling boil, add the spaghetti and stir in the first minute so it doesn't stick. Cook for 1 minute less than the packet says.",
+      "duration_min": 9,
+      "timer_needed": true,
+      "techniques": [{ "core_id": "boil_vs_simmer", "name": "rolling boil" }],
+      "stove_moment": { "needed": true, "show": "Show the pot: the water should be at a big rolling boil before the pasta goes in." },
+      "common_mistakes": ["Not stirring at the start — spaghetti clumps together."],
+      "inferred_fields": []
+    },
+    {
+      "id": "s7",
+      "instruction": "Scoop out about half a mug of pasta water, then drain the pasta. Tip it into the sauce with a splash of the pasta water and toss over low heat for a minute.",
+      "duration_min": 1,
+      "timer_needed": false,
+      "techniques": [{ "core_id": "toss_in_pan", "name": "toss pasta in sauce" }],
+      "check_moment": {
+        "ask_to_see": "the pasta in the pan",
+        "looks_right": "Glossy sauce clinging to every strand — not watery, not dry. Add a little more pasta water if it looks dry."
+      },
+      "stove_moment": { "needed": false },
+      "common_mistakes": ["Pouring all the pasta water away — it's what makes the sauce silky."],
+      "inferred_fields": []
+    },
+    {
+      "id": "s8",
+      "instruction": "Taste and add salt if needed. Plate it up, tear over some basil and add parmesan if you like.",
+      "timer_needed": false,
+      "techniques": [],
+      "check_moment": {
+        "ask_to_see": "the finished plate",
+        "looks_right": "Sauce coating the pasta evenly, nothing pooling on the plate."
+      },
+      "stove_moment": { "needed": false },
+      "common_mistakes": [],
+      "inferred_fields": []
+    }
+  ],
+  "diagrams": [],
+  "warnings": []
+}
