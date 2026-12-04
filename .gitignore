@@ -25,3 +25,6 @@ app/dist/
 
 # Server data: user uploads (deleted after use) and cost log
 agent/data/
+
+# Local test output (parsed recipes, diagram renders)
+test-results/

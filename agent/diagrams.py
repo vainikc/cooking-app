@@ -35,6 +35,9 @@ CORE_DIR = SHARED / "library" / "diagrams"
 MAX_GENERATED_TECHNIQUES = 6
 MAX_REFERENCE_CARDS = 4
 CONCURRENCY = 4
+WRITE_TIMEOUT_S = 45  # one diagram spec
+CHECK_TIMEOUT_S = 30  # one visual check
+STAGE_BUDGET_S = 100  # whole diagram stage; unfinished diagrams are dropped
 
 PREFAB_GUIDE = """Prefab outlines (type "prefab", centered on x,y; `size` = width in canvas units; height ≈ factor × size):
 - knife: chef's knife lying flat, tip on the LEFT, cutting edge along the BOTTOM, handle on the right (height 0.17). rotate -90 stands it upright with the tip pointing DOWN.
@@ -267,7 +270,7 @@ async def _write_spec(client: genai.Client, t: Target, job: str, feedback: str |
     )
     resp, _ = await generate(
         client, DIAGRAM_MODELS, contents=prompt, config=config, job=job, kind="diagram", ref=t.diagram_id,
-        category=category,
+        category=category, timeout_s=WRITE_TIMEOUT_S,
     )
     try:
         spec = json.loads(resp.text or "")
@@ -337,7 +340,7 @@ async def _vision_check(client: genai.Client, t: Target, spec: dict, pngs: list[
     )
     resp, _ = await generate(
         client, CHECKER_MODELS, contents=[types.Content(role="user", parts=parts)], config=config,
-        job=job, kind="quality_check", ref=t.diagram_id, category=category,
+        job=job, kind="quality_check", ref=t.diagram_id, category=category, timeout_s=CHECK_TIMEOUT_S,
     )
     try:
         out = json.loads(resp.text or "")
@@ -404,7 +407,22 @@ async def diagrams_for_recipe(client: genai.Client, recipe: dict, job: str) -> t
         async with sem:
             return await generate_with_gate(client, t, job)
 
-    results = await asyncio.gather(*(one(t) for t in to_generate))
+    tasks = [asyncio.create_task(one(t)) for t in to_generate]
+    done, pending = await asyncio.wait(tasks, timeout=STAGE_BUDGET_S) if tasks else (set(), set())
+    for p in pending:
+        p.cancel()
+    results = []
+    for t, task in zip(to_generate, tasks):
+        if task in done and not task.cancelled() and task.exception() is None:
+            results.append(task.result())
+        else:
+            reason = "ran out of time" if task in pending else f"error: {task.exception()!r}"[:120]
+            results.append({
+                "diagram_id": None, "kind": t.kind, "target": t.key, "source": "generated", "passed": False,
+                "attempts": 0, "checks": [{"name": "generated", "ok": False, "detail": reason}], "spec": None,
+            })
+    if pending:
+        logger.info("diagram stage hit its %ss budget; dropped %d unfinished", STAGE_BUDGET_S, len(pending))
     gate_results = [
         {"diagram_id": r["diagram_id"], "kind": "technique", "target": r["for"], "source": "core",
          "passed": True, "attempts": 0, "checks": [{"name": "core library (hand-reviewed)", "ok": True}]}

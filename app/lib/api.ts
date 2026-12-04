@@ -3,7 +3,14 @@ import type { DiagramSpec } from '@shared/types/diagram';
 import type { Recipe } from '@shared/types/recipe';
 import type { GateResult } from './diagrams';
 
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+import Constants from 'expo-constants';
+
+// During development the app loads its code from your Mac (e.g. "192.168.1.3:8081"),
+// and the recipe server runs on the same Mac on port 8787. Using that host means
+// the app follows your Mac's Wi-Fi address automatically when it changes.
+// EXPO_PUBLIC_API_URL is only the fallback (and what a real deployment would use).
+const DEV_HOST = Constants.expoConfig?.hostUri?.split(':')[0];
+const API_URL = (DEV_HOST ? `http://${DEV_HOST}:8787` : (process.env.EXPO_PUBLIC_API_URL ?? '')).replace(/\/$/, '');
 
 export type JobStatus = {
   job_id: string;
