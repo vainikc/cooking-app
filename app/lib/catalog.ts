@@ -35,7 +35,9 @@ export function searchRecipes(all: Recipe[], q: string): Recipe[] {
 }
 
 /** Readable technique names for chips (unique, max n). */
-export function techniqueNames(r: Recipe, n = 6): { name: string; coreId?: string }[] {
+const LOW_PRIORITY = new Set(['heat_levels', 'boil_vs_simmer']);
+
+export function techniqueNames(r: Recipe, n = 4): { name: string; coreId?: string }[] {
   const seen = new Set<string>();
   const out: { name: string; coreId?: string }[] = [];
   for (const s of r.steps)
@@ -45,6 +47,8 @@ export function techniqueNames(r: Recipe, n = 6): { name: string; coreId?: strin
       seen.add(key);
       out.push({ name: t.name.charAt(0).toUpperCase() + t.name.slice(1), coreId: t.core_id });
     }
+  // Show hands-on techniques first; heat settings only if there's room.
+  out.sort((a, b) => Number(LOW_PRIORITY.has(a.coreId ?? '')) - Number(LOW_PRIORITY.has(b.coreId ?? '')));
   return out.slice(0, n);
 }
 

@@ -153,12 +153,17 @@ export function LiveOverlay(props: {
                 </Txt>
                 <Txt v="bodyMd" c={color.textMuted}>
                   Once it&apos;s framed, just say &quot;I&apos;m ready&quot; and
-                  we&apos;ll start {props.recipeTitle || 'cooking'} together.
+                  we&apos;ll start{' '}
+                  {props.recipeTitle
+                    ? `the ${props.recipeTitle.toLowerCase()}`
+                    : 'cooking'}{' '}
+                  together.
                 </Txt>
               </View>
               <View style={{ alignItems: 'center' }}>
                 <Button
                   title="Enter live session"
+                  style={{ alignSelf: 'center' }}
                   icon="play_arrow"
                   onPress={props.onEnterLive}
                 />

@@ -250,7 +250,7 @@ export function HoloDiagramCard({
         <DiagramView
           key={`${spec.id}-${speed}`}
           spec={spec}
-          width={width - 2}
+          width={192} // fits the mockup's 144pt-high window (4:3 drawing)
           speed={speed}
           onLoop={handleLoop}
         />
@@ -289,7 +289,12 @@ const holo = StyleSheet.create({
     gap: 6,
     flexShrink: 1,
   },
-  body: { backgroundColor: '#FFFFFF' },
+  body: {
+    backgroundColor: '#FFFFFF',
+    height: 144,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   foot: {
     paddingHorizontal: 12,
     paddingVertical: 8,

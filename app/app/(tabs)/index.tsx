@@ -71,8 +71,8 @@ export default function Home() {
           <View style={{ flex: 1, gap: space.xs }}>
             <Txt v="headlineMd">Cook with what I have</Txt>
             <Txt v="bodyMd" c={color.textMuted}>
-              Show me your ingredients or open your fridge, and I&apos;ll
-              suggest a few recipes you can make right now.
+              Show me your ingredients or fridge and get recipes you can make
+              right now.
             </Txt>
           </View>
           <IconBadge icon="mic" />

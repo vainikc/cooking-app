@@ -1,7 +1,7 @@
 // Cooking completion: matches design/stitch/cooking_completion.html
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -59,7 +59,11 @@ export default function Complete() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.main}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.main}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={[styles.photo, shadow.sm]}>
           <PlaceholderImage
             seed={id}
@@ -131,7 +135,7 @@ export default function Complete() {
             </View>
           </View>
         )}
-      </View>
+      </ScrollView>
 
       <View style={styles.footer}>
         <Button title="Back to home" full onPress={done} />
@@ -167,7 +171,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.background,
     paddingHorizontal: space.page,
   },
-  main: { flex: 1, gap: space.section, paddingTop: space.xl },
+  main: { gap: space.section, paddingTop: space.xl, paddingBottom: space.lg },
   photo: { borderRadius: radius.xxl },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   rateCard: {

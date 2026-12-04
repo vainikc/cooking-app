@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
+import { DESIGN_TOUR, DesignTour } from '@/components/DesignTour';
 import { ConnectionProvider } from '@/hooks/useConnection';
 import { loadProfile } from '@/lib/profile';
 import { color } from '@/theme';
@@ -87,6 +88,7 @@ export default function RootLayout() {
         />
       </Stack>
       <StatusBar style="dark" />
+      {DESIGN_TOUR && <DesignTour />}
     </ConnectionProvider>
   );
 }

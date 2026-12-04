@@ -150,6 +150,7 @@ export default function LiveKitchen() {
             <View style={{ alignItems: 'center' }}>
               <Button
                 title="Allow camera"
+                style={{ alignSelf: 'center' }}
                 icon="photo_camera"
                 onPress={requestPerm}
               />
@@ -158,6 +159,7 @@ export default function LiveKitchen() {
           <View style={{ alignItems: 'center' }}>
             <Button
               title="Find recipes"
+              style={{ alignSelf: 'center' }}
               icon="wand_stars"
               onPress={findRecipes}
               disabled={!photos.length}
