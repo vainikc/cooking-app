@@ -659,6 +659,48 @@ export function TimerChip({
   );
 }
 
+/** "Listening…" while you talk, "Got it, thinking…" (pulsing) until the chef answers. */
+export function HeardPill({ state }: { state: 'listening' | 'thinking' }) {
+  const pulse = useAnimatedValue(1);
+  useEffect(() => {
+    if (state !== 'thinking') return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 0.45,
+          duration: 550,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 550,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      pulse.setValue(1);
+    };
+  }, [state, pulse]);
+  return (
+    <Animated.View
+      style={[styles.heard, shadow.sm, { opacity: pulse }]}
+      accessibilityLiveRegion="polite"
+    >
+      <Icon
+        name={state === 'listening' ? 'mic' : 'graphic_eq'}
+        size={16}
+        color={color.holoGlow}
+      />
+      <Txt v="labelMd" c={color.white}>
+        {state === 'listening' ? 'Listening…' : 'Got it, thinking…'}
+      </Txt>
+    </Animated.View>
+  );
+}
+
 export function CaptionCard({ text }: { text: string }) {
   return (
     <View style={[styles.caption, shadow.md]}>
@@ -865,6 +907,18 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radius.full,
     backgroundColor: color.card,
+  },
+  heard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: alpha(color.holoBackdrop, 0.85),
+    borderWidth: 1,
+    borderColor: alpha(color.holoMint, 0.6),
   },
   caption: {
     flexDirection: 'row',

@@ -3,6 +3,7 @@
 //   setup → sample profile ("Maya", onboarded) then Home
 //   prep  → cooking preparation overlay with sample data
 //   live  → live session overlay with sample step, timer, caption, diagram
+//   thinking → live overlay with the "Got it, thinking…" state
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -41,6 +42,7 @@ export default function Preview() {
         step={{ index: 2, total: 5, title: 'Fine dice shallots' }}
         timers={[{ id: 't', label: 'Pasta', remainingMs: 252000 - (now - t0) }]}
         caption="Curl your fingertips inward like the demo. Watch the blade angle, then keep going."
+        heard={screen === 'thinking' ? 'thinking' : null}
         diagram={{ spec: claw, speed: 0.75, nonce: 'preview' }}
         micOn
         onToggleMic={() => {}}

@@ -292,6 +292,7 @@ const CookView = ({ recipe }: { recipe: Recipe | null }) => {
           remainingMs: t.ends_at_ms - now,
         }))}
         caption={lastChefLine}
+        heard={assistant.heard}
         diagram={assistant.shown}
         micOn={isMicrophoneEnabled}
         onToggleMic={toggleMic}

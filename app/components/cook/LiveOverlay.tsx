@@ -20,6 +20,7 @@ import {
   BackButton,
   Button,
   CaptionCard,
+  HeardPill,
   HoloPanel,
   LiveControl,
   TimerChip,
@@ -75,6 +76,7 @@ export function LiveOverlay(props: {
   step: OverlayStep | null;
   timers: OverlayTimer[];
   caption: string;
+  heard?: 'listening' | 'thinking' | null; // chef heard you / is thinking
   diagram: { spec: DiagramSpec; speed: number; nonce: string } | null;
   micOn: boolean;
   onToggleMic: () => void;
@@ -221,6 +223,7 @@ export function LiveOverlay(props: {
 
             {/* Caption + discreet controls */}
             <View style={styles.footerLive}>
+              {props.heard && <HeardPill state={props.heard} />}
               <Animated.View
                 style={{ opacity: captionOpacity }}
                 pointerEvents="none"

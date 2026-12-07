@@ -19,6 +19,8 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
   const [agentIdentity, setAgentIdentity] = useState<string | null>(null);
   const [visual, setVisual] = useState<VisualAttr | null>(null);
   const [shown, setShown] = useState<ShownVisual | null>(null);
+  // "listening" | "thinking" | "idle": published by the assistant around each turn
+  const [turn, setTurn] = useState<string>('idle');
   const sent = useRef(false);
   const lastNonce = useRef<string | null>(null);
 
@@ -34,6 +36,7 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
       for (const p of room.remoteParticipants.values()) {
         const a = p.attributes ?? {};
         if (a.ready === '1') setAgentIdentity(p.identity);
+        if (a.turn) setTurn(a.turn);
         if (a.visual) {
           try {
             setVisual(JSON.parse(a.visual));
@@ -92,6 +95,13 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
     return () => room.unregisterTextStreamHandler('cook.diagram');
   }, [room, recipe]);
 
+  // Never leave "thinking" up forever (e.g. Gemini decided it wasn't addressed).
+  useEffect(() => {
+    if (turn !== 'thinking') return;
+    const t = setTimeout(() => setTurn('idle'), 8000);
+    return () => clearTimeout(t);
+  }, [turn]);
+
   // Turn the assistant's visual command into what's on screen.
   useEffect(() => {
     if (!visual || visual.nonce === lastNonce.current) return;
@@ -102,7 +112,13 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
   }, [visual, specs]);
 
   return useMemo(
-    () => ({ shown, dismiss: () => setShown(null), ready: !!agentIdentity, agentIdentity }),
-    [shown, agentIdentity]
+    () => ({
+      shown,
+      dismiss: () => setShown(null),
+      ready: !!agentIdentity,
+      agentIdentity,
+      heard: turn === 'listening' || turn === 'thinking' ? (turn as 'listening' | 'thinking') : null,
+    }),
+    [shown, agentIdentity, turn]
   );
 }

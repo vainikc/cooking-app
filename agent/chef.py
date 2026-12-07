@@ -59,11 +59,11 @@ CHEF_NAME = "Chef"
 # AI's memory, so we only send them while the user is talking.
 #   speaking: 1 photo per second while the user is talking
 #   silent:   1 photo every 20 seconds as a safety net (set 0 for none)
-FRAMES_PER_SEC_WHILE_SPEAKING = 1.0
-FRAMES_PER_SEC_WHILE_SILENT = 0.05
+FRAMES_PER_SEC_WHILE_SPEAKING = float(os.environ.get("FRAMES_PER_SEC_WHILE_SPEAKING", "1.0"))
+FRAMES_PER_SEC_WHILE_SILENT = float(os.environ.get("FRAMES_PER_SEC_WHILE_SILENT", "0.05"))
 
 # How long a pause (ms) Gemini waits for before deciding you've finished talking.
-GEMINI_SILENCE_MS = 700
+GEMINI_SILENCE_MS = int(os.environ.get("GEMINI_SILENCE_MS", "700"))
 
 # Copies of the photos sent to Gemini (pictures of your kitchen) are saved here
 # ONLY when the server is started with SAVE_DEBUG_FRAMES=1. Off by default.
@@ -334,6 +334,19 @@ class Chef(Agent):
         self._user = user_identity
         self._sketching: set[str] = set()
         self.session_ref: AgentSession | None = None
+        # Has the chef said anything since the user last spoke? (set from session events)
+        self.spoke_this_turn = True
+
+    async def _done(self, text: str) -> ToolResult:
+        """Result for a screen tool. Normally quiet (the chef is already talking).
+        But if the tool call was Gemini's ONLY response (e.g. "set a timer" ->
+        timer started, nothing said), ask it to answer out loud, otherwise the
+        user is left in silence."""
+        await asyncio.sleep(0.7)  # NON_BLOCKING tools: give the chef a moment to start talking
+        if self.spoke_this_turn:
+            return _quiet(text)
+        logger.info("tool ran without any spoken reply; asking the chef to answer")
+        return ToolResult(text + " You haven't said anything yet: briefly answer the user out loud now.")
 
     async def on_enter(self) -> None:
         if self._before_greeting:
@@ -366,8 +379,8 @@ class Chef(Agent):
         await self.publish_state()
         logger.info("step -> %s", step_number)
         if step_number == 0:
-            return _quiet("Screen updated: gather ingredients.")
-        return _quiet(f"Screen updated: step {step_number}.")
+            return await self._done("Screen updated: gather ingredients.")
+        return await self._done(f"Screen updated: step {step_number}.")
 
     @function_tool()
     async def start_timer(self, context: RunContext, label: str, minutes: float) -> ToolResult:
@@ -382,7 +395,7 @@ class Chef(Agent):
         self._state.timers[timer_id] = {"id": timer_id, "label": label, "ends_at_ms": ends_at_ms}
         await self.publish_state()
         logger.info("timer started: %s for %s min", label, minutes)
-        return _quiet(f"Timer '{label}' started for {minutes} minutes.")
+        return await self._done(f"Timer '{label}' started for {minutes} minutes.")
 
     @function_tool()
     async def cancel_timer(self, context: RunContext, label: str) -> ToolResult:
@@ -395,7 +408,7 @@ class Chef(Agent):
         for k in removed:
             del self._state.timers[k]
         await self.publish_state()
-        return _quiet(f"Cancelled {len(removed)} timer(s) named '{label}'.")
+        return await self._done(f"Cancelled {len(removed)} timer(s) named '{label}'.")
 
     # ---- diagrams -------------------------------------------------------
     @function_tool()
@@ -409,7 +422,7 @@ class Chef(Agent):
         if diagram_id not in self._visuals:
             return ToolResult(f"No diagram with id {diagram_id}. Explain in words, or use sketch_diagram.")
         await self._publish_visual("show", diagram_id, 0.5 if slower else 1.0)
-        return _quiet(f"Showing {self._visuals[diagram_id]['title']}.")
+        return await self._done(f"Showing {self._visuals[diagram_id]['title']}.")
 
     @function_tool()
     async def show_reference(self, context: RunContext, step_id: str, slower: bool = False) -> ToolResult:
@@ -423,7 +436,7 @@ class Chef(Agent):
         if match is None:
             return ToolResult(f"There's no picture card for {step_id}. Describe what it should look like in words.")
         await self._publish_visual("show", match["id"], 0.5 if slower else 1.0)
-        return _quiet("Showing what it should look like.")
+        return await self._done("Showing what it should look like.")
 
     @function_tool()
     async def hide_visual(self, context: RunContext) -> ToolResult:
@@ -443,7 +456,7 @@ class Chef(Agent):
             return _quiet("Already sketching that.")
         self._sketching.add(description)
         asyncio.create_task(self._sketch(description))
-        return _quiet("Sketching started. You'll be told when it's on screen.")
+        return await self._done("Sketching started. You'll be told when it's on screen.")
 
     async def _sketch(self, description: str) -> None:
         session = self.session_ref
@@ -560,6 +573,12 @@ async def entrypoint(ctx: JobContext):
             api_version="v1beta",
             # Stops Gemini switching languages when it mishears a word.
             language="en-US",
+            # Thinking before answering adds delay (e.g. GEMINI_THINKING_LEVEL=MINIMAL).
+            **(
+                {"thinking_config": types.ThinkingConfig(thinking_level=os.environ["GEMINI_THINKING_LEVEL"])}
+                if os.environ.get("GEMINI_THINKING_LEVEL")
+                else {}
+            ),
             # Needed for "quiet" tool results (see _quiet) to stay quiet.
             # (BLOCKING was tested: it still splits replies and repeats words.)
             tool_behavior=types.Behavior.NON_BLOCKING,
@@ -585,7 +604,8 @@ async def entrypoint(ctx: JobContext):
         # Local voice detection: only used to know when the user is speaking,
         # which controls when camera photos are sent and lets us measure delay.
         # (Gemini, not this, decides turns and interruptions.)
-        vad=silero.VAD.load(),
+        # 0.35 s of silence = "you stopped" (default 0.55): the "thinking" pill shows sooner.
+        vad=silero.VAD.load(min_silence_duration=0.35),
         video_sampler=frames,
         # Cooking has long silences; never mark the user as "away".
         user_away_timeout=None,
@@ -641,8 +661,27 @@ async def entrypoint(ctx: JobContext):
     # ---- Measurement: reply delay ("wake-up" delay) ---------------------
     timing = {"user_stopped": None, "last_agent_speech_end": time.time()}
 
+    # Machine-readable timing lines (used by tools/voice_bench.py).
+    @session.on("function_tools_executed")
+    def _on_tools(ev):
+        names = ",".join(c.name for c in ev.function_calls)
+        logger.info("TIMING tools %s %.3f", names, time.time())
+
+    # "turn" attribute -> phone shows "Listening…" / "Got it, thinking…" so the
+    # user never feels ignored. (Gemini goes straight from listening to
+    # speaking, so we publish our own signal from the local voice detector.)
+    def _set_turn(value: str) -> None:
+        if state.started:
+            asyncio.create_task(ctx.room.local_participant.set_attributes({"turn": value}))
+
     @session.on("user_state_changed")
     def _on_user_state(ev):
+        logger.info("TIMING user %s %.3f", ev.new_state, time.time())
+        if ev.new_state == "speaking":
+            chef.spoke_this_turn = False
+            _set_turn("listening")
+        elif ev.old_state == "speaking":
+            _set_turn("thinking")
         if ev.new_state == "speaking":
             frames.this_turn = 0
         if ev.old_state == "speaking" and ev.new_state != "speaking":
@@ -652,6 +691,10 @@ async def entrypoint(ctx: JobContext):
     @session.on("agent_state_changed")
     def _on_agent_state(ev):
         now = time.time()
+        logger.info("TIMING agent %s %.3f", ev.new_state, now)
+        if ev.new_state == "speaking":
+            chef.spoke_this_turn = True
+            _set_turn("idle")
         if ev.new_state == "speaking" and timing["user_stopped"]:
             delay = now - timing["user_stopped"]
             silence = timing["user_stopped"] - timing["last_agent_speech_end"]
@@ -674,6 +717,9 @@ async def entrypoint(ctx: JobContext):
         @session.on("metrics_collected")
         def _on_metrics(ev):
             usage.collect(ev.metrics)
+            m = ev.metrics
+            if getattr(m, "type", "") == "realtime_model_metrics":
+                logger.info("TIMING gemini ttft=%.3f duration=%.3f at %.3f", m.ttft, m.duration, time.time())
 
         async def _log_usage():
             summary = usage.get_summary()
