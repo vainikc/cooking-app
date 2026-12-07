@@ -22,7 +22,7 @@ import {
   TextField,
   Txt,
 } from '@/components/ds';
-import { startAnalysis, UploadKind } from '@/lib/api';
+import { startAnalysis, uploadProblem, UploadKind } from '@/lib/api';
 import { profileForAI, useProfile } from '@/lib/profile';
 import { color, radius, shadow, space } from '@/theme';
 import { Icon, IconName } from '@/theme/Icon';
@@ -111,6 +111,8 @@ export default function AddRecipe() {
     });
     if (res.canceled) return;
     const a = res.assets[0];
+    const tooBig = uploadProblem('pdf', a.size);
+    if (tooBig) return Alert.alert('Too big', tooBig);
     submit('pdf', {
       file: {
         uri: a.uri,
@@ -127,6 +129,7 @@ export default function AddRecipe() {
     const opts: ImagePicker.ImagePickerOptions = {
       mediaTypes: kind === 'photo' ? ['images'] : ['videos'],
       quality: 0.9,
+      videoMaxDuration: 15 * 60, // recording stops at the upload limit
     };
     let res: ImagePicker.ImagePickerResult;
     if (source === 'camera') {
@@ -142,6 +145,12 @@ export default function AddRecipe() {
     }
     if (res.canceled) return;
     const a = res.assets[0];
+    const problem = uploadProblem(kind, a.fileSize, a.duration);
+    if (problem)
+      return Alert.alert(
+        kind === 'video' ? 'Video too long' : 'Too big',
+        problem
+      );
     submit(kind, {
       file: {
         uri: a.uri,

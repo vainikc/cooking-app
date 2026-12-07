@@ -182,7 +182,13 @@ const CookView = ({
   // Turn on mic + back camera as soon as we're connected.
   useEffect(() => {
     if (connectionState !== ConnectionState.Connected) return;
-    localParticipant.setMicrophoneEnabled(true).catch(console.warn);
+    localParticipant
+      .setMicrophoneEnabled(true)
+      // The chef must come out of the main loudspeaker, never the earpiece:
+      // iOS can switch the call mode to the earpiece route once echo
+      // cancellation starts, so force the speaker after the mic is on.
+      .then(() => AudioSession.selectAudioOutput('force_speaker'))
+      .catch(console.warn);
     localParticipant
       // One 720p stream (no simulcast): the chef always gets a sharp enough
       // image to read labels, instead of LiveKit's small 360p layer.

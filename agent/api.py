@@ -6,12 +6,15 @@ API keys stay here on the server; the app never sees them.
 """
 
 import asyncio
+import dataclasses
 import json
 import logging
 import mimetypes
+import struct
 import time
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -43,8 +46,49 @@ def client() -> genai.Client:
 
 
 # ---------------------------------------------------------------------------
-# Jobs (in memory; fine for one server on your Mac)
+# Upload limits (friendly messages; the phone checks the same limits first)
 # ---------------------------------------------------------------------------
+MAX_UPLOAD_MB = {"video": 200, "pdf": 30, "photo": 25}
+MAX_VIDEO_MIN = 15
+
+
+def too_big_message(kind: str) -> str:
+    if kind == "video":
+        return f"That video's too big. Try one under {MAX_VIDEO_MIN} minutes."
+    return f"That {'PDF' if kind == 'pdf' else 'photo'} is too big. Try one under {MAX_UPLOAD_MB[kind]} MB."
+
+
+def video_minutes(path: Path) -> float | None:
+    """Length of an MP4/MOV video from its 'mvhd' header (iPhone videos are
+    MOV). None if it can't be read; then only the size limit applies."""
+    try:
+        size = path.stat().st_size
+        with path.open("rb") as f:
+            # the header ('moov') is either near the start or at the very end
+            for start in (0, max(0, size - 8 * 1024 * 1024)):
+                f.seek(start)
+                data = f.read(8 * 1024 * 1024)
+                i = data.find(b"mvhd")
+                if i < 0 or i + 32 > len(data):
+                    continue
+                version = data[i + 4]
+                if version == 1:
+                    timescale, duration = struct.unpack(">IQ", data[i + 24 : i + 36])
+                else:
+                    timescale, duration = struct.unpack(">II", data[i + 16 : i + 24])
+                if timescale:
+                    return duration / timescale / 60
+    except Exception:  # noqa: BLE001
+        logger.warning("could not read video length of %s", path.name)
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Jobs: kept in memory AND on disk (data/jobs), so a server restart doesn't
+# lose them. A job cut off by a restart says so instead of vanishing.
+# ---------------------------------------------------------------------------
+JOBS_DIR = Path(__file__).parent / "data" / "jobs"
+JOB_KEEP_DAYS = 7
 STAGES = ["Reading recipe", "Organizing steps and check-ins", "Sketching diagrams", "Final check"]
 
 
@@ -82,17 +126,65 @@ class Job:
 JOBS: dict[str, Job] = {}
 
 
+def save_job(job: Job) -> None:
+    try:
+        JOBS_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = JOBS_DIR / f"{job.id}.json.tmp"
+        tmp.write_text(json.dumps(dataclasses.asdict(job)))
+        tmp.replace(JOBS_DIR / f"{job.id}.json")
+    except Exception:  # noqa: BLE001
+        logger.exception("could not save job %s", job.id)
+
+
+def load_job(job_id: str) -> Job | None:
+    if job_id in JOBS:
+        return JOBS[job_id]
+    if not job_id.replace("_", "").isalnum():
+        return None
+    path = JOBS_DIR / f"{job_id}.json"
+    if not path.exists():
+        return None
+    try:
+        job = Job(**json.loads(path.read_text()))
+    except Exception:  # noqa: BLE001
+        logger.exception("could not read saved job %s", job_id)
+        return None
+    if job.status == "running":  # this server restarted while it was working
+        job.status = "error"
+        job.error = "This was interrupted because the recipe server restarted. Please try again."
+        job.finished = job.finished or time.time()
+        save_job(job)
+    JOBS[job_id] = job
+    return job
+
+
+def cleanup_old_jobs() -> None:
+    if not JOBS_DIR.exists():
+        return
+    cutoff = time.time() - JOB_KEEP_DAYS * 86400
+    for p in JOBS_DIR.glob("*.json"):
+        if p.stat().st_mtime < cutoff:
+            p.unlink(missing_ok=True)
+
+
+cleanup_old_jobs()
+
+
 async def _run(job: Job, make_ingested) -> None:
     try:
         job.stage = 0
+        save_job(job)
         ing: Ingested = await make_ingested()
         if job.profile:
             ing.hints.append(_profile_hint(job.profile))
         job.stage = 1
+        save_job(job)
         recipe = await analyze(client(), ing, job.id)
         job.stage = 2
+        save_job(job)
         specs, refs, gate_results = await diagrams_for_recipe(client(), recipe, job.id)
         job.stage = 3
+        save_job(job)
         recipe["diagrams"] = refs
         problems = schemas.errors("recipe", recipe)
         if problems:  # should never happen; refs are built by us
@@ -113,6 +205,7 @@ async def _run(job: Job, make_ingested) -> None:
         job.status, job.error = "error", "Something went wrong on our side. Please try again."
     finally:
         job.finished = time.time()
+        save_job(job)
         logger.info("job %s %s in %.1fs cost $%.4f", job.id, job.status, job.finished - job.created, costs.job_total(job.id))
 
 
@@ -178,9 +271,26 @@ async def start_analysis(
             raise HTTPException(400, "Choose a file first.")
         name = safe_filename(file.filename or kind)
         path = UPLOADS / f"{job.id}_{name}"
+        limit = MAX_UPLOAD_MB[kind] * 1024 * 1024
+        written = 0
         with path.open("wb") as out:
             while chunk := await file.read(1024 * 1024):
+                written += len(chunk)
+                if written > limit:
+                    break
                 out.write(chunk)
+        if written > limit:
+            path.unlink(missing_ok=True)
+            logger.info("upload rejected: %s over %s MB", kind, MAX_UPLOAD_MB[kind])
+            raise HTTPException(413, too_big_message(kind))
+        if kind == "video":
+            minutes = video_minutes(path)
+            if minutes is not None and minutes > MAX_VIDEO_MIN:
+                path.unlink(missing_ok=True)
+                logger.info("upload rejected: video is %.1f min", minutes)
+                raise HTTPException(
+                    413, f"That video's too long ({round(minutes)} min). Try one under {MAX_VIDEO_MIN} minutes."
+                )
         mime = file.content_type or mimetypes.guess_type(name)[0] or "application/octet-stream"
         if kind == "pdf":
             mime = "application/pdf"
@@ -200,7 +310,7 @@ async def start_analysis(
 
 @app.get("/jobs/{job_id}")
 def get_job(job_id: str):
-    job = JOBS.get(job_id)
+    job = load_job(job_id)
     if job is None:
         raise HTTPException(404, "Unknown job")
     return job.public()

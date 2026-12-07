@@ -31,6 +31,30 @@ export function apiConfigured() {
   return API_URL.length > 0;
 }
 
+/** Same limits as the server (agent/api.py), checked before uploading. */
+export const UPLOAD_LIMITS = { videoMB: 200, videoMin: 15, pdfMB: 30, photoMB: 25 };
+
+/** A friendly message if this file is over the limits, else null. */
+export function uploadProblem(
+  kind: 'video' | 'pdf' | 'photo',
+  sizeBytes?: number | null,
+  durationMs?: number | null
+): string | null {
+  const mb = (sizeBytes ?? 0) / (1024 * 1024);
+  if (kind === 'video') {
+    const min = (durationMs ?? 0) / 60000;
+    if (min > UPLOAD_LIMITS.videoMin)
+      return `That video's too long (${Math.round(min)} min). Try one under ${UPLOAD_LIMITS.videoMin} minutes.`;
+    if (mb > UPLOAD_LIMITS.videoMB)
+      return `That video's too big. Try one under ${UPLOAD_LIMITS.videoMin} minutes.`;
+  }
+  if (kind === 'pdf' && mb > UPLOAD_LIMITS.pdfMB)
+    return `That PDF is too big. Try one under ${UPLOAD_LIMITS.pdfMB} MB.`;
+  if (kind === 'photo' && mb > UPLOAD_LIMITS.photoMB)
+    return `That photo is too big. Try one under ${UPLOAD_LIMITS.photoMB} MB.`;
+  return null;
+}
+
 async function check(res: Response) {
   if (!res.ok) {
     let msg = `Server error (${res.status})`;
