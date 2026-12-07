@@ -73,7 +73,8 @@
           "microphonePermission": "Talk to your cooking assistant hands-free.",
           "recordAudioAndroid": true
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true

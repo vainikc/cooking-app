@@ -4,6 +4,7 @@
 import { File, Paths } from 'expo-file-system';
 import { useEffect, useState } from 'react';
 import type { CameraSetup } from './profile';
+import { cancelAllTimerAlerts } from './timerAlerts';
 
 export type SavedTimer = { id: string; label: string; ends_at_ms: number };
 
@@ -54,6 +55,7 @@ export async function saveCookProgress(p: Omit<CookProgress, 'updatedAt'>): Prom
 
 export async function clearCookProgress(): Promise<void> {
   cache = null;
+  cancelAllTimerAlerts();
   try {
     const f = file();
     if (f.exists) f.delete();

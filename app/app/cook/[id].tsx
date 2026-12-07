@@ -51,6 +51,7 @@ import {
   loadCookProgress,
   saveCookProgress,
 } from '@/lib/cookProgress';
+import { syncTimerAlerts } from '@/lib/timerAlerts';
 
 export default function CookScreen() {
   useKeepAwake(); // the phone sits propped up for 45 minutes; never let it sleep
@@ -365,6 +366,8 @@ const CookView = ({
     };
     progressRef.current = { ...p, updatedAt: Date.now() };
     saveCookProgress(p);
+    // Timers ring even with the app in the background or the phone locked.
+    syncTimerAlerts(cookState.timers, recipe.title);
   }, [started, agentStarted, recipe, cookState, camera]);
 
   // ---- connection health: banner + automatic recovery --------------------
