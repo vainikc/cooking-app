@@ -9,27 +9,15 @@ up simple animated diagrams.
  ├─ Home / Add / Processing / Review ──Wi-Fi──▶ api.py   recipe upload + analysis ──▶ gemini-3.8-flash
  ├─ My recipes + diagrams (on phone)            diagrams.py  AI diagrams + quality gate   (fallbacks: 4 Hydrogen,
  ├─ Cooking screen (live camera) ◀─LiveKit─▶ chef.py  live cooking assistant ──▶ gemini-4-live  3.5 Flash-Lite)
+ │                                              wakeword.py  "Hey Chef" detector (local, free)
  └─ Diagram renderer ─────── shared/ ─────── render CLI (same renderer → PNG for the quality check)
 ```
 
 - `shared/`: the ONE Recipe format and Diagram Spec format (JSON Schemas), the diagram renderer used
   by both app and server, the recipe library and the 15 hand-reviewed core diagrams
-- `agent/`: `api.py` (upload/analysis/diagrams), `chef.py` (live assistant), `costs.py` (cost log)
+- `agent/`: `api.py` (upload/analysis/diagrams), `chef.py` (live assistant), `wakeword.py` (wake
+  word), `costs.py` (cost log), `tools/` (test and training scripts, see below)
 - `app/`: the Expo iPhone app
-
-## Wake word ("Hey Chef")
-
-The chef only hears you after "Hey Chef" (plus about 10 s of follow-ups after it speaks). The detector
-runs inside the assistant (`agent/wakeword.py`) on the mic audio the phone already sends; Gemini gets
-silence otherwise, so TV and other people aren't answered. Model: `agent/models/hey_chef.npz`
-(trained free and offline with `agent/tools/train_wakeword.py`; results in `hey_chef.json`).
-
-- Turn it off (the chef hears everything): `WAKE_WORD=off ./start.sh`
-- Fewer false wakes / fewer misses: `WAKE_WORD_THRESHOLD=0.998 ./start.sh` (default 0.995)
-- Rename the chef: train a new model (`uv run tools/train_wakeword.py --phrase "hey basil" --out
-  models/hey_basil.npz`, optionally with extra voices from `tools/gen_kokoro_clips.py`), then start with
-  `WAKE_WORD_MODEL=models/hey_basil.npz WAKE_WORD_NAME="Hey Basil"`. Server only; no app update.
-- Tests: `uv run tools/wake_test.py` (live, real audio). The voice speed test needs `WAKE_WORD=off`.
 
 ## Run it
 
@@ -41,8 +29,21 @@ From the `cooking-app` folder in Terminal:
 ./start.sh --stop     # stops everything
 ```
 
+Only use `--rebuild` after a change that adds a new phone package (it takes a few minutes). For
+everything else, just swipe the app closed and reopen it to get the latest code.
+
 Logs are in `.logs/`. Camera photos are not saved unless you start the assistant with
 `SAVE_DEBUG_FRAMES=1` (they go to `agent/debug_frames/`, which is never uploaded).
+
+Settings you can put in front of `./start.sh` (no app update needed):
+
+| Setting | What it does |
+|---|---|
+| `WAKE_WORD=off` | No wake word: the chef hears everything |
+| `WAKE_WORD_THRESHOLD=0.998` | Stricter wake word: fewer false wakes, more misses (default 0.995) |
+| `WAKE_FOLLOW_UP_S=15` | How long you can ask follow-ups without "Hey Chef" (default 10 s) |
+| `SAVE_DEBUG_FRAMES=1` | Save the camera photos the chef sees, for debugging |
+| `GEMINI_SILENCE_MS=500` | How long a pause ends your turn (default 700 ms; lower felt no faster in tests) |
 
 What `start.sh` runs, if you ever need to start one by hand:
 
@@ -57,6 +58,54 @@ Your Mac and iPhone must be on the **same Wi-Fi**. The app finds the recipe serv
 
 First-time setup on a new Mac: `cd shared && npm install`, `cd app && npm install`,
 `cd agent && uv sync`. Keys go in `agent/.env.local` (see `agent/.env.example`) and `app/.env`.
+Neither file is ever uploaded to GitHub.
+
+## How a cook works
+
+1. **Setup screen.** The phone connects and sends the recipe. The chef stays silent. The screen
+   suggests where to put the phone for step 1 (e.g. "behind your cutting board, tilted down", with
+   a drawing) and how to prop it: stand, backsplash, jar, or "I'll hold it up when needed". Your
+   choice is remembered for next time.
+2. **Start.** Nothing happens until you tap **I'm set up** or say "I'm ready". Then the chef
+   greets you, checks the camera view once, and the cook timer starts.
+3. **Cooking.** Ask with **"Hey Chef, …"**; follow-ups right after the chef talks don't need it.
+   "Thinking…" shows as soon as you stop talking. The chef asks you to move the phone only when the
+   recipe moves to a new spot (board → stove → oven); recipes do all board prep first where they can.
+4. **Timers** live on the phone and ring as a notification with sound, even if the app is closed or
+   the phone is locked. If one went off while you were away, the chef hears about it when you return.
+5. **Dropped connection.** A "Reconnecting…" banner shows; the phone reconnects on its own and the
+   chef carries on from your step with your timers.
+6. **Leaving.** Swiping back asks: Keep cooking / Come back later / End cook. "Come back later"
+   puts a **Pick up where you left off** card on Home for 12 hours.
+7. **Wrong recipe is impossible.** If the recipe doesn't reach the assistant or is broken, you get
+   an error with **Retry**; there is no fallback recipe.
+
+Recipe format: each step has a `location` (`board`, `stove`, `oven`, `sink`, `other`); see
+`shared/schema/recipe.schema.json`.
+
+## Adding recipes: limits
+
+Videos up to 200 MB and 15 minutes, PDFs up to 30 MB, photos up to 25 MB. The phone checks before
+uploading and the server checks again. Upload jobs are saved in `agent/data/jobs/`, so a server
+restart shows "interrupted, please try again" instead of losing them (cleaned up after 7 days).
+
+## Wake word ("Hey Chef")
+
+The chef only hears you after "Hey Chef", while you talk, while it talks, and for about 10 s after
+it finishes. The detector runs inside the assistant (`agent/wakeword.py`) on the mic audio the phone
+already sends; Gemini gets silence otherwise, so TV and other people aren't answered. It keeps the
+1.5 s before the wake word, so "Hey Chef, how do I dice this?" arrives in one go. The setup screen
+listens without the wake word so "I'm ready" works.
+
+Model: `agent/models/hey_chef.npz`, trained free and offline with `agent/tools/train_wakeword.py`
+(results in `hey_chef.json`). Current accuracy on unseen voices in loud noise: catches about 4 in 5,
+about one false wake per 2 hours of conversation. Recording real people saying "Hey Chef" would
+improve it.
+
+- Rename the chef: train a new model (`uv run tools/train_wakeword.py --phrase "hey basil" --out
+  models/hey_basil.npz`, optionally with extra voices from `tools/gen_kokoro_clips.py`), then start with
+  `WAKE_WORD_MODEL=models/hey_basil.npz WAKE_WORD_NAME="Hey Basil"`. Server only; no app update.
+  Takes about an hour of computer time.
 
 ## Developer gallery
 Long-press **"What are we cooking?"** on the Home screen. Diagrams tab: every core diagram plus the
@@ -64,11 +113,22 @@ AI-generated ones grouped by recipe, with quality-gate pass/fail and reasons (fa
 shown during a cook). Costs tab: estimated cost per upload and per cooking session.
 
 ## Tests
-`cd agent && uv run pytest` (schemas, library recipes, core diagrams render inside limits,
-diagram generation helpers).
+`cd agent && uv run pytest` (schemas, library recipes, core diagrams, camera stops, no fallback
+recipe, upload limits and saved jobs, wake word gate).
+
+Test scripts in `agent/tools/` (run with `cd agent && uv run tools/<name>.py`, servers running):
+
+| Script | What it checks |
+|---|---|
+| `sim_cook.py` | Pretend phone (text): silent setup, tap/voice start, camera moves, bad/late recipe errors, resume |
+| `voice_bench.py` | Reply speed with real audio in quiet, fan and sizzle noise (needs `WAKE_WORD=off`) |
+| `wake_test.py` | Wake word live: answers "Hey Chef", ignores TV and other people |
 
 ## Notes
 - Costs are estimates at Google's paid prices (`agent/config.py`). On the free tier you pay nothing
   but Gemini 3.8 Flash is limited to 20 requests/day, so uploads fall back to other models.
+- Voice replies take about 1.5–2 s; almost all of that is Gemini itself (network is ~0.15 s).
+- The assistant runs on your Mac for now. For the app to work away from your Mac it has to move to a
+  cloud server, which is a paid service (to be decided).
 - `agent/patches.py` fixes a LiveKit Gemini plugin bug (1.8.13) that cut off the assistant's words
   whenever it updated the screen mid-sentence. Remove it when the plugin is updated.
