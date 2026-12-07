@@ -17,12 +17,25 @@ up simple animated diagrams.
 - `agent/`: `api.py` (upload/analysis/diagrams), `chef.py` (live assistant), `costs.py` (cost log)
 - `app/`: the Expo iPhone app
 
-## Run it (three things on your Mac)
+## Run it
+
+From the `cooking-app` folder in Terminal:
+
+```
+./start.sh            # stops old servers, starts all three, tells you when to open the app
+./start.sh --rebuild  # same, plus rebuilds and installs the app on your plugged-in iPhone
+./start.sh --stop     # stops everything
+```
+
+Logs are in `.logs/`. Camera photos are not saved unless you start the assistant with
+`SAVE_DEBUG_FRAMES=1` (they go to `agent/debug_frames/`, which is never uploaded).
+
+What `start.sh` runs, if you ever need to start one by hand:
 
 | What | Command (in Terminal) |
 |---|---|
 | Recipe server | `cd ~/cooking-app/agent && uv run uvicorn api:app --host 0.0.0.0 --port 8787` |
-| Cooking assistant | `cd ~/cooking-app/agent && uv run chef.py dev` |
+| Cooking assistant | `cd ~/cooking-app/agent && uv run chef.py start` |
 | App code server | `cd ~/cooking-app/app && npx expo start --dev-client` |
 
 Your Mac and iPhone must be on the **same Wi-Fi**. The app finds the recipe server through

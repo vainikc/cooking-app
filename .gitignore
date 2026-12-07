@@ -28,3 +28,6 @@ agent/data/
 
 # Local test output (parsed recipes, diagram renders)
 test-results/
+
+# start.sh server logs
+.logs/

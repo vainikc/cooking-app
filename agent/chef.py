@@ -13,6 +13,7 @@ Run it with:   uv run chef.py dev
 import asyncio
 import json
 import logging
+import os
 import time
 import uuid
 from pathlib import Path
@@ -64,8 +65,10 @@ FRAMES_PER_SEC_WHILE_SILENT = 0.05
 # How long a pause (ms) Gemini waits for before deciding you've finished talking.
 GEMINI_SILENCE_MS = 700
 
-# Every photo sent to Gemini is also saved here so we can check what it saw.
+# Copies of the photos sent to Gemini (pictures of your kitchen) are saved here
+# ONLY when the server is started with SAVE_DEBUG_FRAMES=1. Off by default.
 DEBUG_FRAMES_DIR = Path(__file__).parent / "debug_frames"
+SAVE_DEBUG_FRAMES = os.environ.get("SAVE_DEBUG_FRAMES", "").strip().lower() in ("1", "true", "yes")
 
 AGENT_NAME = "chef"  # must match EXPO_PUBLIC_AGENT_NAME in the app's .env
 
@@ -215,7 +218,8 @@ YOUR NOTES ON THIS RECIPE
 
 # ---------------------------------------------------------------------------
 class FrameLogger:
-    """Wraps the frame sampler: counts photos sent to Gemini and saves copies.
+    """Wraps the frame sampler: counts photos sent to Gemini and, only when
+    SAVE_DEBUG_FRAMES=1, saves copies.
 
     Saved images are exactly what Gemini receives (same resize + JPEG settings).
     """
@@ -225,7 +229,9 @@ class FrameLogger:
         self.total = 0
         self.this_turn = 0
         self.last_size = None
-        DEBUG_FRAMES_DIR.mkdir(exist_ok=True)
+        if SAVE_DEBUG_FRAMES:
+            DEBUG_FRAMES_DIR.mkdir(exist_ok=True)
+            logger.info("SAVE_DEBUG_FRAMES=1: saving camera photos to %s", DEBUG_FRAMES_DIR)
 
     def __call__(self, frame: rtc.VideoFrame, session) -> bool:
         send = self.inner(frame, session)
@@ -237,6 +243,8 @@ class FrameLogger:
         if size != self.last_size:
             logger.info("CAMERA: photo size sent to Gemini is now %dx%d", *size)
             self.last_size = size
+        if not SAVE_DEBUG_FRAMES:
+            return True
         try:
             jpg = images.encode(frame, DEFAULT_IMAGE_ENCODE_OPTIONS)
             (DEBUG_FRAMES_DIR / "latest.jpg").write_bytes(jpg)
@@ -426,7 +434,9 @@ class Chef(Agent):
                 )
 
 
-server = AgentServer()
+# port=0: the assistant's small health-check web server picks any free port, so it
+# never takes 8081 (the app code server) or 8787 (the recipe server).
+server = AgentServer(port=0)
 
 
 def _load_fallback() -> dict:
