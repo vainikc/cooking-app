@@ -70,6 +70,7 @@ function EdgeShade({ top }: { top: boolean }) {
 export function LiveOverlay(props: {
   recipeTitle: string;
   prep: boolean; // show the "prop your phone" preparation state
+  starting?: boolean; // "I'm set up" tapped, waiting for the assistant
   connected: boolean;
   step: OverlayStep | null;
   timers: OverlayTimer[];
@@ -152,8 +153,8 @@ export function LiveOverlay(props: {
                   Prop your phone so I can see your cutting board and stove.
                 </Txt>
                 <Txt v="bodyMd" c={color.textMuted}>
-                  Once it&apos;s framed, just say &quot;I&apos;m ready&quot; and
-                  we&apos;ll start{' '}
+                  Take your time. When it&apos;s framed, say &quot;I&apos;m
+                  ready&quot; or tap the button and we&apos;ll start{' '}
                   {props.recipeTitle
                     ? `the ${props.recipeTitle.toLowerCase()}`
                     : 'cooking'}{' '}
@@ -162,9 +163,11 @@ export function LiveOverlay(props: {
               </View>
               <View style={{ alignItems: 'center' }}>
                 <Button
-                  title="Enter live session"
+                  title={props.starting ? 'Starting…' : "I'm set up"}
                   style={{ alignSelf: 'center' }}
                   icon="play_arrow"
+                  loading={props.starting}
+                  disabled={props.starting}
                   onPress={props.onEnterLive}
                 />
               </View>

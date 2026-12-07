@@ -260,6 +260,7 @@ class CookState:
     def __init__(self, recipe: dict) -> None:
         self.recipe = recipe
         self.step_index = 0  # 0 = gather ingredients
+        self.started = False  # becomes True when the user says go (tap or voice)
         self.timers: dict[str, dict] = {}  # id -> {id, label, ends_at_ms}
 
     def to_json(self) -> str:
@@ -272,6 +273,7 @@ class CookState:
                 "step_total": len(steps),
                 "step_title": title,
                 "timers": list(self.timers.values()),
+                "started": self.started,
             }
         )
 
@@ -285,15 +287,59 @@ def _quiet(text: str) -> ToolResult:
     return ToolResult(text, reply_required=False)
 
 
+WAITER_INSTRUCTIONS = """
+You are silently waiting while the user props up their phone before cooking. You never speak.
+The ONLY thing you may ever do is call begin_cook, and only when the user clearly says they are
+ready to start, for example: "ready", "I'm ready", "let's go", "let's start", "start", "I'm set up".
+For anything else (chatting, questions, background noise, TV, other people) do nothing at all.
+""".strip()
+
+
+class Waiter(Agent):
+    """Setup phase: listens only for "ready". Its voice and captions are switched
+    off, so even if Gemini decides to say something, the user never hears it."""
+
+    def __init__(self, on_ready) -> None:
+        super().__init__(instructions=WAITER_INSTRUCTIONS)
+        self._on_ready = on_ready
+
+    @function_tool()
+    async def begin_cook(self, context: RunContext) -> ToolResult:
+        """Start the cook. Call ONLY when the user clearly says they're ready to start."""
+        await self._on_ready("voice")
+        return _quiet("Starting the cook.")
+
+
 class Chef(Agent):
-    def __init__(self, room: rtc.Room, state: CookState, visuals: list[dict], user_identity: str, profile: dict | None = None) -> None:
-        super().__init__(instructions=build_instructions(state.recipe, visuals, profile))
+    def __init__(
+        self,
+        room: rtc.Room,
+        state: CookState,
+        visuals: list[dict],
+        user_identity: str,
+        profile: dict | None = None,
+        *,
+        llm=None,
+        greeting: str = "",
+        before_greeting=None,
+    ) -> None:
+        # Its own LLM object means a brand-new Gemini session when it takes over
+        # from the Waiter, so nothing from the setup phase carries over.
+        super().__init__(instructions=build_instructions(state.recipe, visuals, profile), llm=llm)
+        self._greeting = greeting
+        self._before_greeting = before_greeting
         self._room = room
         self._state = state
         self._visuals = {v["id"]: v for v in visuals}
         self._user = user_identity
         self._sketching: set[str] = set()
         self.session_ref: AgentSession | None = None
+
+    async def on_enter(self) -> None:
+        if self._before_greeting:
+            await self._before_greeting()
+        if self._greeting:
+            self.session.generate_reply(instructions=self._greeting)
 
     async def publish_state(self) -> None:
         try:
@@ -462,6 +508,19 @@ async def entrypoint(ctx: JobContext):
         except Exception:
             logger.exception("could not read recipe from phone")
 
+    start = {"done": False, "requested": None, "session_up": False}
+
+    async def _begin_cook_rpc(data: rtc.RpcInvocationData) -> str:
+        if start["done"]:
+            return "already started"
+        if not start["session_up"]:
+            start["requested"] = "tap"  # started as soon as the session is up
+            return "queued"
+        await start_cook("tap")
+        return "ok"
+
+    ctx.room.local_participant.register_rpc_method("begin_cook", _begin_cook_rpc)
+
     ctx.room.register_text_stream_handler("cook.recipe", lambda r, who: asyncio.create_task(_read_recipe(r, who)))
     await ctx.room.local_participant.set_attributes({"ready": "1"})  # tells the phone to send it
 
@@ -492,8 +551,8 @@ async def entrypoint(ctx: JobContext):
         )
     )
 
-    session = AgentSession(
-        llm=google.realtime.RealtimeModel(
+    def make_realtime():
+        return google.realtime.RealtimeModel(
             model=GEMINI_MODEL,
             voice=voice,
             temperature=0.7,
@@ -519,7 +578,10 @@ async def entrypoint(ctx: JobContext):
                     silence_duration_ms=GEMINI_SILENCE_MS,
                 ),
             ),
-        ),
+        )
+
+    session = AgentSession(
+        llm=make_realtime(),  # used by the setup-phase Waiter
         # Local voice detection: only used to know when the user is speaking,
         # which controls when camera photos are sent and lets us measure delay.
         # (Gemini, not this, decides turns and interruptions.)
@@ -529,8 +591,34 @@ async def entrypoint(ctx: JobContext):
         user_away_timeout=None,
     )
 
-    chef = Chef(ctx.room, state, visuals, user_identity, profile)
+    async def _enable_voice_and_announce() -> None:
+        session.output.set_audio_enabled(True)
+        session.output.set_transcription_enabled(True)
+        state.started = True
+        await chef.publish_state()
+
+    chef = Chef(
+        ctx.room,
+        state,
+        visuals,
+        user_identity,
+        profile,
+        llm=make_realtime(),
+        greeting=(
+            f"Greet the user warmly in one sentence{' by name' if profile and profile.get('name') else ''}, "
+            f"say you're making {recipe['title']} together, then start a quick, casual kitchen check."
+        ),
+        before_greeting=_enable_voice_and_announce,
+    )
     chef.session_ref = session
+
+    # ---- Start trigger: the user taps "I'm set up" (RPC) or says "ready" -----
+    async def start_cook(source: str) -> None:
+        if start["done"]:
+            return
+        start["done"] = True
+        logger.info("COOK START (via %s)", source)
+        session.update_agent(chef)
 
     # ---- Diagnostics: what was heard, what was said ----------------------
     @session.on("user_input_transcribed")
@@ -617,16 +705,19 @@ async def entrypoint(ctx: JobContext):
 
     ctx.room.local_participant.register_rpc_method("timer_done", _timer_done)
 
+    # Setup phase: connected and listening (so starting is instant), but silent.
     await session.start(
-        agent=chef,
+        agent=Waiter(start_cook),
         room=ctx.room,
         room_options=room_io.RoomOptions(video_input=True),
     )
+    session.output.set_audio_enabled(False)
+    session.output.set_transcription_enabled(False)
+    start["session_up"] = True
     await chef.publish_state()
-    await session.generate_reply(
-        instructions=f"Greet the user warmly in one sentence{' by name' if profile and profile.get('name') else ''}, say you're making {recipe['title']} together, "
-        "then start a quick, casual kitchen check."
-    )
+    logger.info("SETUP: waiting for the user to start (tap 'I'm set up' or say 'ready')")
+    if start["requested"]:
+        await start_cook(start["requested"])
 
 
 if __name__ == "__main__":

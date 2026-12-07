@@ -70,6 +70,7 @@ type CookState = {
   step_total: number;
   step_title: string;
   timers: Timer[];
+  started?: boolean; // false while on the setup screen; true once the user says go
 };
 
 function useCookState(room: Room) {
@@ -202,10 +203,34 @@ const CookView = ({ recipe }: { recipe: Recipe | null }) => {
     }
   }, [facing, cameraTrack]);
 
-  // ---- prep state (Stitch "Cooking preparation"): same live view, until the
-  // assistant starts talking or you tap "Enter live session".
-  const [enteredLive, setEnteredLive] = useState(false);
-  const prep = !enteredLive && !lastChefLine;
+  // ---- setup state (Stitch "Cooking preparation"): same live view. The
+  // assistant is connected but silent until you tap "I'm set up" or say
+  // "ready"; it then marks the cook as started and greets you.
+  const started = !!cookState?.started;
+  const prep = !started;
+  const [startRequested, setStartRequested] = useState(false);
+  const agentIdentity = assistant.agentIdentity;
+  useEffect(() => {
+    if (!startRequested || started || !agentIdentity) return;
+    let cancelled = false;
+    const tryStart = (attempt: number) => {
+      localParticipant
+        .performRpc({
+          destinationIdentity: agentIdentity,
+          method: 'begin_cook',
+          payload: '',
+        })
+        .catch((e) => {
+          console.warn('begin_cook failed', e);
+          if (!cancelled && attempt < 5)
+            setTimeout(() => tryStart(attempt + 1), 1000);
+        });
+    };
+    tryStart(1);
+    return () => {
+      cancelled = true;
+    };
+  }, [startRequested, started, agentIdentity, localParticipant]);
 
   const [startedAtMs] = useState(() => Date.now());
   const startedAt = useRef(startedAtMs);
@@ -272,7 +297,8 @@ const CookView = ({ recipe }: { recipe: Recipe | null }) => {
         onToggleMic={toggleMic}
         onFlip={flipCamera}
         onFinish={finish}
-        onEnterLive={() => setEnteredLive(true)}
+        starting={startRequested && !started}
+        onEnterLive={() => setStartRequested(true)}
         onBack={leave}
         onDiagramDone={assistant.dismiss}
       />

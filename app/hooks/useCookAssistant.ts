@@ -102,7 +102,7 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
   }, [visual, specs]);
 
   return useMemo(
-    () => ({ shown, dismiss: () => setShown(null), ready: !!agentIdentity }),
+    () => ({ shown, dismiss: () => setShown(null), ready: !!agentIdentity, agentIdentity }),
     [shown, agentIdentity]
   );
 }
