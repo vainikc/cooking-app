@@ -10,6 +10,7 @@ dependencies = [
     "jsonschema>=4.26.0",
     "livekit-agents[google,silero,images]~=1.8",
     "livekit-plugins-google>=1.8.5",
+    "openwakeword>=0.6.0",
     "python-dotenv",
     "python-multipart>=0.0.32",
     "trafilatura>=2.4.0",

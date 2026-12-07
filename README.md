@@ -17,6 +17,20 @@ up simple animated diagrams.
 - `agent/`: `api.py` (upload/analysis/diagrams), `chef.py` (live assistant), `costs.py` (cost log)
 - `app/`: the Expo iPhone app
 
+## Wake word ("Hey Chef")
+
+The chef only hears you after "Hey Chef" (plus about 10 s of follow-ups after it speaks). The detector
+runs inside the assistant (`agent/wakeword.py`) on the mic audio the phone already sends; Gemini gets
+silence otherwise, so TV and other people aren't answered. Model: `agent/models/hey_chef.npz`
+(trained free and offline with `agent/tools/train_wakeword.py`; results in `hey_chef.json`).
+
+- Turn it off (the chef hears everything): `WAKE_WORD=off ./start.sh`
+- Fewer false wakes / fewer misses: `WAKE_WORD_THRESHOLD=0.998 ./start.sh` (default 0.995)
+- Rename the chef: train a new model (`uv run tools/train_wakeword.py --phrase "hey basil" --out
+  models/hey_basil.npz`, optionally with extra voices from `tools/gen_kokoro_clips.py`), then start with
+  `WAKE_WORD_MODEL=models/hey_basil.npz WAKE_WORD_NAME="Hey Basil"`. Server only; no app update.
+- Tests: `uv run tools/wake_test.py` (live, real audio). The voice speed test needs `WAKE_WORD=off`.
+
 ## Run it
 
 From the `cooking-app` folder in Terminal:

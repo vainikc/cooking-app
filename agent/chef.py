@@ -42,6 +42,7 @@ import costs
 import diagrams as diagram_gen
 import patches
 import schemas
+import wakeword
 from gen import make_client
 
 load_dotenv(".env.local")
@@ -232,6 +233,16 @@ def camera_notes(recipe: dict, camera: str | None) -> str:
   re-checking the setup after that."""
 
 
+def wake_notes() -> str:
+    if not wakeword.WAKE_WORD_ENABLED:
+        return ""
+    return (
+        f'WAKE WORD: they talk to you by saying "{wakeword.WAKE_WORD_NAME}" first (after you speak they can '
+        "follow up without it for a few seconds). You only hear them when they address you, so other people "
+        "and TV in the kitchen won't reach you. Don't comment on the wake word itself."
+    )
+
+
 def build_instructions(recipe: dict, visuals: list[dict], profile: dict | None = None, camera: str | None = None) -> str:
     return f"""
 You are {CHEF_NAME}, a warm, relaxed home-cooking mentor helping a friend cook, live, through their
@@ -276,6 +287,8 @@ DIAGRAMS (simple animated drawings that pop up over their camera view, then fade
 
 {profile_notes(profile)}
 Use their name now and then, naturally (not every sentence).
+
+{wake_notes()}
 
 HOW TO TALK
 - This is spoken: no lists, no markdown, no emoji. Usually a sentence or three, longer when they ask
@@ -758,6 +771,8 @@ async def entrypoint(ctx: JobContext):
         )
 
     # ---- 2. The live session ---------------------------------------------
+    detector = wakeword.load_detector()
+    gates: list[wakeword.WakeGate] = []
     frames = FrameLogger(
         VoiceActivityVideoSampler(
             speaking_fps=FRAMES_PER_SEC_WHILE_SPEAKING,
@@ -815,6 +830,8 @@ async def entrypoint(ctx: JobContext):
     async def _enable_voice_and_announce() -> None:
         session.output.set_audio_enabled(True)
         session.output.set_transcription_enabled(True)
+        for g in gates:
+            g.force_open = False  # from now on: only when addressed (or follow-ups)
         state.started = True
         await chef.publish_state()
         if chef.camera != "hold":
@@ -901,6 +918,10 @@ async def entrypoint(ctx: JobContext):
     @session.on("user_state_changed")
     def _on_user_state(ev):
         logger.info("TIMING user %s %.3f", ev.new_state, time.time())
+        for g in gates:
+            g.user_speaking = ev.new_state == "speaking"
+            if ev.old_state == "speaking" and ev.new_state != "speaking":
+                g.user_stopped_speaking()
         if ev.new_state == "speaking":
             chef.spoke_this_turn = False
             _set_turn("listening")
@@ -916,6 +937,10 @@ async def entrypoint(ctx: JobContext):
     def _on_agent_state(ev):
         now = time.time()
         logger.info("TIMING agent %s %.3f", ev.new_state, now)
+        for g in gates:
+            g.agent_speaking = ev.new_state == "speaking"
+            if ev.old_state == "speaking" and ev.new_state != "speaking":
+                g.chef_finished_speaking()
         if ev.new_state == "speaking":
             chef.spoke_this_turn = True
             _set_turn("idle")
@@ -989,6 +1014,17 @@ async def entrypoint(ctx: JobContext):
     )
     session.output.set_audio_enabled(False)
     session.output.set_transcription_enabled(False)
+
+    # Wake word gate between the mic and Gemini (open during setup so "I'm ready" works).
+    def _on_gate(is_open: bool) -> None:
+        asyncio.create_task(ctx.room.local_participant.set_attributes({"wake": "open" if is_open else "closed"}))
+
+    if session.input.audio is not None:
+        gate_obj = wakeword.WakeGate(session.input.audio, detector, on_change=_on_gate)
+        session.input.audio = gate_obj
+        gates.append(gate_obj)
+        if detector:
+            await ctx.room.local_participant.set_attributes({"wake_word": wakeword.WAKE_WORD_NAME})
     start["session_up"] = True
     await chef.publish_state()
     logger.info("SETUP: waiting for the user to start (tap 'I'm set up' or say 'ready')")

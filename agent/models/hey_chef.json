@@ -1,0 +1,48 @@
+{
+ "phrase": "hey chef",
+ "validation_hours": 10.7,
+ "thresholds": [
+  {
+   "threshold": 0.9,
+   "unseen_voice_hit_rate": 0.905,
+   "lookalike_trigger_rate": 0.0303,
+   "false_alarms_per_hour": 3.18
+  },
+  {
+   "threshold": 0.95,
+   "unseen_voice_hit_rate": 0.894,
+   "lookalike_trigger_rate": 0.023,
+   "false_alarms_per_hour": 2.06
+  },
+  {
+   "threshold": 0.98,
+   "unseen_voice_hit_rate": 0.861,
+   "lookalike_trigger_rate": 0.0164,
+   "false_alarms_per_hour": 1.03
+  },
+  {
+   "threshold": 0.99,
+   "unseen_voice_hit_rate": 0.838,
+   "lookalike_trigger_rate": 0.0125,
+   "false_alarms_per_hour": 0.75
+  },
+  {
+   "threshold": 0.995,
+   "unseen_voice_hit_rate": 0.808,
+   "lookalike_trigger_rate": 0.0089,
+   "false_alarms_per_hour": 0.56
+  },
+  {
+   "threshold": 0.998,
+   "unseen_voice_hit_rate": 0.72,
+   "lookalike_trigger_rate": 0.0059,
+   "false_alarms_per_hour": 0.28
+  }
+ ],
+ "chosen": {
+  "threshold": 0.998,
+  "unseen_voice_hit_rate": 0.72,
+  "lookalike_trigger_rate": 0.0059,
+  "false_alarms_per_hour": 0.28
+ }
+}

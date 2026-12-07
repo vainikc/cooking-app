@@ -92,6 +92,7 @@ export function LiveOverlay(props: {
   caption: string;
   heard?: 'listening' | 'thinking' | null; // chef heard you / is thinking
   connection?: 'reconnecting' | 'back' | null; // connection banner
+  wakeHint?: string | null; // e.g. "Hey Chef" while the chef isn't listening
   resumeStep?: number | null; // setup screen when picking up an earlier cook
   diagram: { spec: DiagramSpec; speed: number; nonce: string } | null;
   micOn: boolean;
@@ -352,7 +353,16 @@ export function LiveOverlay(props: {
 
             {/* Caption + discreet controls */}
             <View style={styles.footerLive}>
-              {props.heard && <HeardPill state={props.heard} />}
+              {props.heard ? (
+                <HeardPill state={props.heard} />
+              ) : props.wakeHint ? (
+                <View style={styles.wakeHint}>
+                  <Icon name="graphic_eq" size={14} color={color.holoGlow} />
+                  <Txt v="labelMd" c={alpha(color.white, 0.85)}>
+                    Say “{props.wakeHint}” to ask
+                  </Txt>
+                </View>
+              ) : null}
               <Animated.View
                 style={{ opacity: captionOpacity }}
                 pointerEvents="none"
@@ -439,6 +449,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.page,
     paddingBottom: space.sm,
     gap: space.md,
+  },
+  wakeHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+    backgroundColor: alpha(color.holoBackdrop, 0.55),
   },
   connWrap: { alignItems: 'center', marginTop: space.sm },
   connPill: {

@@ -64,18 +64,18 @@ LOUD = 300  # int16 RMS above this counts as chef audio
 PAUSE_S = 0.7  # a natural mid-sentence hesitation
 
 
-def tts(text: str, folder: Path) -> np.ndarray:
+def tts(text: str, folder: Path, voice: str = "Samantha") -> np.ndarray:
     if "|" in text:  # speech, a pause, more speech: the chef must NOT jump in during the pause
-        parts = [tts(t.strip(), folder) for t in text.split("|")]
+        parts = [tts(t.strip(), folder, voice) for t in text.split("|")]
         gap = np.zeros(int(PAUSE_S * SR), dtype=np.float32)
         out_pcm = parts[0]
         for p in parts[1:]:
             out_pcm = np.concatenate([out_pcm, gap, p])
         return out_pcm
-    out = folder / f"{abs(hash(text))}.wav"
+    out = folder / f"{abs(hash((text, voice)))}.wav"
     if not out.exists():
         subprocess.run(
-            ["say", "-v", "Samantha", "--file-format=WAVE", f"--data-format=LEI16@{SR}", "-o", str(out), text],
+            ["say", "-v", voice, "--file-format=WAVE", f"--data-format=LEI16@{SR}", "-o", str(out), text],
             check=True,
         )
     with wave.open(str(out)) as w:

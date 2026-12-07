@@ -38,6 +38,9 @@ export function useCookAssistant(
   // "listening" | "thinking" | "idle": published by the assistant around each turn
   const [turn, setTurn] = useState<string>('idle');
   const [error, setError] = useState<RecipeError | null>(null);
+  // Wake word: the name to say, and whether the chef is listening right now.
+  const [wakeWord, setWakeWord] = useState<string | null>(null);
+  const [wakeOpen, setWakeOpen] = useState(true);
   const [attempt, setAttempt] = useState(0); // bumped by Retry -> send the recipe again
   const sentTo = useRef<string | null>(null); // which assistant session got the recipe
   const resumeRef = useRef(getResume);
@@ -59,6 +62,8 @@ export function useCookAssistant(
         const a = p.attributes ?? {};
         if (a.ready === '1') setAgentIdentity(p.identity);
         if (a.turn) setTurn(a.turn);
+        if (a.wake_word) setWakeWord(a.wake_word);
+        if (a.wake) setWakeOpen(a.wake === 'open');
         if (a.error !== undefined) {
           try {
             const e = a.error ? (JSON.parse(a.error) as RecipeError) : null;
@@ -158,6 +163,7 @@ export function useCookAssistant(
       ready: !!agentIdentity,
       agentIdentity,
       error,
+      wakeHint: wakeWord && !wakeOpen ? wakeWord : null,
       retry: () => {
         sentTo.current = null;
         setError(null);
@@ -165,6 +171,6 @@ export function useCookAssistant(
       },
       heard: turn === 'listening' || turn === 'thinking' ? (turn as 'listening' | 'thinking') : null,
     }),
-    [shown, agentIdentity, turn, error]
+    [shown, agentIdentity, turn, error, wakeWord, wakeOpen]
   );
 }

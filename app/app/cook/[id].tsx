@@ -528,6 +528,7 @@ const CookView = ({
         }))}
         caption={lastChefLine}
         heard={assistant.heard}
+        wakeHint={assistant.wakeHint}
         connection={reconnecting ? 'reconnecting' : backBanner ? 'back' : null}
         resumeStep={!started && saved ? saved.stepIndex : null}
         diagram={assistant.shown}
