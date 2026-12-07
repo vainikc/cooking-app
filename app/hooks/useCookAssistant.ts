@@ -17,7 +17,20 @@ type VisualAttr = { action: 'show' | 'hide'; id: string; speed: number; nonce: s
 /** Published by the assistant when the recipe didn't arrive or isn't valid. */
 export type RecipeError = { code: string; message: string; detail: string };
 
-export function useCookAssistant(room: Room, recipe: Recipe | null) {
+/** Sent with the recipe so a new assistant session continues where you were. */
+export type ResumeInfo = {
+  step_index: number;
+  timers: { id: string; label: string; ends_at_ms: number }[];
+  started_at: number;
+  camera?: string;
+  skip_setup: boolean; // true = reconnect mid-cook (no setup screen again)
+};
+
+export function useCookAssistant(
+  room: Room,
+  recipe: Recipe | null,
+  getResume?: () => ResumeInfo | null
+) {
   const [specs, setSpecs] = useState<Map<string, DiagramSpec> | null>(null);
   const [agentIdentity, setAgentIdentity] = useState<string | null>(null);
   const [visual, setVisual] = useState<VisualAttr | null>(null);
@@ -26,7 +39,11 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
   const [turn, setTurn] = useState<string>('idle');
   const [error, setError] = useState<RecipeError | null>(null);
   const [attempt, setAttempt] = useState(0); // bumped by Retry -> send the recipe again
-  const sent = useRef(false);
+  const sentTo = useRef<string | null>(null); // which assistant session got the recipe
+  const resumeRef = useRef(getResume);
+  useEffect(() => {
+    resumeRef.current = getResume;
+  });
   const lastNonce = useRef<string | null>(null);
 
   // Load this recipe's diagrams (core library + saved generated ones).
@@ -60,19 +77,28 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
         }
       }
     };
+    // The assistant left (crashed, restarted, network): forget it so the next
+    // one gets the recipe again.
+    const gone = (p: { identity: string }) => {
+      setAgentIdentity((cur) => (cur === p.identity ? null : cur));
+      setTurn('idle');
+    };
     read();
     room.on(RoomEvent.ParticipantAttributesChanged, read);
     room.on(RoomEvent.ParticipantConnected, read);
+    room.on(RoomEvent.ParticipantDisconnected, gone);
     return () => {
       room.off(RoomEvent.ParticipantAttributesChanged, read);
       room.off(RoomEvent.ParticipantConnected, read);
+      room.off(RoomEvent.ParticipantDisconnected, gone);
     };
   }, [room]);
 
   // Send the recipe once the assistant is ready and we have everything.
   useEffect(() => {
-    if (sent.current || !agentIdentity || !recipe || !specs) return;
-    sent.current = true;
+    if (!agentIdentity || sentTo.current === agentIdentity || !recipe || !specs) return;
+    sentTo.current = agentIdentity;
+    const resume = resumeRef.current?.() ?? null;
     const forById = new Map(recipe.diagrams.map((d) => [d.diagram_id, d.for]));
     const diagrams = [...specs.values()].map((s) => ({
       id: s.id,
@@ -82,14 +108,14 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
     }));
     loadProfile()
       .then((p) =>
-        room.localParticipant.sendText(JSON.stringify({ recipe, diagrams, profile: profileForAI(p) }), {
+        room.localParticipant.sendText(JSON.stringify({ recipe, diagrams, profile: profileForAI(p), resume }), {
           topic: 'cook.recipe',
           destinationIdentities: [agentIdentity],
         })
       )
       .catch((e) => {
         console.warn('could not send recipe to the assistant', e);
-        sent.current = false; // try again on the next change
+        sentTo.current = null; // try again on the next change
       });
   }, [agentIdentity, recipe, specs, room, attempt]);
 
@@ -133,7 +159,7 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
       agentIdentity,
       error,
       retry: () => {
-        sent.current = false;
+        sentTo.current = null;
         setError(null);
         setAttempt((n) => n + 1);
       },

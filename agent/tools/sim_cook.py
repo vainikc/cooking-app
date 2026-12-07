@@ -98,12 +98,12 @@ class Phone:
                     self.first_audio_at = time.time()
                     self.log("AUDIO", "chef audio started")
 
-    async def send_recipe(self, broken: bool = False) -> None:
+    async def send_recipe(self, broken: bool = False, resume: dict | None = None) -> None:
         recipe = json.loads(RECIPE.read_text())
         if broken:
             del recipe["steps"]
         await self.room.local_participant.send_text(
-            json.dumps({"recipe": recipe, "diagrams": [], "profile": {"name": "Sam"}}),
+            json.dumps({"recipe": recipe, "diagrams": [], "profile": {"name": "Sam"}, "resume": resume}),
             topic="cook.recipe",
             destination_identities=[self.agent_identity],
         )
@@ -120,6 +120,25 @@ async def main() -> int:
     phone = Phone()
     lk = await phone.connect(f"sim_{uuid.uuid4().hex[:6]}")
     await asyncio.wait_for(phone.ready.wait(), 60)
+    if mode == "resume":
+        # reconnect mid-cook: step 4 with a pasta timer, no setup screen again
+        resume = {
+            "step_index": 4, "started_at": int(time.time() * 1000) - 600000, "camera": "stand",
+            "timers": [{"id": "t1", "label": "Pasta", "ends_at_ms": int(time.time() * 1000) + 180000}],
+            "skip_setup": True,
+        }
+        await phone.send_recipe(resume=resume)
+        try:
+            await asyncio.wait_for(phone.started.wait(), 15)
+        except TimeoutError:
+            pass
+        await asyncio.sleep(14)
+        said = " ".join(t for _, k, t in phone.events if k == "CAPTION").lower()
+        ok = phone.started.is_set() and ("step 4" in said or "four" in said or "pasta" in said)
+        phone.log("CHECK", f"resumed at step 4 without setup: {'PASS' if ok else 'FAIL'}")
+        await phone.room.disconnect()
+        await lk.aclose()
+        return 0 if ok else 1
     if mode in ("bad", "late"):
         # bad: a broken recipe first; late: nothing for 23 s (timeout). Either way an
         # error must appear (never a default recipe), then Retry with the real one.

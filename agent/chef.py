@@ -613,6 +613,32 @@ class Chef(Agent):
 server = AgentServer(port=0)
 
 
+def resume_greeting(recipe: dict, state: "CookState", reconnect: bool, look: str) -> str:
+    """What the chef says when a cook continues after a drop / restart / reopen."""
+    n = state.step_index
+    where = "gathering the ingredients" if n == 0 else f"step {n} ({step_title(recipe['steps'][n - 1])})"
+    now_ms = time.time() * 1000
+    timers = []
+    for t in state.timers.values():
+        left = (t["ends_at_ms"] - now_ms) / 60000
+        timers.append(
+            f"the {t['label']} timer has about {max(1, round(left))} min left" if left > 0
+            else f"the {t['label']} timer already finished {max(1, round(-left))} min ago"
+        )
+    timer_txt = (" Mention: " + "; ".join(timers) + ".") if timers else ""
+    if reconnect:
+        return (
+            f"The connection dropped for a moment and you're back. In one short sentence say you're back, "
+            f"then remind them you were on {where} and carry on from exactly there.{timer_txt} "
+            "Don't start the recipe over and don't greet them again."
+        )
+    return (
+        f"They're picking up a cook of {recipe['title']} they started earlier. Welcome them back in one "
+        f"sentence and remind them they were on {where}.{timer_txt}{look} Then carry on from there; "
+        "don't start the recipe over."
+    )
+
+
 def check_recipe_payload(payload) -> tuple[dict | None, dict | None]:
     """(recipe, None) if the phone's payload holds a valid recipe, else
     (None, error) where error = {code, message, detail} for the phone."""
@@ -711,6 +737,25 @@ async def entrypoint(ctx: JobContext):
 
     user_identity = sender.get("identity") or next(iter(ctx.room.remote_participants), "")
     state = CookState(recipe)
+
+    # ---- Resume: the phone saved where you were (dropped connection, assistant
+    # restart, or the app was closed mid-cook). Continue there, not at step 0.
+    resume = payload.get("resume") if isinstance(payload.get("resume"), dict) else None
+    if resume:
+        try:
+            state.step_index = max(0, min(int(resume.get("step_index") or 0), len(recipe["steps"])))
+        except (TypeError, ValueError):
+            pass
+        for t in resume.get("timers") or []:
+            if isinstance(t, dict) and t.get("id") and isinstance(t.get("ends_at_ms"), (int, float)):
+                tid = str(t["id"])[:16]
+                state.timers[tid] = {"id": tid, "label": str(t.get("label") or "Timer")[:40], "ends_at_ms": int(t["ends_at_ms"])}
+        if resume.get("camera") in ("stand", "backsplash", "jar", "hold"):
+            setup["camera"] = resume["camera"]
+        logger.info(
+            "RESUME at step %s with %d timer(s) (skip setup: %s)",
+            state.step_index, len(state.timers), bool(resume.get("skip_setup")),
+        )
 
     # ---- 2. The live session ---------------------------------------------
     frames = FrameLogger(
@@ -813,6 +858,8 @@ async def entrypoint(ctx: JobContext):
             f"Greet the user warmly in one sentence{by_name}, say you're making {recipe['title']} together.{look} "
             "Then start a quick, casual kitchen check."
         )
+        if resume:
+            chef._greeting = resume_greeting(recipe, state, bool(resume.get("skip_setup")), look)
         session.update_agent(chef)
 
     # ---- Diagnostics: what was heard, what was said ----------------------
@@ -910,18 +957,24 @@ async def entrypoint(ctx: JobContext):
     # ---- Phone -> assistant: a timer finished -------------------------------
     async def _timer_done(data: rtc.RpcInvocationData) -> str:
         try:
-            timer_id = json.loads(data.payload).get("id")
+            body = json.loads(data.payload)
+            timer_id = body.get("id")
+            ago_s = int(body.get("ago_s") or 0)
         except Exception:
             return "bad payload"
         timer = state.timers.pop(timer_id, None)
         if timer is None:
             return "unknown timer"
         await chef.publish_state()
-        logger.info("timer finished: %s", timer["label"])
+        logger.info("timer finished: %s (%ss ago)", timer["label"], ago_s)
+        when = (
+            "just finished" if ago_s < 20
+            else f"finished about {max(1, round(ago_s / 60))} minute(s) ago, while the app was away or reconnecting"
+        )
         session.generate_reply(
             instructions=(
-                f"The '{timer['label']}' timer just finished. In one or two short sentences, "
-                "tell the user what to do now for the current step."
+                f"The '{timer['label']}' timer {when}. In one or two short sentences, tell the user what to "
+                "do now for the current step" + (" (check it hasn't gone too far)." if ago_s >= 20 else ".")
             )
         )
         return "ok"
@@ -941,6 +994,8 @@ async def entrypoint(ctx: JobContext):
     logger.info("SETUP: waiting for the user to start (tap 'I'm set up' or say 'ready')")
     if start["requested"]:
         await start_cook(start["requested"])
+    elif resume and resume.get("skip_setup"):
+        await start_cook("resume")  # reconnect mid-cook: straight back in, no setup screen
 
 
 if __name__ == "__main__":

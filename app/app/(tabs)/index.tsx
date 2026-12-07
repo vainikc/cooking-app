@@ -17,12 +17,19 @@ import {
 } from '@/components/ds';
 import { RecipeListItem } from '@/components/RecipeListItem';
 import { CATEGORIES } from '@/lib/catalog';
+import {
+  clearCookProgress,
+  resumable,
+  useCookProgress,
+} from '@/lib/cookProgress';
+import { Icon } from '@/theme/Icon';
 import { greeting, useProfile } from '@/lib/profile';
 import { libraryRecipes, Recipe, store } from '@/lib/recipes';
 import { color, space } from '@/theme';
 
 export default function Home() {
   const profile = useProfile();
+  const resume = resumable(useCookProgress());
   const [mine, setMine] = useState<Recipe[]>([]);
   const [cat, setCat] = useState<string | null>(CATEGORIES[0].id);
 
@@ -64,6 +71,43 @@ export default function Home() {
 
       {/* Search */}
       <SearchBar editable={false} onPressIn={() => router.push('/search')} />
+
+      {/* A cook that was interrupted (app closed, came back later) */}
+      {resume && (
+        <Card style={styles.resumeCard}>
+          <View style={styles.cardHead}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt v="labelMd" c={color.tertiary}>
+                Pick up where you left off
+              </Txt>
+              <Txt v="headlineMd" numberOfLines={1}>
+                {resume.recipeTitle}
+              </Txt>
+              <Txt v="bodyMd" c={color.textMuted} numberOfLines={1}>
+                {resume.stepIndex > 0
+                  ? `Step ${resume.stepIndex} of ${resume.stepTotal}`
+                  : 'Gathering ingredients'}
+                {' · '}
+                {timeAgo(resume.updatedAt)}
+              </Txt>
+            </View>
+            <Pressable
+              onPress={() => clearCookProgress()}
+              accessibilityLabel="Dismiss"
+              hitSlop={12}
+            >
+              <Icon name="close" size={20} color={color.textMuted} />
+            </Pressable>
+          </View>
+          <Button
+            title="Continue cooking"
+            icon="play_arrow"
+            compact
+            style={{ alignSelf: 'flex-start' }}
+            onPress={() => router.push(`/cook/${resume.recipeId}?resume=1`)}
+          />
+        </Card>
+      )}
 
       {/* Cook with what I have */}
       <Card style={{ gap: space.md }}>
@@ -132,7 +176,20 @@ export default function Home() {
   );
 }
 
+function timeAgo(ms: number) {
+  const min = Math.round((Date.now() - ms) / 60000);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  return `${h} hour${h > 1 ? 's' : ''} ago`;
+}
+
 const styles = StyleSheet.create({
+  resumeCard: {
+    gap: space.md,
+    borderWidth: 1,
+    borderColor: color.tertiaryContainer,
+  },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   chipScroll: { marginHorizontal: -space.page },

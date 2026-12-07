@@ -6,8 +6,13 @@
  * caption), so it stays live even while the AI is idle.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Vibration, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Alert, StyleSheet, Vibration, View } from 'react-native';
+import {
+  useLocalSearchParams,
+  useNavigation,
+  usePreventRemove,
+  useRouter,
+} from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import {
   AudioSession,
@@ -39,12 +44,29 @@ import {
   updateProfile,
   useProfile,
 } from '@/lib/profile';
-import { useCookAssistant } from '@/hooks/useCookAssistant';
+import { ResumeInfo, useCookAssistant } from '@/hooks/useCookAssistant';
+import {
+  clearCookProgress,
+  CookProgress,
+  loadCookProgress,
+  saveCookProgress,
+} from '@/lib/cookProgress';
 
 export default function CookScreen() {
   useKeepAwake(); // the phone sits propped up for 45 minutes; never let it sleep
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, resume } = useLocalSearchParams<{
+    id: string;
+    resume?: string;
+  }>();
   const connection = useConnection();
+  // "Pick up where you left off": the saved progress for this recipe.
+  const [saved, setSaved] = useState<CookProgress | null | undefined>(
+    resume ? undefined : null
+  );
+  useEffect(() => {
+    if (!resume) return;
+    loadCookProgress().then((p) => setSaved(p && p.recipeId === id ? p : null));
+  }, [id, resume]);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [missing, setMissing] = useState(false);
   const [lookups, setLookups] = useState(0);
@@ -68,9 +90,11 @@ export default function CookScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  if (saved === undefined) return <View style={styles.root} />; // loading saved progress
   return (
     <CookView
       recipe={recipe}
+      saved={saved}
       missing={missing}
       onRetryLookup={() => setLookups((n) => n + 1)}
     />
@@ -135,10 +159,12 @@ function useNow() {
 
 const CookView = ({
   recipe,
+  saved,
   missing,
   onRetryLookup,
 }: {
   recipe: Recipe | null;
+  saved: CookProgress | null; // resuming a cook from earlier
   missing: boolean;
   onRetryLookup: () => void;
 }) => {
@@ -177,24 +203,51 @@ const CookView = ({
 
   // ---- chef state, timers --------------------------------------------------
   const { cookState, chefIdentity } = useCookState(room);
-  const assistant = useCookAssistant(room, recipe);
+  // Latest saved progress + whether this screen already started the cook;
+  // read when a (new) assistant session asks for the recipe.
+  const progressRef = useRef<CookProgress | null>(saved);
+  const hasStartedRef = useRef(false);
+  const assistant = useCookAssistant(room, recipe, (): ResumeInfo | null => {
+    const p = progressRef.current;
+    if (!p) return null;
+    return {
+      step_index: p.stepIndex,
+      timers: p.timers,
+      started_at: p.startedAt,
+      camera: p.camera,
+      skip_setup: hasStartedRef.current, // reconnect mid-cook vs. reopening later
+    };
+  });
   const now = useNow();
   const firedTimers = useRef(new Set<string>());
+  // Timers that finished while no assistant was there to hear it: told later.
+  const pendingDone = useRef(new Map<string, number>()); // id -> when it finished
 
   useEffect(() => {
-    if (!cookState || !chefIdentity) return;
+    if (!cookState) return;
     for (const t of cookState.timers) {
       if (t.ends_at_ms <= now && !firedTimers.current.has(t.id)) {
         firedTimers.current.add(t.id);
         Vibration.vibrate([0, 400, 200, 400]);
-        localParticipant
-          .performRpc({
-            destinationIdentity: chefIdentity,
-            method: 'timer_done',
-            payload: JSON.stringify({ id: t.id }),
-          })
-          .catch((e) => console.warn('timer_done RPC failed', e));
+        pendingDone.current.set(t.id, t.ends_at_ms);
       }
+    }
+    if (!chefIdentity || !pendingDone.current.size) return;
+    for (const [id, endedAt] of pendingDone.current) {
+      pendingDone.current.delete(id);
+      localParticipant
+        .performRpc({
+          destinationIdentity: chefIdentity,
+          method: 'timer_done',
+          payload: JSON.stringify({
+            id,
+            ago_s: Math.max(0, Math.round((Date.now() - endedAt) / 1000)),
+          }),
+        })
+        .catch((e) => {
+          console.warn('timer_done RPC failed; will retry', e);
+          pendingDone.current.set(id, endedAt);
+        });
     }
   }, [now, cookState, chefIdentity, localParticipant]);
 
@@ -231,7 +284,15 @@ const CookView = ({
   // ---- setup state (Stitch "Cooking preparation"): same live view. The
   // assistant is connected but silent until you tap "I'm set up" or say
   // "ready"; it then marks the cook as started and greets you.
-  const started = !!cookState?.started;
+  // Once started, stay in the live view even while a new assistant session
+  // reconnects (it briefly reports started=false before resuming).
+  const [hasStarted, setHasStarted] = useState(false);
+  const agentStarted = !!cookState?.started;
+  if (agentStarted && !hasStarted) setHasStarted(true); // latch (state adjusted during render)
+  const started = hasStarted || agentStarted;
+  useEffect(() => {
+    hasStartedRef.current = started;
+  }, [started]);
   const prep = !started;
   const [startRequested, setStartRequested] = useState(false);
   const agentIdentity = assistant.agentIdentity;
@@ -281,32 +342,148 @@ const CookView = ({
     };
   }, [startRequested, started, agentIdentity, localParticipant, camera]);
 
-  const [startedAtMs] = useState(() => Date.now());
-  const startedAt = useRef(startedAtMs);
+  // Cook duration counts from when the cook actually started (the start
+  // trigger), or from the original start when resuming.
+  const startedAt = useRef<number | null>(saved?.startedAt ?? null);
+  useEffect(() => {
+    if (started && startedAt.current === null) startedAt.current = Date.now();
+  }, [started]);
+
+  // Save progress on every change, so nothing is lost if the connection
+  // drops, the assistant restarts or the app closes.
+  useEffect(() => {
+    if (!started || !recipe || !cookState || !agentStarted) return;
+    const p = {
+      recipeId: recipe.id,
+      recipeTitle: recipe.title,
+      stepIndex: cookState.step_index,
+      stepTotal: cookState.step_total,
+      stepTitle: cookState.step_title,
+      timers: cookState.timers,
+      startedAt: startedAt.current ?? Date.now(),
+      camera,
+    };
+    progressRef.current = { ...p, updatedAt: Date.now() };
+    saveCookProgress(p);
+  }, [started, agentStarted, recipe, cookState, camera]);
+
+  // ---- connection health: banner + automatic recovery --------------------
+  const leavingRef = useRef(false);
+  const agentHere = !!agentIdentity;
+  const reconnecting =
+    started &&
+    (connectionState === ConnectionState.Reconnecting ||
+      connectionState === ConnectionState.SignalReconnecting ||
+      connectionState === ConnectionState.Disconnected ||
+      !agentHere);
+  const [backBanner, setBackBanner] = useState(false);
+  const wasReconnecting = useRef(false);
+  useEffect(() => {
+    if (reconnecting) {
+      wasReconnecting.current = true;
+      return;
+    }
+    if (!wasReconnecting.current) return;
+    wasReconnecting.current = false;
+    setBackBanner(true);
+    const t = setTimeout(() => setBackBanner(false), 2500);
+    return () => clearTimeout(t);
+  }, [reconnecting]);
+  // The room is gone, or the assistant left and didn't come back: start a
+  // fresh session (a new assistant joins and resumes from saved progress).
+  useEffect(() => {
+    if (!started || leavingRef.current) return;
+    const roomGone = connectionState === ConnectionState.Disconnected;
+    const agentGone =
+      connectionState === ConnectionState.Connected && !agentHere;
+    if (!roomGone && !agentGone) return;
+    const t = setTimeout(
+      () => {
+        if (leavingRef.current) return;
+        console.warn(
+          'cook: reconnecting',
+          roomGone ? '(room lost)' : '(assistant left)'
+        );
+        connection.disconnect();
+        setTimeout(() => !leavingRef.current && connection.connect(), 500);
+      },
+      roomGone ? 1500 : 8000
+    );
+    return () => clearTimeout(t);
+  }, [started, connectionState, agentHere, connection]);
+
+  // Navigating away on purpose (Finish): turn off the "End this cook?"
+  // question first, then navigate once that has rendered.
+  const [leaving, setLeaving] = useState(false);
+  const pendingNav = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (leaving && pendingNav.current) {
+      const go = pendingNav.current;
+      pendingNav.current = null;
+      go();
+    }
+  }, [leaving]);
+
   const finish = useCallback(() => {
+    leavingRef.current = true;
+    clearCookProgress();
     connection.disconnect();
     const minutes = Math.max(
       1,
-      Math.round((Date.now() - startedAt.current) / 60000)
+      Math.round((Date.now() - (startedAt.current ?? Date.now())) / 60000)
     );
     if (recipe) {
       addCookRecord({
         recipeId: recipe.id,
         recipeTitle: recipe.title,
-        startedAt: startedAt.current,
+        startedAt: startedAt.current ?? Date.now(),
         minutes,
         techniques: techniqueNames(recipe).map((t) => t.name),
       }).catch(() => {});
-      router.replace(`/complete/${recipe.id}?min=${minutes}`);
+      const to = `/complete/${recipe.id}?min=${minutes}` as const;
+      pendingNav.current = () => router.replace(to);
     } else {
-      router.back();
+      pendingNav.current = () => router.back();
     }
+    setLeaving(true);
   }, [connection, router, recipe]);
 
+  // Leaving (back button or swipe) mid-cook asks first.
+  const navigation = useNavigation();
+  usePreventRemove(started && !leaving, ({ data }) => {
+    Alert.alert(
+      'End this cook?',
+      'You can also come back later and pick up where you left off.',
+      [
+        { text: 'Keep cooking', style: 'cancel' },
+        {
+          text: 'Come back later',
+          onPress: () => {
+            leavingRef.current = true;
+            connection.disconnect();
+            navigation.dispatch(data.action);
+          },
+        },
+        {
+          text: 'End cook',
+          style: 'destructive',
+          onPress: () => {
+            leavingRef.current = true;
+            clearCookProgress();
+            connection.disconnect();
+            navigation.dispatch(data.action);
+          },
+        },
+      ]
+    );
+  });
   const leave = useCallback(() => {
-    connection.disconnect();
-    router.back();
-  }, [connection, router]);
+    if (!started) {
+      leavingRef.current = true;
+      connection.disconnect();
+    }
+    router.back(); // mid-cook this triggers the "End this cook?" question
+  }, [connection, router, started]);
 
   return (
     <View style={styles.root}>
@@ -342,6 +519,8 @@ const CookView = ({
         }))}
         caption={lastChefLine}
         heard={assistant.heard}
+        connection={reconnecting ? 'reconnecting' : backBanner ? 'back' : null}
+        resumeStep={!started && saved ? saved.stepIndex : null}
         diagram={assistant.shown}
         micOn={isMicrophoneEnabled}
         onToggleMic={toggleMic}

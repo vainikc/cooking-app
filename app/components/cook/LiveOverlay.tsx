@@ -5,6 +5,7 @@
 // same overlay can be previewed with sample data (simulator has no camera).
 import { useEffect } from 'react';
 import {
+  ActivityIndicator,
   Animated,
   Pressable,
   StyleSheet,
@@ -90,6 +91,8 @@ export function LiveOverlay(props: {
   timers: OverlayTimer[];
   caption: string;
   heard?: 'listening' | 'thinking' | null; // chef heard you / is thinking
+  connection?: 'reconnecting' | 'back' | null; // connection banner
+  resumeStep?: number | null; // setup screen when picking up an earlier cook
   diagram: { spec: DiagramSpec; speed: number; nonce: string } | null;
   micOn: boolean;
   onToggleMic: () => void;
@@ -201,6 +204,13 @@ export function LiveOverlay(props: {
                   <View style={styles.setupRow}>
                     <SetupDiagram location={location} prop={camera} />
                     <View style={{ flex: 1, gap: 2 }}>
+                      {props.resumeStep != null && (
+                        <Txt v="labelSm" c={color.tertiary}>
+                          {props.resumeStep > 0
+                            ? `PICKING UP AT STEP ${props.resumeStep}`
+                            : 'PICKING UP WHERE YOU LEFT OFF'}
+                        </Txt>
+                      )}
                       <Txt v="labelSm" c={color.textMuted}>
                         {camera === 'hold' ? 'NO PROP NEEDED' : 'BEST SPOT'}
                       </Txt>
@@ -286,6 +296,44 @@ export function LiveOverlay(props: {
                 ))}
               </View>
             </View>
+
+            {props.connection && (
+              <View style={styles.connWrap} pointerEvents="none">
+                <View
+                  style={[
+                    styles.connPill,
+                    shadow.sm,
+                    props.connection === 'back' && {
+                      backgroundColor: color.tertiaryContainer,
+                    },
+                  ]}
+                  accessibilityLiveRegion="assertive"
+                >
+                  {props.connection === 'reconnecting' ? (
+                    <ActivityIndicator size="small" color={color.white} />
+                  ) : (
+                    <Icon
+                      name="check_circle"
+                      size={16}
+                      color={color.tertiary}
+                      filled
+                    />
+                  )}
+                  <Txt
+                    v="labelLg"
+                    c={
+                      props.connection === 'back'
+                        ? color.onTertiaryContainer
+                        : color.white
+                    }
+                  >
+                    {props.connection === 'reconnecting'
+                      ? 'Reconnecting… your timers keep running'
+                      : 'Back! Picking up where we were'}
+                  </Txt>
+                </View>
+              </View>
+            )}
 
             <View style={{ flex: 1 }} pointerEvents="none" />
 
@@ -391,6 +439,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.page,
     paddingBottom: space.sm,
     gap: space.md,
+  },
+  connWrap: { alignItems: 'center', marginTop: space.sm },
+  connPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.full,
+    backgroundColor: alpha(color.holoBackdrop, 0.9),
   },
   setupRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   propRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
