@@ -4,6 +4,9 @@
 //   prep  → cooking preparation overlay with sample data
 //   live  → live session overlay with sample step, timer, caption, diagram
 //   thinking → live overlay with the "Got it, thinking…" state
+//   reconnecting → live overlay with the reconnect banner
+//   error → setup screen with the "couldn't load this recipe" card
+//   hold → setup screen with "I'll hold it up when needed" selected
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -38,14 +41,25 @@ export default function Preview() {
       <View style={[StyleSheet.absoluteFill, { backgroundColor: '#3B3A35' }]} />
       <LiveOverlay
         recipeTitle="Creamy tomato rigatoni"
-        prep={screen === 'prep'}
+        prep={screen === 'prep' || screen === 'error' || screen === 'hold'}
         connected
         step={{ index: 2, total: 5, title: 'Fine dice shallots' }}
         timers={[{ id: 't', label: 'Pasta', remainingMs: 252000 - (now - t0) }]}
         caption="Curl your fingertips inward like the demo. Watch the blade angle, then keep going."
         heard={screen === 'thinking' ? 'thinking' : null}
         setupLocation="board"
-        camera={camera}
+        camera={screen === 'hold' ? 'hold' : camera}
+        connection={screen === 'reconnecting' ? 'reconnecting' : null}
+        error={
+          screen === 'error'
+            ? {
+                message:
+                  'This recipe has a problem, so I can’t cook it safely.',
+                detail: "(root): 'steps' is a required property",
+              }
+            : null
+        }
+        onRetry={() => {}}
         onCameraChange={setCamera}
         diagram={{ spec: claw, speed: 0.75, nonce: 'preview' }}
         micOn
