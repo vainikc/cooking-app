@@ -24,6 +24,9 @@ export type CookRecord = {
   techniques: string[];
 };
 
+/** How the phone sits during a cook (remembered for next time). */
+export type CameraSetup = 'stand' | 'backsplash' | 'jar' | 'hold';
+
 export type Profile = {
   name: string;
   onboarded: boolean;
@@ -34,6 +37,7 @@ export type Profile = {
   voice: string;
   favorites: string[]; // recipe ids
   history: CookRecord[];
+  cameraSetup?: CameraSetup;
 };
 
 const DEFAULT: Profile = {
@@ -111,7 +115,15 @@ export async function rateLastCook(recipeId: string, rating: number, note?: stri
 /** What the assistant and the server get to know about you. */
 export function profileForAI(p: Profile | null) {
   if (!p) return undefined;
-  return { name: p.name, diets: p.diets, allergies: p.allergies, dislikes: p.dislikes, skill: p.skill, voice: p.voice };
+  return {
+    name: p.name,
+    diets: p.diets,
+    allergies: p.allergies,
+    dislikes: p.dislikes,
+    skill: p.skill,
+    voice: p.voice,
+    cameraSetup: p.cameraSetup,
+  };
 }
 
 export function greeting(name: string) {

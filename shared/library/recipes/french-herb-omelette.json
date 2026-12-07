@@ -76,6 +76,7 @@
     {
       "id": "s1",
       "instruction": "Chop the chives and parsley finely.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -96,6 +97,7 @@
     {
       "id": "s2",
       "instruction": "Beat the eggs with the salt until completely smooth with no streaks of white.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -116,6 +118,7 @@
     {
       "id": "s3",
       "instruction": "Melt the butter in the pan over medium-low heat until it foams.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [
         {
@@ -135,6 +138,7 @@
     {
       "id": "s4",
       "instruction": "Add the eggs and stir quickly with the spatula while shaking the pan until they form small soft curds but still look wet on top.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [
         {
@@ -157,6 +161,7 @@
     {
       "id": "s5",
       "instruction": "Smooth the top, scatter the herbs, tilt the pan and roll the omelette onto a plate.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [
         {

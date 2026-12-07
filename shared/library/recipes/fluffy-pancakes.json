@@ -98,6 +98,7 @@
     {
       "id": "s1",
       "instruction": "In the large bowl, whisk together the flour, sugar, baking powder and salt.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -114,6 +115,7 @@
     {
       "id": "s2",
       "instruction": "In the jug, whisk the milk, egg and melted butter until smooth.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -132,6 +134,7 @@
     {
       "id": "s3",
       "instruction": "Pour the wet mix into the dry and gently fold together until just combined. A few small lumps are fine. Let the batter rest while the pan heats.",
+      "location": "board",
       "duration_min": 5,
       "timer_needed": true,
       "techniques": [
@@ -155,6 +158,7 @@
     {
       "id": "s4",
       "instruction": "Heat the pan over medium heat and wipe it with a little butter. Pour in about a quarter cup of batter per pancake.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [
         {
@@ -174,6 +178,7 @@
     {
       "id": "s5",
       "instruction": "Cook until bubbles pop on the surface and the edges look set, then flip and cook the other side until golden.",
+      "location": "stove",
       "duration_min": 3,
       "timer_needed": false,
       "techniques": [
@@ -199,6 +204,7 @@
     {
       "id": "s6",
       "instruction": "Repeat with the rest of the batter, adding a little butter to the pan between batches. Serve warm.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [
         {

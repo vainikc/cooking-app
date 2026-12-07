@@ -128,6 +128,7 @@
     {
       "id": "s1",
       "instruction": "Slice the chicken into thin strips and the vegetables into even, bite-sized pieces. Mince the garlic and ginger.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -158,6 +159,7 @@
     {
       "id": "s2",
       "instruction": "Stir the soy sauce, honey, cornstarch and 3 tbsp water together in a bowl.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [],
       "stove_moment": {
@@ -169,6 +171,7 @@
     {
       "id": "s3",
       "instruction": "Heat half the oil in the pan over high heat until shimmering. Spread the chicken out and sear, then toss until just cooked through. Set aside.",
+      "location": "stove",
       "timer_needed": true,
       "techniques": [
         {
@@ -201,6 +204,7 @@
     {
       "id": "s4",
       "instruction": "Add the rest of the oil and the vegetables and toss for 3 to 4 minutes, adding the garlic and ginger for the last 30 seconds.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [
         {
@@ -227,6 +231,7 @@
     {
       "id": "s5",
       "instruction": "Return the chicken, pour in the sauce and toss for a minute until glossy and thickened. Serve over rice.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [
         {

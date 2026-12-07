@@ -82,6 +82,7 @@
     {
       "id": "s1",
       "instruction": "If you're using chives, chop them finely first so they're ready.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -104,6 +105,7 @@
     {
       "id": "s2",
       "instruction": "Crack the eggs into the bowl, add the salt, and whisk until the yolks and whites are completely mixed with no streaks.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -126,6 +128,7 @@
     {
       "id": "s3",
       "instruction": "Melt the butter in the pan over low heat until it foams gently.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [
         {
@@ -145,6 +148,7 @@
     {
       "id": "s4",
       "instruction": "Pour in the eggs. Wait a few seconds, then slowly push them from the edges to the middle with the spatula, making big soft folds. Keep going until they're mostly set but still a little wet and shiny.",
+      "location": "stove",
       "duration_min": 3,
       "timer_needed": false,
       "techniques": [
@@ -174,6 +178,7 @@
     {
       "id": "s5",
       "instruction": "Take the pan off the heat, season with pepper, scatter over the chives and serve right away, on toast if you like.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [],
       "check_moment": {

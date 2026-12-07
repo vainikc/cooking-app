@@ -67,3 +67,24 @@ def test_finalize_renumbers_steps_and_flags_guesses():
 )
 def test_classify_link(url, kind):
     assert classify_link(url) == kind
+
+
+def test_library_steps_have_locations_and_prep_comes_first():
+    import json
+
+    from config import SHARED
+
+    for path in (SHARED / "library" / "recipes").glob("*.json"):
+        r = json.loads(path.read_text())
+        locs = [s.get("location") for s in r["steps"]]
+        assert all(locs), f"{path.name}: every step needs a location"
+        # the phone should not bounce back and forth: stove/oven never comes before the first board step
+        if "board" in locs:
+            first_board = locs.index("board")
+            assert all(loc == "board" for loc in locs[: first_board + 1]), f"{path.name}: board prep first ({locs})"
+
+
+def test_gemini_must_tag_step_locations():
+    step = schemas.llm_recipe_schema()["properties"]["recipe"]["properties"]["steps"]["items"]
+    assert "location" in step["required"]
+    assert step["properties"]["location"]["enum"] == ["board", "stove", "oven", "sink", "other"]

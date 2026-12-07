@@ -17,6 +17,14 @@ import type { DiagramSpec } from '@shared/types/diagram';
 
 import { HoloDiagramCard } from '@/components/DiagramView';
 import {
+  FRAME_LABEL,
+  PROP_OPTIONS,
+  SetupDiagram,
+  SPOT_TEXT,
+  StepLocation,
+} from '@/components/cook/SetupDiagram';
+import type { CameraSetup } from '@/lib/profile';
+import {
   BackButton,
   Button,
   CaptionCard,
@@ -72,6 +80,9 @@ export function LiveOverlay(props: {
   recipeTitle: string;
   prep: boolean; // show the "prop your phone" preparation state
   starting?: boolean; // "I'm set up" tapped, waiting for the assistant
+  setupLocation?: StepLocation; // where step 1 happens -> suggested phone spot
+  camera?: CameraSetup; // how the phone is propped (remembered)
+  onCameraChange?: (c: CameraSetup) => void;
   connected: boolean;
   step: OverlayStep | null;
   timers: OverlayTimer[];
@@ -100,6 +111,9 @@ export function LiveOverlay(props: {
     fade.start();
     return () => fade.stop();
   }, [props.caption, captionOpacity]);
+
+  const location: StepLocation = props.setupLocation ?? 'board';
+  const camera: CameraSetup = props.camera ?? 'stand';
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -131,15 +145,17 @@ export function LiveOverlay(props: {
               </View>
             </View>
 
-            {/* Framing guide */}
+            {/* Framing guide (not needed when they'll hold the phone) */}
             <View style={styles.frameWrap} pointerEvents="none">
-              <View style={styles.frame}>
-                <View style={styles.frameLabel}>
-                  <Txt v="labelMd" c={color.holoGlow}>
-                    Cutting board in view
-                  </Txt>
+              {camera !== 'hold' && (
+                <View style={styles.frame}>
+                  <View style={styles.frameLabel}>
+                    <Txt v="labelMd" c={color.holoGlow}>
+                      {FRAME_LABEL[location]}
+                    </Txt>
+                  </View>
                 </View>
-              </View>
+              )}
             </View>
 
             {/* Voice-led prompt */}
@@ -151,16 +167,49 @@ export function LiveOverlay(props: {
                     Ready when you are
                   </Txt>
                 </View>
-                <Txt v="headlineMd">
-                  Prop your phone so I can see your cutting board and stove.
-                </Txt>
+                <View style={styles.setupRow}>
+                  <SetupDiagram location={location} prop={camera} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Txt v="labelSm" c={color.textMuted}>
+                      {camera === 'hold' ? 'NO PROP NEEDED' : 'BEST SPOT'}
+                    </Txt>
+                    <Txt v="titleMd">
+                      {camera === 'hold'
+                        ? 'Keep me handy and hold me up when I ask'
+                        : SPOT_TEXT[location]}
+                    </Txt>
+                  </View>
+                </View>
+                <View style={styles.propRow}>
+                  {PROP_OPTIONS.map((o) => (
+                    <Pressable
+                      key={o.id}
+                      onPress={() => props.onCameraChange?.(o.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: camera === o.id }}
+                      style={[
+                        styles.propChip,
+                        camera === o.id && styles.propChipOn,
+                      ]}
+                    >
+                      <Txt
+                        v="labelMd"
+                        c={camera === o.id ? color.onPrimary : color.text}
+                      >
+                        {o.label}
+                      </Txt>
+                    </Pressable>
+                  ))}
+                </View>
                 <Txt v="bodyMd" c={color.textMuted}>
-                  Take your time. When it&apos;s framed, say &quot;I&apos;m
-                  ready&quot; or tap the button and we&apos;ll start{' '}
+                  {camera === 'hold'
+                    ? 'I’ll ask to see things only at check-ins. '
+                    : 'Take your time framing it. '}
+                  Say &quot;I&apos;m ready&quot; or tap below to start{' '}
                   {props.recipeTitle
                     ? `the ${props.recipeTitle.toLowerCase()}`
-                    : 'cooking'}{' '}
-                  together.
+                    : 'cooking'}
+                  .
                 </Txt>
               </View>
               <View style={{ alignItems: 'center' }}>
@@ -311,6 +360,15 @@ const styles = StyleSheet.create({
     paddingBottom: space.sm,
     gap: space.md,
   },
+  setupRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  propRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  propChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: radius.full,
+    backgroundColor: color.tile,
+  },
+  propChipOn: { backgroundColor: color.primary },
   promptCard: {
     backgroundColor: color.card,
     borderRadius: radius.xxl,

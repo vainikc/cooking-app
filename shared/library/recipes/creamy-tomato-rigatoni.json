@@ -116,25 +116,8 @@
   "steps": [
     {
       "id": "s1",
-      "instruction": "Bring a large pot of well-salted water to a boil over high heat.",
-      "timer_needed": false,
-      "techniques": [
-        {
-          "core_id": "heat_levels",
-          "name": "high heat"
-        }
-      ],
-      "stove_moment": {
-        "needed": false
-      },
-      "common_mistakes": [
-        "Under-salting the water: it should taste lightly of the sea."
-      ],
-      "inferred_fields": []
-    },
-    {
-      "id": "s2",
       "instruction": "Peel the shallots and dice them finely; mince the garlic.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -164,8 +147,28 @@
       }
     },
     {
+      "id": "s2",
+      "instruction": "Bring a large pot of well-salted water to a boil over high heat.",
+      "location": "stove",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "heat_levels",
+          "name": "high heat"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Under-salting the water: it should taste lightly of the sea."
+      ],
+      "inferred_fields": []
+    },
+    {
       "id": "s3",
       "instruction": "Warm the olive oil in the frying pan over medium heat and cook the shallots until soft and see-through.",
+      "location": "stove",
       "timer_needed": true,
       "techniques": [
         {
@@ -194,6 +197,7 @@
     {
       "id": "s4",
       "instruction": "Add the garlic for one minute, then the tomatoes and salt. Simmer gently while the pasta cooks.",
+      "location": "stove",
       "timer_needed": true,
       "techniques": [
         {
@@ -218,6 +222,7 @@
     {
       "id": "s5",
       "instruction": "Cook the rigatoni for one minute less than the packet says. Save a mug of pasta water, then drain.",
+      "location": "stove",
       "timer_needed": true,
       "techniques": [
         {
@@ -238,6 +243,7 @@
     {
       "id": "s6",
       "instruction": "Stir the cream into the sauce, add the pasta and a splash of pasta water, and toss for a minute until glossy. Finish with parmesan and basil.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [
         {

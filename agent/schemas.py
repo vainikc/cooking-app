@@ -56,6 +56,10 @@ def llm_recipe_schema() -> dict:
         if key in recipe["required"]:
             recipe["required"].remove(key)
     recipe.pop("title", None)
+    # Optional in stored recipes (older ones lack it), but always asked of Gemini.
+    step = recipe["properties"]["steps"]["items"]
+    if "location" not in step["required"]:
+        step["required"].append("location")
     return {
         "type": "object",
         "additionalProperties": False,

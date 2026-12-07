@@ -64,6 +64,12 @@ RULES
 13. description: one or two appealing sentences about the dish, in your own words.
     tags: every category that fits (quick = 30 min or less total).
     Ingredient group: base, protein, vegetable, aromatics, sauce, dairy, seasoning, garnish or other.
+14. location for every step: where it happens = where the phone camera should look. board = the
+    counter/prep area (chopping, mixing, assembling, plating), stove, oven, sink, other.
+    The user props their phone up in one place and moving it is a hassle, so order the steps to move
+    it as rarely as possible: do all the board prep first (chop everything, mix sauces) before the
+    stove, unless the food really needs a different order (e.g. something must simmer while you chop).
+    A quick "put a pot of water on to boil" step can come after the board prep.
 12. If the input is NOT a cooking recipe (or has no usable recipe), set is_recipe=false and give a short,
     friendly not_recipe_reason. Do not invent a recipe from nothing.
 Output only JSON matching the schema."""

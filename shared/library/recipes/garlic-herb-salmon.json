@@ -102,6 +102,7 @@
     {
       "id": "s1",
       "instruction": "Pat the salmon very dry with paper towels and season both sides with salt and pepper.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [],
       "stove_moment": {
@@ -115,6 +116,7 @@
     {
       "id": "s2",
       "instruction": "Smash the garlic cloves and chop the herbs.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -139,6 +141,7 @@
     {
       "id": "s3",
       "instruction": "Heat the oil in the pan over medium-high heat. Lay the salmon in skin-side down, press gently for 10 seconds, then leave it alone.",
+      "location": "stove",
       "timer_needed": true,
       "techniques": [
         {
@@ -163,6 +166,7 @@
     {
       "id": "s4",
       "instruction": "Flip the salmon, add the butter and garlic, and spoon the foaming butter over the fish for 1 to 2 minutes.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [
         {
@@ -187,6 +191,7 @@
     {
       "id": "s5",
       "instruction": "Turn off the heat, scatter over the herbs and serve with lemon wedges.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [],
       "stove_moment": {

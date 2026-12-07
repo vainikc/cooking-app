@@ -10,13 +10,14 @@ import { StyleSheet, View } from 'react-native';
 import { CORE_DIAGRAMS } from '@shared/library/diagrams';
 
 import { LiveOverlay } from '@/components/cook/LiveOverlay';
-import { updateProfile } from '@/lib/profile';
+import { CameraSetup, updateProfile } from '@/lib/profile';
 import { color } from '@/theme';
 
 export default function Preview() {
   const { screen } = useLocalSearchParams<{ screen: string }>();
   const [t0] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
+  const [camera, setCamera] = useState<CameraSetup>('stand');
 
   useEffect(() => {
     if (screen === 'setup') {
@@ -43,6 +44,9 @@ export default function Preview() {
         timers={[{ id: 't', label: 'Pasta', remainingMs: 252000 - (now - t0) }]}
         caption="Curl your fingertips inward like the demo. Watch the blade angle, then keep going."
         heard={screen === 'thinking' ? 'thinking' : null}
+        setupLocation="board"
+        camera={camera}
+        onCameraChange={setCamera}
         diagram={{ spec: claw, speed: 0.75, nonce: 'preview' }}
         micOn
         onToggleMic={() => {}}

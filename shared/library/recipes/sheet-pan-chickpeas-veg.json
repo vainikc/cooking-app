@@ -113,6 +113,7 @@
     {
       "id": "s1",
       "instruction": "Heat the oven to 220°C (425°F). Cut the sweet potato into even cubes and the onion and pepper into chunks.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -143,6 +144,7 @@
     {
       "id": "s2",
       "instruction": "Toss the vegetables and chickpeas with the oil, spices and salt on the tray, spread in one layer and roast, turning once halfway.",
+      "location": "oven",
       "timer_needed": true,
       "techniques": [
         {
@@ -165,6 +167,7 @@
     {
       "id": "s3",
       "instruction": "Stir the yogurt with lemon juice and a pinch of salt.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -181,6 +184,7 @@
     {
       "id": "s4",
       "instruction": "Drizzle the yogurt over the tray and serve.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [],
       "stove_moment": {

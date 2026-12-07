@@ -120,23 +120,8 @@
   "steps": [
     {
       "id": "s1",
-      "instruction": "Warm the stock in a small pot and keep it at a bare simmer.",
-      "timer_needed": false,
-      "techniques": [
-        {
-          "core_id": "boil_vs_simmer",
-          "name": "simmer"
-        }
-      ],
-      "stove_moment": {
-        "needed": false
-      },
-      "common_mistakes": [],
-      "inferred_fields": []
-    },
-    {
-      "id": "s2",
       "instruction": "Dice the onion finely, mince the garlic and slice the mushrooms.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -163,8 +148,26 @@
       }
     },
     {
+      "id": "s2",
+      "instruction": "Warm the stock in a small pot and keep it at a bare simmer.",
+      "location": "stove",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "boil_vs_simmer",
+          "name": "simmer"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [],
+      "inferred_fields": []
+    },
+    {
       "id": "s3",
       "instruction": "Brown the mushrooms in half the oil over high heat without stirring too much, then set them aside.",
+      "location": "stove",
       "timer_needed": true,
       "techniques": [
         {
@@ -189,6 +192,7 @@
     {
       "id": "s4",
       "instruction": "Soften the onion in the rest of the oil over medium heat, add the garlic and rice and stir until the rice edges look glassy. Add the wine and let it bubble away.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [
         {
@@ -207,6 +211,7 @@
     {
       "id": "s5",
       "instruction": "Add hot stock a ladle at a time, stirring often and waiting until it's mostly absorbed before adding more.",
+      "location": "stove",
       "timer_needed": true,
       "techniques": [
         {
@@ -232,6 +237,7 @@
     {
       "id": "s6",
       "instruction": "Off the heat, stir in the butter, parmesan, mushrooms and thyme leaves. Rest for 2 minutes and serve.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [
         {

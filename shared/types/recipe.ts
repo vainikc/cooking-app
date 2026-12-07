@@ -99,6 +99,10 @@ export interface Recipe {
      */
     instruction: string;
     /**
+     * Where the step happens, i.e. where the phone camera should look: board = counter/prep area (chopping, mixing, assembling), stove, oven, sink, other. Optional for older recipes (treated as other).
+     */
+    location?: "board" | "stove" | "oven" | "sink" | "other";
+    /**
      * How long this step takes, if it has a duration
      */
     duration_min?: number;

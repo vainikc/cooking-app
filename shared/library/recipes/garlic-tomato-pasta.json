@@ -115,25 +115,8 @@
   "steps": [
     {
       "id": "s1",
-      "instruction": "Fill the large pot about three-quarters with water, add a big pinch of salt, put the lid on and set it over high heat to come to a boil.",
-      "timer_needed": false,
-      "techniques": [
-        {
-          "core_id": "heat_levels",
-          "name": "high heat"
-        }
-      ],
-      "stove_moment": {
-        "needed": false
-      },
-      "common_mistakes": [
-        "Not salting the water enough — it should taste a little like the sea."
-      ],
-      "inferred_fields": []
-    },
-    {
-      "id": "s2",
       "instruction": "Peel the onion and dice it finely. Peel the garlic cloves and slice them thinly.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -167,8 +150,28 @@
       "inferred_fields": []
     },
     {
+      "id": "s2",
+      "instruction": "Fill the large pot about three-quarters with water, add a big pinch of salt, put the lid on and set it over high heat to come to a boil.",
+      "location": "stove",
+      "timer_needed": false,
+      "techniques": [
+        {
+          "core_id": "heat_levels",
+          "name": "high heat"
+        }
+      ],
+      "stove_moment": {
+        "needed": false
+      },
+      "common_mistakes": [
+        "Not salting the water enough — it should taste a little like the sea."
+      ],
+      "inferred_fields": []
+    },
+    {
       "id": "s3",
       "instruction": "Set the frying pan over medium heat with the olive oil. Add the onion and the teaspoon of salt and cook, stirring now and then, until soft and see-through.",
+      "location": "stove",
       "duration_min": 6,
       "timer_needed": true,
       "techniques": [
@@ -197,6 +200,7 @@
     {
       "id": "s4",
       "instruction": "Add the garlic (and chili flakes if you like) and stir for about a minute, until it smells fragrant.",
+      "location": "stove",
       "duration_min": 1,
       "timer_needed": false,
       "techniques": [
@@ -221,6 +225,7 @@
     {
       "id": "s5",
       "instruction": "Pour in the tomatoes, stir, and turn the heat down so the sauce bubbles gently. Let it simmer, stirring now and then.",
+      "location": "stove",
       "duration_min": 10,
       "timer_needed": true,
       "techniques": [
@@ -245,6 +250,7 @@
     {
       "id": "s6",
       "instruction": "When the water is at a rolling boil, add the spaghetti and stir in the first minute so it doesn't stick. Cook for 1 minute less than the packet says.",
+      "location": "stove",
       "duration_min": 9,
       "timer_needed": true,
       "techniques": [
@@ -265,6 +271,7 @@
     {
       "id": "s7",
       "instruction": "Scoop out about half a mug of pasta water, then drain the pasta. Tip it into the sauce with a splash of the pasta water and toss over low heat for a minute.",
+      "location": "stove",
       "duration_min": 1,
       "timer_needed": false,
       "techniques": [
@@ -288,6 +295,7 @@
     {
       "id": "s8",
       "instruction": "Taste and add salt if needed. Plate it up, tear over some basil and add parmesan if you like.",
+      "location": "stove",
       "timer_needed": false,
       "techniques": [],
       "check_moment": {

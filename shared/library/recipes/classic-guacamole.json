@@ -98,6 +98,7 @@
     {
       "id": "s1",
       "instruction": "Finely dice the red onion and mince the jalapeño. Dice the tomato.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -128,6 +129,7 @@
     {
       "id": "s2",
       "instruction": "Chop the cilantro.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -148,6 +150,7 @@
     {
       "id": "s3",
       "instruction": "Halve the avocados around the stone, twist apart, remove the stone and scoop the flesh into the bowl.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -169,6 +172,7 @@
     {
       "id": "s4",
       "instruction": "Mash with a fork, leaving some chunks, then fold in everything else with the lime juice and salt. Taste and adjust.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {

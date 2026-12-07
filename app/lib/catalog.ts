@@ -81,3 +81,16 @@ export const GROUP_TAG: Record<string, { label: string; bg: string }> = {
   garnish: { label: 'Garnish', bg: '#D8F2E9' },
   other: { label: 'Other', bg: '#F1F1EE' },
 };
+
+export type StepLocation = 'board' | 'stove' | 'oven' | 'sink' | 'other';
+
+/** Where a step happens. Uses the recipe's tag; older recipes get a best guess from the words. */
+export function stepLocation(step: { instruction: string; location?: StepLocation }): StepLocation {
+  if (step.location) return step.location;
+  const t = step.instruction.toLowerCase();
+  if (/\b(oven|bake|roast|broil)\b/.test(t)) return 'oven';
+  if (/\b(pan|pot|skillet|wok|heat|simmer|boil|fry|saut|sear|melt|toast)\w*/.test(t)) return 'stove';
+  if (/\b(rinse|wash|drain)\b/.test(t)) return 'sink';
+  if (/\b(chop|dice|slice|mince|cut|peel|whisk|mix|stir together|mash|grate|season)\w*/.test(t)) return 'board';
+  return 'other';
+}

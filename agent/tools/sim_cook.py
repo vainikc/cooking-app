@@ -7,7 +7,9 @@ checks the start behavior:
   2. After the start trigger (tap = begin_cook RPC, or saying "I'm ready")
      the chef greets.
 
-Run from agent/:  uv run tools/sim_cook.py [tap|voice] [setup_seconds]
+Run from agent/:  uv run tools/sim_cook.py [tap|voice|move] [setup_seconds]
+  move = tap start with camera "jar", then finish the board prep and check
+         the chef asks to move the phone to the stove (one place).
 """
 
 import asyncio
@@ -127,9 +129,10 @@ async def main() -> int:
 
     # ---- start ----
     t_start = time.time()
-    if mode == "tap":
+    if mode in ("tap", "move"):
         r = await phone.room.local_participant.perform_rpc(
-            destination_identity=phone.agent_identity, method="begin_cook", payload=""
+            destination_identity=phone.agent_identity, method="begin_cook",
+            payload=json.dumps({"camera": "jar"}) if mode == "move" else "",
         )
         phone.log("RPC", f"begin_cook -> {r}")
     else:
@@ -146,6 +149,15 @@ async def main() -> int:
     delay = (phone.first_audio_at - t_start) if greeted else float("nan")
     phone.log("CHECK", f"greeting after start ({mode}): {'PASS' if greeted else 'FAIL'} ({delay:.1f}s)")
     await asyncio.sleep(6)
+    if mode == "move":
+        for line in [
+            "Yep, I've got everything here.",
+            "Okay, the shallots are diced and the garlic is minced. What's next?",
+            "Done, I moved it.",
+        ]:
+            await asyncio.sleep(14)
+            await phone.say(line)
+        await asyncio.sleep(16)
     await phone.room.disconnect()
     await lk.aclose()
     return 0 if (silent_ok and greeted) else 1

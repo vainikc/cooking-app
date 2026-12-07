@@ -111,6 +111,7 @@
     {
       "id": "s1",
       "instruction": "Cut the cucumber into chunks and the tomatoes into wedges.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -135,6 +136,7 @@
     {
       "id": "s2",
       "instruction": "Halve and peel the onion, then slice it into thin half-moons. Slice the pepper into rings.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -161,6 +163,7 @@
     {
       "id": "s3",
       "instruction": "Put everything in the bowl with the olives, dress with oil, vinegar, salt and half the oregano, and toss gently.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [
         {
@@ -177,6 +180,7 @@
     {
       "id": "s4",
       "instruction": "Top with the block of feta, drizzle with a little more oil and sprinkle the rest of the oregano.",
+      "location": "board",
       "timer_needed": false,
       "techniques": [],
       "stove_moment": {

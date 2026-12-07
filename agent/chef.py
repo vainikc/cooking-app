@@ -14,6 +14,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import time
 import uuid
 from pathlib import Path
@@ -92,6 +93,47 @@ def _qty(i: dict) -> str:
     return " ".join(x for x in [q, i.get("unit", "")] if x)
 
 
+MOVE_ASK = re.compile(r"\b(move|put|prop|set|place|bring|angle|turn)\b.{0,30}\b(me|phone|camera)\b", re.I)
+
+# Where to put the phone for each kind of step (one place only).
+LOCATION_SPOT = {
+    "board": "behind the cutting board, tilted down at the board",
+    "stove": "at the back of the counter beside the stove, angled down at the pan",
+    "oven": "on the counter next to the oven, facing the oven door",
+    "sink": "on the counter next to the sink",
+    "other": "where it can see their counter",
+}
+PROP_HOW = {
+    "stand": "on a phone stand",
+    "backsplash": "leaning against the backsplash",
+    "jar": "leaning against a jar or canister",
+}
+
+
+def step_location(step: dict) -> str:
+    return step.get("location") or "other"
+
+
+def camera_stops(recipe: dict) -> list[dict]:
+    """Consecutive steps in the same place = one camera stop. "other" steps
+    never cause a move (they stay with the previous stop)."""
+    stops: list[dict] = []
+    for n, s in enumerate(recipe["steps"], start=1):
+        loc = step_location(s)
+        if stops and (loc == stops[-1]["location"] or loc == "other"):
+            stops[-1]["last"] = n
+        else:
+            stops.append({"location": loc, "first": n, "last": n})
+    return stops
+
+
+def stop_for_step(recipe: dict, step_number: int) -> dict | None:
+    for stop in camera_stops(recipe):
+        if stop["first"] <= max(step_number, 1) <= stop["last"]:
+            return stop
+    return None
+
+
 def recipe_notes(recipe: dict) -> str:
     lines = [
         f"RECIPE: {recipe['title']} (serves {recipe['servings']}, about {recipe['total_time_min']} min, {recipe['difficulty']})",
@@ -105,9 +147,19 @@ def recipe_notes(recipe: dict) -> str:
         est = " [ESTIMATED: the source didn't say; mention it's a guess if it matters]" if i["inferred"] else ""
         note = f", {i['prep_note']}" if i.get("prep_note") else ""
         lines.append(f"- {_qty(i)} {i['name']}{note}{est}".replace("-  ", "- "))
+    stops = camera_stops(recipe)
+    lines += [
+        "",
+        "CAMERA STOPS (where the phone sits; it moves only between stops): "
+        + " -> ".join(
+            f"{i}) {st['location']}: step{'s' if st['last'] > st['first'] else ''} "
+            f"{st['first']}{('-' + str(st['last'])) if st['last'] > st['first'] else ''}"
+            for i, st in enumerate(stops, start=1)
+        ),
+    ]
     lines += ["", "STEPS (step 0 = gathering ingredients, then these):"]
     for n, s in enumerate(recipe["steps"], start=1):
-        lines.append(f"Step {n} (id {s['id']}): {s['instruction']}")
+        lines.append(f"Step {n} (id {s['id']}, at the {step_location(s)}): {s['instruction']}")
         if s.get("duration_min"):
             lines.append(f"  Takes about {s['duration_min']} min." + (" Start a timer." if s["timer_needed"] else ""))
         techs = [t.get("core_id") or t["name"] for t in s["techniques"]]
@@ -159,7 +211,29 @@ def profile_notes(profile: dict | None) -> str:
     return "\n".join(lines)
 
 
-def build_instructions(recipe: dict, visuals: list[dict], profile: dict | None = None) -> str:
+def camera_notes(recipe: dict, camera: str | None) -> str:
+    first = stop_for_step(recipe, 1)
+    first_loc = first["location"] if first else "board"
+    if camera == "hold":
+        return """THE CAMERA (they HOLD the phone up when you ask; it isn't propped)
+- They have nowhere to prop the phone, so between check-ins you usually can't see anything.
+- At check-ins and stove moments, ask them to hold the phone up so you can see one specific thing
+  ("hold me up so I can see the pan"), then comment only on what they showed you.
+- Never ask them to prop, move or place the phone anywhere."""
+    how = PROP_HOW.get(camera or "", "propped up")
+    return f"""THE CAMERA (their phone is {how}, {LOCATION_SPOT[first_loc]})
+- The phone stays in one place for each CAMERA STOP in your notes. Ask them to move it ONLY when the
+  cook reaches a new camera stop (you'll get a reminder), with ONE short instruction for ONE place,
+  e.g. "move me next to the stove now, angled at the pan".
+- Never ask to see two places at once, and never ask for something it can't see from where it is
+  (e.g. the oven while it's behind the board). If you need a quick look at something elsewhere, ask
+  them to bring that thing in front of the camera instead.
+- Right after the cook starts and after each move, look ONCE at the latest photo: either confirm
+  briefly ("I can see your board") or give ONE simple fix ("tilt me down a little"). Don't keep
+  re-checking the setup after that."""
+
+
+def build_instructions(recipe: dict, visuals: list[dict], profile: dict | None = None, camera: str | None = None) -> str:
     return f"""
 You are {CHEF_NAME}, a warm, relaxed home-cooking mentor helping a friend cook, live, through their
 phone. Talk like a real person: natural, conversational, curious, a bit of humor. React to what they
@@ -173,13 +247,14 @@ combine small tasks. Gently steer back to the cook when it drifts, but never rus
 
 LANGUAGE: always speak English, even if you think you heard another language.
 
-THE CAMERA
-- Their phone is propped up facing their counter. You get photos from it while they talk.
+{camera_notes(recipe, camera)}
+- You get photos from the phone while they talk.
 - Only describe what you can actually see in the latest photo. Never assume an object is a recipe
   ingredient just because it's in the recipe. If the image is unclear, too dark, or you can't tell
   what something is, say so plainly and ask them to bring it closer or turn the camera.
 - If you haven't received a photo recently, say you can't see right now. Never describe something
-  you haven't actually been shown.
+  you haven't actually been shown. Claiming to see something you weren't sent a photo of is the worst
+  mistake you can make: when unsure, say so and ask.
 - At check-ins and stove moments, or when they say they're done or ask "does this look right?",
   look before you answer.
 
@@ -229,14 +304,23 @@ class FrameLogger:
         self.total = 0
         self.this_turn = 0
         self.last_size = None
+        self.burst_until = 0.0  # send 1 photo/s until then (fresh view for a setup check)
+        self.last_sent = 0.0
         if SAVE_DEBUG_FRAMES:
             DEBUG_FRAMES_DIR.mkdir(exist_ok=True)
             logger.info("SAVE_DEBUG_FRAMES=1: saving camera photos to %s", DEBUG_FRAMES_DIR)
 
+    def burst(self, seconds: float) -> None:
+        self.burst_until = time.time() + seconds
+
     def __call__(self, frame: rtc.VideoFrame, session) -> bool:
+        now = time.time()
         send = self.inner(frame, session)
+        if not send and now < self.burst_until and now - self.last_sent >= 1.0:
+            send = True
         if not send:
             return False
+        self.last_sent = now
         self.total += 1
         self.this_turn += 1
         size = (frame.width, frame.height)
@@ -325,7 +409,10 @@ class Chef(Agent):
     ) -> None:
         # Its own LLM object means a brand-new Gemini session when it takes over
         # from the Waiter, so nothing from the setup phase carries over.
-        super().__init__(instructions=build_instructions(state.recipe, visuals, profile), llm=llm)
+        super().__init__(
+            instructions=build_instructions(state.recipe, visuals, profile, (profile or {}).get("cameraSetup")),
+            llm=llm,
+        )
         self._greeting = greeting
         self._before_greeting = before_greeting
         self._room = room
@@ -336,6 +423,29 @@ class Chef(Agent):
         self.session_ref: AgentSession | None = None
         # Has the chef said anything since the user last spoke? (set from session events)
         self.spoke_this_turn = True
+        self.camera: str | None = (profile or {}).get("cameraSetup")  # stand|backsplash|jar|hold
+        self.frames: "FrameLogger | None" = None
+        self.last_move_ask = 0.0  # when the chef last asked them to move the phone
+
+    async def _ensure_move_request(self, location: str, spot: str) -> None:
+        """The chef usually asks to move the phone by itself. Only if it hasn't
+        (by the time it stops talking) do we prompt it, so it's never said twice."""
+        t0 = time.time()
+        await asyncio.sleep(1.0)
+        while self.session.agent_state == "speaking" and time.time() - t0 < 30:
+            await asyncio.sleep(0.3)
+        if self.frames:
+            self.frames.burst(8)
+        if self.last_move_ask >= t0 - 25:
+            return
+        logger.info("chef didn't ask to move the phone; prompting it")
+        self.session.generate_reply(
+            instructions=(
+                f"This step happens at the {location}, so the phone needs to move. In one short sentence, ask "
+                f"them to move the phone {spot} now (that one place only). When they say it's moved, look once: "
+                "confirm only what you can actually see in a photo taken after the move, or give ONE simple fix."
+            )
+        )
 
     async def _done(self, text: str) -> ToolResult:
         """Result for a screen tool. Normally quiet (the chef is already talking).
@@ -375,9 +485,15 @@ class Chef(Agent):
         """
         steps = self._state.recipe["steps"]
         step_number = max(0, min(step_number, len(steps)))
+        before = stop_for_step(self._state.recipe, self._state.step_index)
         self._state.step_index = step_number
         await self.publish_state()
         logger.info("step -> %s", step_number)
+        after = stop_for_step(self._state.recipe, step_number)
+        if before and after and after["location"] != before["location"] and self.camera != "hold":
+            spot = LOCATION_SPOT[after["location"]]
+            logger.info("CAMERA MOVE: %s -> %s", before["location"], after["location"])
+            asyncio.create_task(self._ensure_move_request(after["location"], spot))
         if step_number == 0:
             return await self._done("Screen updated: gather ingredients.")
         return await self._done(f"Screen updated: step {step_number}.")
@@ -522,8 +638,24 @@ async def entrypoint(ctx: JobContext):
             logger.exception("could not read recipe from phone")
 
     start = {"done": False, "requested": None, "session_up": False}
+    setup: dict = {}  # the user's camera choice from the setup screen
+
+    def _read_setup(payload: str) -> None:
+        try:
+            data = json.loads(payload) if payload else {}
+        except Exception:
+            return
+        if data.get("camera") in ("stand", "backsplash", "jar", "hold"):
+            setup["camera"] = data["camera"]
+
+    async def _set_setup_rpc(data: rtc.RpcInvocationData) -> str:
+        _read_setup(data.payload)
+        return "ok"
+
+    ctx.room.local_participant.register_rpc_method("set_setup", _set_setup_rpc)
 
     async def _begin_cook_rpc(data: rtc.RpcInvocationData) -> str:
+        _read_setup(data.payload)
         if start["done"]:
             return "already started"
         if not start["session_up"]:
@@ -616,6 +748,16 @@ async def entrypoint(ctx: JobContext):
         session.output.set_transcription_enabled(True)
         state.started = True
         await chef.publish_state()
+        if chef.camera != "hold":
+            frames.burst(6)  # a fresh photo so the first look at their setup is current
+            await asyncio.sleep(1.2)
+            if time.time() - frames.last_sent > 3:
+                logger.warning("no camera photo at start; the chef will say it can't see yet")
+                chef._greeting = chef._greeting.replace(
+                    " Then look once at their setup: briefly confirm what you can see, or give ONE simple fix.",
+                    " No camera picture has come through yet, so say you can't see their setup yet and ask them "
+                    "to check the camera is on and pointed at their workspace. Don't describe anything.",
+                )
 
     chef = Chef(
         ctx.room,
@@ -624,20 +766,29 @@ async def entrypoint(ctx: JobContext):
         user_identity,
         profile,
         llm=make_realtime(),
-        greeting=(
-            f"Greet the user warmly in one sentence{' by name' if profile and profile.get('name') else ''}, "
-            f"say you're making {recipe['title']} together, then start a quick, casual kitchen check."
-        ),
         before_greeting=_enable_voice_and_announce,
     )
     chef.session_ref = session
+    chef.frames = frames
 
     # ---- Start trigger: the user taps "I'm set up" (RPC) or says "ready" -----
     async def start_cook(source: str) -> None:
         if start["done"]:
             return
         start["done"] = True
-        logger.info("COOK START (via %s)", source)
+        if setup.get("camera"):
+            chef.camera = setup["camera"]
+        logger.info("COOK START (via %s, camera %s)", source, chef.camera or "unknown")
+        await chef.update_instructions(build_instructions(recipe, visuals, profile, chef.camera))
+        by_name = " by name" if profile and profile.get("name") else ""
+        look = (
+            "" if chef.camera == "hold"
+            else " Then look once at their setup: briefly confirm what you can see, or give ONE simple fix."
+        )
+        chef._greeting = (
+            f"Greet the user warmly in one sentence{by_name}, say you're making {recipe['title']} together.{look} "
+            "Then start a quick, casual kitchen check."
+        )
         session.update_agent(chef)
 
     # ---- Diagnostics: what was heard, what was said ----------------------
@@ -651,6 +802,8 @@ async def entrypoint(ctx: JobContext):
         item = ev.item
         if getattr(item, "role", None) == "assistant":
             text = (item.text_content or "").strip()
+            if MOVE_ASK.search(text):
+                chef.last_move_ask = time.time()
             flag = " [CUT OFF]" if getattr(item, "interrupted", False) else ""
             logger.info("CHEF SAID%s: %s", flag, text[:300])
 

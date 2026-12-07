@@ -32,8 +32,13 @@ import {
 import { useConnection } from '@/hooks/useConnection';
 import { findRecipe, Recipe } from '@/lib/recipes';
 import { LiveOverlay } from '@/components/cook/LiveOverlay';
-import { techniqueNames } from '@/lib/catalog';
-import { addCookRecord } from '@/lib/profile';
+import { stepLocation, techniqueNames } from '@/lib/catalog';
+import {
+  addCookRecord,
+  CameraSetup,
+  updateProfile,
+  useProfile,
+} from '@/lib/profile';
 import { useCookAssistant } from '@/hooks/useCookAssistant';
 
 export default function CookScreen() {
@@ -210,6 +215,30 @@ const CookView = ({ recipe }: { recipe: Recipe | null }) => {
   const prep = !started;
   const [startRequested, setStartRequested] = useState(false);
   const agentIdentity = assistant.agentIdentity;
+
+  // Camera setup: suggested spot from step 1, prop choice remembered in the profile.
+  const profile = useProfile();
+  const [cameraChoice, setCameraChoice] = useState<CameraSetup | null>(null);
+  const camera: CameraSetup = cameraChoice ?? profile?.cameraSetup ?? 'stand';
+  const setupLocation = recipe?.steps[0]
+    ? stepLocation(recipe.steps[0])
+    : 'board';
+  const changeCamera = useCallback(
+    (c: CameraSetup) => {
+      setCameraChoice(c);
+      updateProfile({ cameraSetup: c }).catch(() => {});
+      if (agentIdentity) {
+        localParticipant
+          .performRpc({
+            destinationIdentity: agentIdentity,
+            method: 'set_setup',
+            payload: JSON.stringify({ camera: c }),
+          })
+          .catch((e) => console.warn('set_setup failed', e));
+      }
+    },
+    [agentIdentity, localParticipant]
+  );
   useEffect(() => {
     if (!startRequested || started || !agentIdentity) return;
     let cancelled = false;
@@ -218,7 +247,7 @@ const CookView = ({ recipe }: { recipe: Recipe | null }) => {
         .performRpc({
           destinationIdentity: agentIdentity,
           method: 'begin_cook',
-          payload: '',
+          payload: JSON.stringify({ camera }),
         })
         .catch((e) => {
           console.warn('begin_cook failed', e);
@@ -230,7 +259,7 @@ const CookView = ({ recipe }: { recipe: Recipe | null }) => {
     return () => {
       cancelled = true;
     };
-  }, [startRequested, started, agentIdentity, localParticipant]);
+  }, [startRequested, started, agentIdentity, localParticipant, camera]);
 
   const [startedAtMs] = useState(() => Date.now());
   const startedAt = useRef(startedAtMs);
@@ -299,6 +328,9 @@ const CookView = ({ recipe }: { recipe: Recipe | null }) => {
         onFlip={flipCamera}
         onFinish={finish}
         starting={startRequested && !started}
+        setupLocation={setupLocation}
+        camera={camera}
+        onCameraChange={changeCamera}
         onEnterLive={() => setStartRequested(true)}
         onBack={leave}
         onDiagramDone={assistant.dismiss}

@@ -208,6 +208,17 @@
             "type": "string",
             "description": "Rewritten in our own words, never copied verbatim from the source"
           },
+          "location": {
+            "type": "string",
+            "enum": [
+              "board",
+              "stove",
+              "oven",
+              "sink",
+              "other"
+            ],
+            "description": "Where the step happens, i.e. where the phone camera should look: board = counter/prep area (chopping, mixing, assembling), stove, oven, sink, other. Optional for older recipes (treated as other)."
+          },
           "duration_min": {
             "type": "number",
             "minimum": 0,
