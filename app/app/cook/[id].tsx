@@ -46,10 +46,16 @@ export default function CookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const connection = useConnection();
   const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [lookups, setLookups] = useState(0);
 
   useEffect(() => {
-    findRecipe(id).then(setRecipe);
-  }, [id]);
+    findRecipe(id).then((r) => {
+      setRecipe(r);
+      setMissing(!r);
+      if (!r) console.warn('cook: recipe not found on this phone', id);
+    });
+  }, [id, lookups]);
 
   // Start the audio session, then start cooking (join the live session).
   useEffect(() => {
@@ -62,7 +68,13 @@ export default function CookScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <CookView recipe={recipe} />;
+  return (
+    <CookView
+      recipe={recipe}
+      missing={missing}
+      onRetryLookup={() => setLookups((n) => n + 1)}
+    />
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -121,7 +133,15 @@ function useNow() {
 
 // ---------------------------------------------------------------------------
 
-const CookView = ({ recipe }: { recipe: Recipe | null }) => {
+const CookView = ({
+  recipe,
+  missing,
+  onRetryLookup,
+}: {
+  recipe: Recipe | null;
+  missing: boolean;
+  onRetryLookup: () => void;
+}) => {
   const router = useRouter();
   const connection = useConnection();
   const room = useRoomContext();
@@ -328,6 +348,15 @@ const CookView = ({ recipe }: { recipe: Recipe | null }) => {
         onFlip={flipCamera}
         onFinish={finish}
         starting={startRequested && !started}
+        error={
+          missing
+            ? {
+                message: 'This recipe isn’t saved on your phone anymore.',
+                detail: '',
+              }
+            : assistant.error
+        }
+        onRetry={missing ? onRetryLookup : assistant.retry}
         setupLocation={setupLocation}
         camera={camera}
         onCameraChange={changeCamera}

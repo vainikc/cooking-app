@@ -14,6 +14,9 @@ export type ShownVisual = { spec: DiagramSpec; speed: number; nonce: string };
 
 type VisualAttr = { action: 'show' | 'hide'; id: string; speed: number; nonce: string };
 
+/** Published by the assistant when the recipe didn't arrive or isn't valid. */
+export type RecipeError = { code: string; message: string; detail: string };
+
 export function useCookAssistant(room: Room, recipe: Recipe | null) {
   const [specs, setSpecs] = useState<Map<string, DiagramSpec> | null>(null);
   const [agentIdentity, setAgentIdentity] = useState<string | null>(null);
@@ -21,6 +24,8 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
   const [shown, setShown] = useState<ShownVisual | null>(null);
   // "listening" | "thinking" | "idle": published by the assistant around each turn
   const [turn, setTurn] = useState<string>('idle');
+  const [error, setError] = useState<RecipeError | null>(null);
+  const [attempt, setAttempt] = useState(0); // bumped by Retry -> send the recipe again
   const sent = useRef(false);
   const lastNonce = useRef<string | null>(null);
 
@@ -37,6 +42,15 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
         const a = p.attributes ?? {};
         if (a.ready === '1') setAgentIdentity(p.identity);
         if (a.turn) setTurn(a.turn);
+        if (a.error !== undefined) {
+          try {
+            const e = a.error ? (JSON.parse(a.error) as RecipeError) : null;
+            if (e) console.warn('assistant could not load the recipe:', e.code, e.message, e.detail);
+            setError(e);
+          } catch {
+            // ignore malformed
+          }
+        }
         if (a.visual) {
           try {
             setVisual(JSON.parse(a.visual));
@@ -77,7 +91,7 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
         console.warn('could not send recipe to the assistant', e);
         sent.current = false; // try again on the next change
       });
-  }, [agentIdentity, recipe, specs, room]);
+  }, [agentIdentity, recipe, specs, room, attempt]);
 
   // Receive diagrams sketched mid-cook; keep them with the recipe for next time.
   useEffect(() => {
@@ -117,8 +131,14 @@ export function useCookAssistant(room: Room, recipe: Recipe | null) {
       dismiss: () => setShown(null),
       ready: !!agentIdentity,
       agentIdentity,
+      error,
+      retry: () => {
+        sent.current = false;
+        setError(null);
+        setAttempt((n) => n + 1);
+      },
       heard: turn === 'listening' || turn === 'thinking' ? (turn as 'listening' | 'thinking') : null,
     }),
-    [shown, agentIdentity, turn]
+    [shown, agentIdentity, turn, error]
   );
 }

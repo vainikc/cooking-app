@@ -80,6 +80,8 @@ export function LiveOverlay(props: {
   recipeTitle: string;
   prep: boolean; // show the "prop your phone" preparation state
   starting?: boolean; // "I'm set up" tapped, waiting for the assistant
+  error?: { message: string; detail: string } | null; // recipe couldn't be loaded
+  onRetry?: () => void;
   setupLocation?: StepLocation; // where step 1 happens -> suggested phone spot
   camera?: CameraSetup; // how the phone is propped (remembered)
   onCameraChange?: (c: CameraSetup) => void;
@@ -158,71 +160,101 @@ export function LiveOverlay(props: {
               )}
             </View>
 
-            {/* Voice-led prompt */}
-            <View style={styles.footer}>
-              <View style={[styles.promptCard, shadow.md]}>
-                <View style={styles.row}>
-                  <Icon name="graphic_eq" size={18} color={color.tertiary} />
-                  <Txt v="labelMd" c={color.tertiary}>
-                    Ready when you are
-                  </Txt>
-                </View>
-                <View style={styles.setupRow}>
-                  <SetupDiagram location={location} prop={camera} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Txt v="labelSm" c={color.textMuted}>
-                      {camera === 'hold' ? 'NO PROP NEEDED' : 'BEST SPOT'}
-                    </Txt>
-                    <Txt v="titleMd">
-                      {camera === 'hold'
-                        ? 'Keep me handy and hold me up when I ask'
-                        : SPOT_TEXT[location]}
+            {/* Recipe couldn't be loaded: never cook something else */}
+            {props.error ? (
+              <View style={styles.footer}>
+                <View style={[styles.promptCard, shadow.md]}>
+                  <View style={styles.row}>
+                    <Icon name="warning" size={18} color={color.error} />
+                    <Txt v="labelMd" c={color.error}>
+                      Couldn&apos;t load this recipe into your assistant
                     </Txt>
                   </View>
+                  <Txt v="headlineMd">{props.error.message}</Txt>
+                  {!!props.error.detail && (
+                    <Txt v="labelSm" c={color.textMuted} numberOfLines={3}>
+                      {props.error.detail}
+                    </Txt>
+                  )}
+                  <Txt v="bodyMd" c={color.textMuted}>
+                    Nothing will start until it loads properly.
+                  </Txt>
                 </View>
-                <View style={styles.propRow}>
-                  {PROP_OPTIONS.map((o) => (
-                    <Pressable
-                      key={o.id}
-                      onPress={() => props.onCameraChange?.(o.id)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: camera === o.id }}
-                      style={[
-                        styles.propChip,
-                        camera === o.id && styles.propChipOn,
-                      ]}
-                    >
-                      <Txt
-                        v="labelMd"
-                        c={camera === o.id ? color.onPrimary : color.text}
-                      >
-                        {o.label}
+                <View style={{ alignItems: 'center' }}>
+                  <Button
+                    title="Retry"
+                    icon="refresh"
+                    style={{ alignSelf: 'center' }}
+                    onPress={props.onRetry}
+                  />
+                </View>
+              </View>
+            ) : (
+              <View style={styles.footer}>
+                <View style={[styles.promptCard, shadow.md]}>
+                  <View style={styles.row}>
+                    <Icon name="graphic_eq" size={18} color={color.tertiary} />
+                    <Txt v="labelMd" c={color.tertiary}>
+                      Ready when you are
+                    </Txt>
+                  </View>
+                  <View style={styles.setupRow}>
+                    <SetupDiagram location={location} prop={camera} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Txt v="labelSm" c={color.textMuted}>
+                        {camera === 'hold' ? 'NO PROP NEEDED' : 'BEST SPOT'}
                       </Txt>
-                    </Pressable>
-                  ))}
+                      <Txt v="titleMd">
+                        {camera === 'hold'
+                          ? 'Keep me handy and hold me up when I ask'
+                          : SPOT_TEXT[location]}
+                      </Txt>
+                    </View>
+                  </View>
+                  <View style={styles.propRow}>
+                    {PROP_OPTIONS.map((o) => (
+                      <Pressable
+                        key={o.id}
+                        onPress={() => props.onCameraChange?.(o.id)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: camera === o.id }}
+                        style={[
+                          styles.propChip,
+                          camera === o.id && styles.propChipOn,
+                        ]}
+                      >
+                        <Txt
+                          v="labelMd"
+                          c={camera === o.id ? color.onPrimary : color.text}
+                        >
+                          {o.label}
+                        </Txt>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <Txt v="bodyMd" c={color.textMuted}>
+                    {camera === 'hold'
+                      ? 'I’ll ask to see things only at check-ins. '
+                      : 'Take your time framing it. '}
+                    Say &quot;I&apos;m ready&quot; or tap below to start{' '}
+                    {props.recipeTitle
+                      ? `the ${props.recipeTitle.toLowerCase()}`
+                      : 'cooking'}
+                    .
+                  </Txt>
                 </View>
-                <Txt v="bodyMd" c={color.textMuted}>
-                  {camera === 'hold'
-                    ? 'I’ll ask to see things only at check-ins. '
-                    : 'Take your time framing it. '}
-                  Say &quot;I&apos;m ready&quot; or tap below to start{' '}
-                  {props.recipeTitle
-                    ? `the ${props.recipeTitle.toLowerCase()}`
-                    : 'cooking'}
-                  .
-                </Txt>
+                <View style={{ alignItems: 'center' }}>
+                  <Button
+                    title={props.starting ? 'Starting…' : "I'm set up"}
+                    style={{ alignSelf: 'center' }}
+                    icon="play_arrow"
+                    loading={props.starting}
+                    disabled={props.starting}
+                    onPress={props.onEnterLive}
+                  />
+                </View>
               </View>
-              <View style={{ alignItems: 'center' }}>
-                <Button
-                  title={props.starting ? 'Starting…' : "I'm set up"}
-                  style={{ alignSelf: 'center' }}
-                  icon="play_arrow"
-                  loading={props.starting}
-                  disabled={props.starting}
-                  onPress={props.onEnterLive}
-                />
-              </View>
-            </View>
+            )}
           </>
         ) : (
           <>

@@ -98,8 +98,10 @@ class Phone:
                     self.first_audio_at = time.time()
                     self.log("AUDIO", "chef audio started")
 
-    async def send_recipe(self) -> None:
+    async def send_recipe(self, broken: bool = False) -> None:
         recipe = json.loads(RECIPE.read_text())
+        if broken:
+            del recipe["steps"]
         await self.room.local_participant.send_text(
             json.dumps({"recipe": recipe, "diagrams": [], "profile": {"name": "Sam"}}),
             topic="cook.recipe",
@@ -118,6 +120,17 @@ async def main() -> int:
     phone = Phone()
     lk = await phone.connect(f"sim_{uuid.uuid4().hex[:6]}")
     await asyncio.wait_for(phone.ready.wait(), 60)
+    if mode in ("bad", "late"):
+        # bad: a broken recipe first; late: nothing for 23 s (timeout). Either way an
+        # error must appear (never a default recipe), then Retry with the real one.
+        if mode == "bad":
+            await phone.send_recipe(broken=True)
+        await asyncio.sleep(23 if mode == "late" else 4)
+        got_error = any(k == "ERROR" for _, k, _ in phone.events)
+        phone.log("CHECK", f"error shown ({mode}): {'PASS' if got_error else 'FAIL'}")
+        if not got_error:
+            return 1
+        phone.log("RETRY", "sending the recipe again")
     await phone.send_recipe()
 
     # ---- setup phase: user chats, nothing should come back ----
@@ -129,7 +142,7 @@ async def main() -> int:
 
     # ---- start ----
     t_start = time.time()
-    if mode in ("tap", "move"):
+    if mode in ("tap", "move", "bad", "late"):
         r = await phone.room.local_participant.perform_rpc(
             destination_identity=phone.agent_identity, method="begin_cook",
             payload=json.dumps({"camera": "jar"}) if mode == "move" else "",

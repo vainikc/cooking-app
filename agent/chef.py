@@ -42,7 +42,6 @@ import costs
 import diagrams as diagram_gen
 import patches
 import schemas
-from config import SHARED
 from gen import make_client
 
 load_dotenv(".env.local")
@@ -73,9 +72,9 @@ SAVE_DEBUG_FRAMES = os.environ.get("SAVE_DEBUG_FRAMES", "").strip().lower() in (
 
 AGENT_NAME = "chef"  # must match EXPO_PUBLIC_AGENT_NAME in the app's .env
 
-# How long to wait for the phone to send the recipe before using a fallback.
+# How long to wait for the phone to send the recipe before showing an error.
+# There is NO fallback recipe: cooking the wrong dish is worse than an error.
 RECIPE_WAIT_S = 20
-FALLBACK_RECIPE = SHARED / "library" / "recipes" / "garlic-tomato-pasta.json"
 
 
 # ---------------------------------------------------------------------------
@@ -614,8 +613,22 @@ class Chef(Agent):
 server = AgentServer(port=0)
 
 
-def _load_fallback() -> dict:
-    return {"recipe": json.loads(FALLBACK_RECIPE.read_text()), "diagrams": []}
+def check_recipe_payload(payload) -> tuple[dict | None, dict | None]:
+    """(recipe, None) if the phone's payload holds a valid recipe, else
+    (None, error) where error = {code, message, detail} for the phone."""
+    if not isinstance(payload, dict):
+        return None, {"code": "bad_payload", "message": "The recipe didn't arrive in a readable form.", "detail": ""}
+    recipe = payload.get("recipe")
+    if not isinstance(recipe, dict) or not recipe:
+        return None, {"code": "no_recipe", "message": "The recipe was missing from what the phone sent.", "detail": ""}
+    problems = schemas.errors("recipe", recipe)
+    if problems:
+        return None, {
+            "code": "invalid_recipe",
+            "message": "This recipe has a problem, so I can't cook it safely.",
+            "detail": "; ".join(problems[:3])[:300],
+        }
+    return recipe, None
 
 
 @server.rtc_session(agent_name=AGENT_NAME)
@@ -624,18 +637,17 @@ async def entrypoint(ctx: JobContext):
     await ctx.connect()
 
     # ---- 1. Get the recipe from the phone ---------------------------------
-    loop = asyncio.get_running_loop()
-    got_recipe: asyncio.Future = loop.create_future()
+    incoming: asyncio.Queue = asyncio.Queue()  # every recipe the phone sends (first try + retries)
     sender: dict = {}
 
     async def _read_recipe(reader: rtc.TextStreamReader, identity: str):
+        sender["identity"] = identity
         try:
             data = json.loads(await reader.read_all())
-            if not got_recipe.done():
-                sender["identity"] = identity
-                got_recipe.set_result(data)
         except Exception:
             logger.exception("could not read recipe from phone")
+            data = None
+        incoming.put_nowait(data)
 
     start = {"done": False, "requested": None, "session_up": False}
     setup: dict = {}  # the user's camera choice from the setup screen
@@ -669,17 +681,29 @@ async def entrypoint(ctx: JobContext):
     ctx.room.register_text_stream_handler("cook.recipe", lambda r, who: asyncio.create_task(_read_recipe(r, who)))
     await ctx.room.local_participant.set_attributes({"ready": "1"})  # tells the phone to send it
 
-    try:
-        payload = await asyncio.wait_for(got_recipe, RECIPE_WAIT_S)
-    except TimeoutError:
-        logger.warning("no recipe from the phone after %ss; using the fallback recipe", RECIPE_WAIT_S)
-        payload = _load_fallback()
-    recipe = payload.get("recipe") or {}
-    problems = schemas.errors("recipe", recipe)
-    if problems:
-        logger.error("recipe from phone is invalid (%s); using the fallback recipe", problems[:3])
-        payload = _load_fallback()
-        recipe = payload["recipe"]
+    # Wait for a valid recipe. On a timeout or a bad recipe, tell the phone
+    # (it shows the error with a Retry button) and keep waiting for a resend.
+    async def _publish_error(err: dict | None) -> None:
+        await ctx.room.local_participant.set_attributes({"error": json.dumps(err) if err else ""})
+
+    while True:
+        try:
+            payload = await asyncio.wait_for(incoming.get(), RECIPE_WAIT_S)
+        except TimeoutError:
+            logger.error("RECIPE ERROR: nothing received from the phone after %ss; waiting for a retry", RECIPE_WAIT_S)
+            await _publish_error({
+                "code": "timeout",
+                "message": "Your assistant didn't receive the recipe.",
+                "detail": f"Nothing arrived within {RECIPE_WAIT_S} seconds.",
+            })
+            continue
+        recipe, err = check_recipe_payload(payload)
+        if err:
+            logger.error("RECIPE ERROR (%s): %s %s; waiting for a retry", err["code"], err["message"], err["detail"])
+            await _publish_error(err)
+            continue
+        await _publish_error(None)
+        break
     visuals = [v for v in payload.get("diagrams", []) if isinstance(v, dict) and v.get("id")]
     profile = payload.get("profile") if isinstance(payload.get("profile"), dict) else None
     voice = profile.get("voice") if profile and profile.get("voice") in ALLOWED_VOICES else CHEF_VOICE
