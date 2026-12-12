@@ -71,7 +71,7 @@ GEMINI_SILENCE_MS = int(os.environ.get("GEMINI_SILENCE_MS", "700"))
 DEBUG_FRAMES_DIR = Path(__file__).parent / "debug_frames"
 SAVE_DEBUG_FRAMES = os.environ.get("SAVE_DEBUG_FRAMES", "").strip().lower() in ("1", "true", "yes")
 
-AGENT_NAME = "chef"  # must match EXPO_PUBLIC_AGENT_NAME in the app's .env
+AGENT_NAME = os.getenv("AGENT_NAME", "chef")  # matches EXPO_PUBLIC_AGENT_NAME
 
 # How long to wait for the phone to send the recipe before showing an error.
 # There is NO fallback recipe: cooking the wrong dish is worse than an error.

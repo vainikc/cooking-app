@@ -9,9 +9,9 @@ import {
   Animated,
   Pressable,
   StyleSheet,
-  useAnimatedValue,
   View,
 } from 'react-native';
+import { useAnimatedValue } from '@/lib/useAnimatedValue';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DiagramSpec } from '@shared/types/diagram';

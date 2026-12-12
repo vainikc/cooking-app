@@ -1,0 +1,10 @@
+body {
+  margin: 0;
+  background: #eee9e1;
+}
+
+#root {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+}

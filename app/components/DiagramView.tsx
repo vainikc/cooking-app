@@ -5,10 +5,10 @@ import {
   Animated,
   StyleSheet,
   Text,
-  useAnimatedValue,
   View,
   ViewStyle,
 } from 'react-native';
+import { useAnimatedValue } from '@/lib/useAnimatedValue';
 import Svg, { Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { DiagramSpec } from '@shared/types/diagram';
 import { evaluate } from '@shared/diagram/evaluate';

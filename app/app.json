@@ -74,7 +74,12 @@
           "recordAudioAndroid": true
         }
       ],
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

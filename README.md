@@ -56,9 +56,37 @@ What `start.sh` runs, if you ever need to start one by hand:
 Your Mac and iPhone must be on the **same Wi-Fi**. The app finds the recipe server through
 `EXPO_PUBLIC_API_URL` in `app/.env` (your Mac's Wi-Fi address, e.g. `http://192.168.1.3:8787`).
 
-First-time setup on a new Mac: `cd shared && npm install`, `cd app && npm install`,
-`cd agent && uv sync`. Keys go in `agent/.env.local` (see `agent/.env.example`) and `app/.env`.
-Neither file is ever uploaded to GitHub.
+First-time setup on a new Mac: run `npm ci` in both `shared` and `app`, then run
+`uv sync` and `uv run tools/download_wakeword_models.py` in `agent`. The
+starter script also downloads the wake-word feature models when they're missing.
+Keep API keys and secrets in `agent/.env.local` (see `agent/.env.example`).
+The phone's `app/.env` needs the **development token server ID**, not a LiveKit
+API key or secret. The token server and the chef's credentials must use the
+same LiveKit project. Neither env file is committed. If using a separate
+worker for a local trial, set `AGENT_NAME` for the agent and the matching
+`EXPO_PUBLIC_AGENT_NAME` for Expo.
+
+### Install on your own iPhone
+
+Run the following from the repository root. Replace the team ID, bundle ID,
+and device ID with yours. Run `xcrun devicectl list devices` to list paired
+devices. Keep your iPhone connected and unlocked.
+
+```sh
+(cd app && IOS_APPLE_TEAM_ID=YOUR_TEAM_ID IOS_BUNDLE_IDENTIFIER=com.example.cooking.dev npx expo prebuild --platform ios)
+bash app/scripts/install-iphone.sh YOUR_DEVICE_ID
+```
+
+The script builds outside iCloud Drive, verifies the signed app before
+installing it, and streams the iPhone console. Add `--install-only` to reuse a
+successful build. Cooking timer alerts are local notifications; the build does
+not request remote push capability.
+
+### Local browser preview
+
+Run `npm run web` in `app`. Open `/preview/prep` or `/preview/live` for the
+sample cooking flow. The browser preview doesn't start a native camera or chef
+call.
 
 ## How a cook works
 

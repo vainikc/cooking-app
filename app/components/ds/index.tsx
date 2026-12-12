@@ -5,7 +5,6 @@ import { ReactNode, useEffect } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  useAnimatedValue,
   Pressable,
   ScrollView,
   StyleProp,
@@ -17,6 +16,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import { useAnimatedValue } from '@/lib/useAnimatedValue';
 import { SafeAreaView, Edge } from 'react-native-safe-area-context';
 import {
   alpha,

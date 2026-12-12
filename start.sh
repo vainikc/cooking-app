@@ -82,6 +82,7 @@ say "Checking setup..."
 command -v npx >/dev/null || { fail "npx (Node.js) not found"; exit 1; }
 [ -f agent/.env.local ] || { fail "agent/.env.local is missing (it holds your API keys)"; exit 1; }
 [ -d app/node_modules ] || { echo "  Installing app packages (first run only)..."; (cd app && npm install) >"$LOGS/npm-install.log" 2>&1 || { fail "npm install failed, see .logs/npm-install.log"; exit 1; }; }
+(cd agent && "$UV" run tools/download_wakeword_models.py) >"$LOGS/wakeword-setup.log" 2>&1 || { fail "Wake word setup failed, see .logs/wakeword-setup.log"; exit 1; }
 ok "Setup looks good"
 
 IP=$(mac_ip)
