@@ -256,8 +256,8 @@ async def ingest_file(client: genai.Client, kind: str, path: Path, mime: str, fi
 
 def ingest_text(text: str) -> Ingested:
     text = text.strip()
-    if len(text) < 40:
-        raise IngestError("That's too short to be a recipe. Paste the whole recipe text.")
+    if not text:
+        raise IngestError("Paste the recipe text first.")
     return Ingested(
         parts=[types.Part.from_text(text=f"Recipe text pasted by the user:\n{text[:60_000]}")],
         source={"type": "text", "attribution": "Pasted by you"},

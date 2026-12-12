@@ -263,7 +263,7 @@ async def start_analysis(
             raise HTTPException(400, "Pick a recipe idea first.")
         make = lambda: asyncio.sleep(0, result=ingest_idea(text))  # noqa: E731
     elif kind == "text":
-        if not text:
+        if not text or not text.strip():
             raise HTTPException(400, "Paste the recipe text first.")
         make = lambda: asyncio.sleep(0, result=ingest_text(text))  # noqa: E731
     elif kind in ("pdf", "photo", "video"):

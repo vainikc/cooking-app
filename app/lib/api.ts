@@ -4,6 +4,8 @@ import type { Recipe } from '@shared/types/recipe';
 import type { GateResult } from './diagrams';
 
 import Constants from 'expo-constants';
+import { fetch as expoFetch } from 'expo/fetch';
+import { File } from 'expo-file-system';
 
 // During development the app loads its code from your Mac (e.g. "192.168.1.3:8081"),
 // and the recipe server runs on the same Mac on port 8787. Using that host means
@@ -55,7 +57,7 @@ export function uploadProblem(
   return null;
 }
 
-async function check(res: Response) {
+async function check(res: Pick<Response, 'ok' | 'status' | 'json'>) {
   if (!res.ok) {
     let msg = `Server error (${res.status})`;
     try {
@@ -69,6 +71,33 @@ async function check(res: Response) {
   return res.json();
 }
 
+function photoForUpload(uri: string): File {
+  let photo: File;
+  try {
+    photo = new File(uri);
+    if (!photo.exists || !photo.size) throw new Error('Empty or unreadable photo');
+  } catch {
+    throw new Error("Couldn't read that photo. Select it again from your library or take a new one.");
+  }
+  const problem = uploadProblem('photo', photo.size);
+  if (problem) throw new Error(problem);
+  return photo;
+}
+
+async function postUpload(path: string, form: FormData, supportsExpoFetch: boolean) {
+  let res: Pick<Response, 'ok' | 'status' | 'json'>;
+  try {
+    const request = supportsExpoFetch ? expoFetch : fetch;
+    res = await request(`${API_URL}${path}`, { method: 'POST', body: form });
+  } catch {
+    if (await getHealth().catch(() => false)) {
+      throw new Error("The recipe server is reachable, but the upload didn't go through. Try again with a smaller photo or a screenshot.");
+    }
+    throw new Error("Can't reach the recipe server. Is it running on your Mac, on the same Wi-Fi?");
+  }
+  return check(res);
+}
+
 export async function startAnalysis(
   kind: UploadKind,
   input: { url?: string; text?: string; file?: { uri: string; name: string; mimeType: string }; profile?: object }
@@ -79,22 +108,18 @@ export async function startAnalysis(
   if (input.url) form.append('url', input.url);
   if (input.text) form.append('text', input.text);
   if (input.profile) form.append('profile', JSON.stringify(input.profile));
-  if (input.file) {
-    // React Native's FormData accepts { uri, name, type } for files.
+  if (kind === 'photo' && input.file) {
+    form.append('file', photoForUpload(input.file.uri));
+  } else if (input.file) {
+    // Keep sending larger videos and PDFs through the native URI-based upload path.
     form.append('file', { uri: input.file.uri, name: input.file.name, type: input.file.mimeType } as any);
   }
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}/recipes/analyze`, { method: 'POST', body: form });
-  } catch {
-    throw new Error("Can't reach the recipe server. Is it running on your Mac, on the same Wi-Fi?");
-  }
-  const body = await check(res);
+  const body = await postUpload('/recipes/analyze', form, kind === 'photo' || !input.file);
   return body.job_id as string;
 }
 
 export async function getJob(jobId: string): Promise<JobStatus> {
-  const res = await fetch(`${API_URL}/jobs/${jobId}`);
+  const res = await expoFetch(`${API_URL}/jobs/${jobId}`);
   return check(res);
 }
 
@@ -108,7 +133,7 @@ export async function getHealth(): Promise<boolean> {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 4000);
   try {
-    const res = await fetch(`${API_URL}/health`, { signal: ctl.signal });
+    const res = await expoFetch(`${API_URL}/health`, { signal: ctl.signal });
     return res.ok;
   } finally {
     clearTimeout(t);
@@ -129,14 +154,8 @@ export type PantryResult = { ingredients: string[]; unclear: string | null; idea
 export async function pantrySuggest(photos: { uri: string }[], profile?: object, extra?: string[]): Promise<PantryResult> {
   if (!apiConfigured()) throw new Error('Server address missing: set EXPO_PUBLIC_API_URL in app/.env');
   const form = new FormData();
-  photos.forEach((p, i) => form.append('photos', { uri: p.uri, name: `pantry_${i}.jpg`, type: 'image/jpeg' } as any));
+  photos.forEach((p) => form.append('photos', photoForUpload(p.uri)));
   if (profile) form.append('profile', JSON.stringify(profile));
   if (extra?.length) form.append('ingredients', JSON.stringify(extra));
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}/pantry/suggest`, { method: 'POST', body: form });
-  } catch {
-    throw new Error("Can't reach the recipe server. Is it running on your Mac, on the same Wi-Fi?");
-  }
-  return check(res);
+  return postUpload('/pantry/suggest', form, true);
 }

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import {
   ActionSheetIOS,
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -251,6 +252,10 @@ export default function AddRecipe() {
               )}
               {open === 'text' && o.kind === 'text' && (
                 <Card style={styles.inline}>
+                  <Txt v="bodyMd" c={color.textMuted}>
+                    Include the ingredients and what to do with them. A short
+                    recipe is fine.
+                  </Txt>
                   <TextField
                     value={text}
                     onChangeText={setText}
@@ -262,8 +267,11 @@ export default function AddRecipe() {
                     title="Read recipe"
                     icon="arrow_forward"
                     full
-                    onPress={() => submit('text', { text })}
-                    disabled={text.trim().length < 40}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      void submit('text', { text: text.trim() });
+                    }}
+                    disabled={!text.trim()}
                     loading={busy}
                   />
                 </Card>

@@ -43,6 +43,19 @@ def test_too_big_upload_is_rejected(monkeypatch, tmp_path):
     assert r.status_code == 413 and "too big" in r.json()["detail"]
 
 
+def test_pasted_recipe_can_be_short():
+    text = "Mix 1 cup milk and 1 tsp rose syrup."
+    assert len(text) < 40
+    assert text in api.ingest_text(text).parts[0].text
+
+
+def test_whitespace_is_not_a_pasted_recipe():
+    with TestClient(api.app) as client:
+        response = client.post("/recipes/analyze", data={"kind": "text", "text": "  \n "})
+    assert response.status_code == 400
+    assert "Paste the recipe text" in response.json()["detail"]
+
+
 def test_jobs_survive_a_restart_and_interrupted_ones_say_so(monkeypatch, tmp_path):
     monkeypatch.setattr(api, "JOBS_DIR", tmp_path)
     done = api.Job(id="j_done123", kind="text", status="done", recipe={"title": "x"})
