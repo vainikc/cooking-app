@@ -8,6 +8,7 @@ import { Button, Card, IconBadge, Txt } from '@/components/ds';
 import { getJob, JobStatus } from '@/lib/api';
 import { putPendingDiagrams, RecipeDiagrams } from '@/lib/diagrams';
 import { draftStore } from '@/lib/recipes';
+import { forgetRecipePhoto, recipePhotoFor } from '@/lib/recipePhotoRetry';
 import { color, space } from '@/theme';
 import { Icon } from '@/theme/Icon';
 
@@ -27,6 +28,7 @@ export default function Processing() {
         setNetError(null);
         if (s.status === 'done' && s.recipe && !done.current) {
           done.current = true;
+          forgetRecipePhoto(job);
           draftStore.put(s.recipe);
           putPendingDiagrams(s.recipe.id, {
             specs: s.diagrams,
@@ -48,7 +50,9 @@ export default function Processing() {
     };
   }, [job]);
 
-  const stages = status?.stages ?? ['Reading recipe'];
+  const recreate = status?.kind === 'recreation';
+  const canReusePhoto = status?.kind === 'photo' && !!recipePhotoFor(job);
+  const stages = status?.stages ?? ['Preparing your upload'];
   const current = status?.stage ?? 0;
 
   if (status?.status === 'error') {
@@ -62,15 +66,24 @@ export default function Processing() {
             sizePx={64}
           />
           <Txt v="headlineLg" center>
-            We couldn&apos;t read that
+            {recreate ? "We couldn't recreate that" : "We couldn't read that"}
           </Txt>
           <Txt v="bodyLg" c={color.textMuted} center>
             {status.error}
           </Txt>
         </View>
         <View style={styles.footer}>
+          {canReusePhoto && (
+            <Button
+              title="Make something like this"
+              icon="wand_stars"
+              full
+              onPress={() => router.replace({ pathname: '/add', params: { recreateFrom: job } })}
+            />
+          )}
           <Button
             title="Try another way"
+            variant={canReusePhoto ? 'secondary' : 'primary'}
             full
             onPress={() => router.replace('/add')}
           />
@@ -95,7 +108,7 @@ export default function Processing() {
           sizePx={64}
         />
         <Txt v="headlineLg" center>
-          Preparing your recipe
+          {recreate ? 'Creating your suggested recreation' : 'Preparing your recipe'}
         </Txt>
         <Card style={styles.card}>
           {stages.map((name, i) => {
@@ -133,7 +146,7 @@ export default function Processing() {
           </Txt>
         )}
         <Txt v="labelMd" c={color.textMuted} center>
-          Videos can take a minute or two. You can keep this screen open.
+          {recreate ? 'We’re using the photo as a visual reference.' : 'You can keep this screen open while your recipe is prepared.'}
         </Txt>
       </View>
     </SafeAreaView>

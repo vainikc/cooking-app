@@ -18,7 +18,9 @@
     "**/*.tsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts",
-    "../shared/**/*.ts",
+    "../shared/diagram/**/*.ts",
+    "../shared/library/**/*.ts",
+    "../shared/types/**/*.ts",
     "../shared/**/*.json"
   ]
 }

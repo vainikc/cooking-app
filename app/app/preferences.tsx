@@ -165,6 +165,10 @@ export default function Preferences() {
 
       <View style={{ gap: space.md }}>
         <Txt v="headlineMd">Assistant voice</Txt>
+        <Txt v="bodyMd" c={color.textMuted}>
+          Your voice choice applies to the next cook. Try asking each voice for
+          an amount, then use Repeat last step to hear how clearly it reads the numbers.
+        </Txt>
         {VOICES.map((v) => {
           const on = p.voice === v.id;
           return (

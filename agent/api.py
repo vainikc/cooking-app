@@ -27,7 +27,7 @@ from analyze import AnalysisError, analyze, safe_filename
 from diagrams import diagrams_for_recipe, sketch
 from config import UPLOADS
 from gen import make_client
-from ingest import IngestError, Ingested, ingest_file, ingest_idea, ingest_link, ingest_text
+from ingest import IngestError, Ingested, ingest_file, ingest_finished_dish, ingest_idea, ingest_link, ingest_text
 from pantry import PantryError, suggest as pantry_suggest
 
 load_dotenv(".env.local")
@@ -171,10 +171,11 @@ cleanup_old_jobs()
 
 
 async def _run(job: Job, make_ingested) -> None:
+    ing: Ingested | None = None
     try:
         job.stage = 0
         save_job(job)
-        ing: Ingested = await make_ingested()
+        ing = await make_ingested()
         if job.profile:
             ing.hints.append(_profile_hint(job.profile))
         job.stage = 1
@@ -193,17 +194,17 @@ async def _run(job: Job, make_ingested) -> None:
         job.diagrams, job.gate_results = specs, gate_results
         job.recipe = recipe
         job.status = "done"
-        for name in ing.uploaded_files:  # tidy up Gemini Files
-            try:
-                await client().aio.files.delete(name=name)
-            except Exception:  # noqa: BLE001
-                logger.warning("could not delete uploaded file %s", name)
     except (IngestError, AnalysisError) as e:
         job.status, job.error = "error", str(e)
     except Exception:
         logger.exception("job %s crashed", job.id)
         job.status, job.error = "error", "Something went wrong on our side. Please try again."
     finally:
+        for name in ing.uploaded_files if ing else []:  # also clean up when analysis fails
+            try:
+                await client().aio.files.delete(name=name)
+            except Exception:  # noqa: BLE001
+                logger.warning("could not delete uploaded file %s", name)
         job.finished = time.time()
         save_job(job)
         logger.info("job %s %s in %.1fs cost $%.4f", job.id, job.status, job.finished - job.created, costs.job_total(job.id))
@@ -245,7 +246,7 @@ def health():
 
 @app.post("/recipes/analyze")
 async def start_analysis(
-    kind: str = Form(..., description="link | text | pdf | photo | video | idea"),
+    kind: str = Form(..., description="link | text | pdf | photo | video | idea | recreation"),
     url: str | None = Form(None),
     text: str | None = Form(None),
     profile: str | None = Form(None, description="JSON: diets, allergies, dislikes, skill"),
@@ -253,6 +254,8 @@ async def start_analysis(
 ):
     job = Job(id=f"j_{uuid.uuid4().hex[:10]}", kind=kind)
     job.profile = _parse_profile(profile)
+    if kind == "recreation":
+        job.stages = ["Looking at the finished dish", "Writing a suggested recipe", "Sketching diagrams", "Final check"]
 
     if kind == "link":
         if not url:
@@ -266,12 +269,18 @@ async def start_analysis(
         if not text or not text.strip():
             raise HTTPException(400, "Paste the recipe text first.")
         make = lambda: asyncio.sleep(0, result=ingest_text(text))  # noqa: E731
-    elif kind in ("pdf", "photo", "video"):
+    elif kind in ("pdf", "photo", "video", "recreation"):
         if file is None:
             raise HTTPException(400, "Choose a file first.")
         name = safe_filename(file.filename or kind)
+        mime = file.content_type
+        if not mime or mime == "application/octet-stream":
+            mime = mimetypes.guess_type(name)[0] or "application/octet-stream"
+        if kind == "recreation" and not mime.startswith("image/"):
+            raise HTTPException(415, "Choose a photo of a finished dish or drink.")
         path = UPLOADS / f"{job.id}_{name}"
-        limit = MAX_UPLOAD_MB[kind] * 1024 * 1024
+        limit_kind = "photo" if kind == "recreation" else kind
+        limit = MAX_UPLOAD_MB[limit_kind] * 1024 * 1024
         written = 0
         with path.open("wb") as out:
             while chunk := await file.read(1024 * 1024):
@@ -281,8 +290,8 @@ async def start_analysis(
                 out.write(chunk)
         if written > limit:
             path.unlink(missing_ok=True)
-            logger.info("upload rejected: %s over %s MB", kind, MAX_UPLOAD_MB[kind])
-            raise HTTPException(413, too_big_message(kind))
+            logger.info("upload rejected: %s over %s MB", kind, MAX_UPLOAD_MB[limit_kind])
+            raise HTTPException(413, too_big_message(limit_kind))
         if kind == "video":
             minutes = video_minutes(path)
             if minutes is not None and minutes > MAX_VIDEO_MIN:
@@ -291,12 +300,13 @@ async def start_analysis(
                 raise HTTPException(
                     413, f"That video's too long ({round(minutes)} min). Try one under {MAX_VIDEO_MIN} minutes."
                 )
-        mime = file.content_type or mimetypes.guess_type(name)[0] or "application/octet-stream"
         if kind == "pdf":
             mime = "application/pdf"
 
         async def make(path=path, mime=mime, name=name):
             try:
+                if kind == "recreation":
+                    return await ingest_finished_dish(client(), path, mime, (text or "").strip()[:500])
                 return await ingest_file(client(), kind, path, mime, file.filename or name)
             finally:
                 path.unlink(missing_ok=True)  # don't keep user uploads around

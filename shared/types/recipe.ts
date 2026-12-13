@@ -48,7 +48,7 @@ export interface Recipe {
    * server-filled: where the recipe came from (for attribution)
    */
   source: {
-    type: "library" | "link" | "pdf" | "photo" | "video" | "text" | "youtube" | "tiktok" | "instagram" | "idea";
+    type: "library" | "link" | "pdf" | "photo" | "video" | "text" | "youtube" | "tiktok" | "instagram" | "idea" | "recreation";
     url?: string;
     filename?: string;
     /**

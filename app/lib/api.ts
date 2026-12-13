@@ -16,6 +16,7 @@ const API_URL = (DEV_HOST ? `http://${DEV_HOST}:8787` : (process.env.EXPO_PUBLIC
 
 export type JobStatus = {
   job_id: string;
+  kind: UploadKind;
   status: 'running' | 'done' | 'error';
   stage: number;
   stages: string[];
@@ -27,7 +28,8 @@ export type JobStatus = {
   seconds: number;
 };
 
-export type UploadKind = 'link' | 'text' | 'pdf' | 'photo' | 'video' | 'idea';
+export type UploadKind = 'link' | 'text' | 'pdf' | 'photo' | 'video' | 'idea' | 'recreation';
+export type UploadFile = { uri: string; name: string; mimeType: string; blob?: Blob };
 
 export function apiConfigured() {
   return API_URL.length > 0;
@@ -100,7 +102,7 @@ async function postUpload(path: string, form: FormData, supportsExpoFetch: boole
 
 export async function startAnalysis(
   kind: UploadKind,
-  input: { url?: string; text?: string; file?: { uri: string; name: string; mimeType: string }; profile?: object }
+  input: { url?: string; text?: string; file?: UploadFile; profile?: object }
 ): Promise<string> {
   if (!apiConfigured()) throw new Error('Server address missing: set EXPO_PUBLIC_API_URL in app/.env');
   const form = new FormData();
@@ -108,13 +110,16 @@ export async function startAnalysis(
   if (input.url) form.append('url', input.url);
   if (input.text) form.append('text', input.text);
   if (input.profile) form.append('profile', JSON.stringify(input.profile));
-  if (kind === 'photo' && input.file) {
+  const sendsPhoto = kind === 'photo' || kind === 'recreation';
+  if (input.file?.blob) {
+    form.append('file', input.file.blob, input.file.name);
+  } else if (sendsPhoto && input.file) {
     form.append('file', photoForUpload(input.file.uri));
   } else if (input.file) {
     // Keep sending larger videos and PDFs through the native URI-based upload path.
     form.append('file', { uri: input.file.uri, name: input.file.name, type: input.file.mimeType } as any);
   }
-  const body = await postUpload('/recipes/analyze', form, kind === 'photo' || !input.file);
+  const body = await postUpload('/recipes/analyze', form, sendsPhoto || !input.file || !!input.file.blob);
   return body.job_id as string;
 }
 

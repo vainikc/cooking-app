@@ -4,11 +4,12 @@
 // - receive diagrams the assistant sketches mid-cook, save them with the recipe
 // - follow the assistant's "visual" attribute: which diagram to show, speed
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Room, RoomEvent } from 'livekit-client';
+import { ConnectionState, Room, RoomEvent } from 'livekit-client';
 import type { DiagramSpec } from '@shared/types/diagram';
 import { appendRecipeDiagram, diagramsForRecipe, GateResult } from '@/lib/diagrams';
 import type { Recipe } from '@/lib/recipes';
 import { loadProfile, profileForAI } from '@/lib/profile';
+import { isRoomStreamInterrupted } from '@/lib/interruptedStream';
 
 export type ShownVisual = { spec: DiagramSpec; speed: number; nonce: string };
 
@@ -16,6 +17,9 @@ type VisualAttr = { action: 'show' | 'hide'; id: string; speed: number; nonce: s
 
 /** Published by the assistant when the recipe didn't arrive or isn't valid. */
 export type RecipeError = { code: string; message: string; detail: string };
+export type RecipeMeasurement = {
+  ingredient: string; amount: string; servings: number; nonce: string; status: 'exact' | 'suggested';
+};
 
 /** Sent with the recipe so a new assistant session continues where you were. */
 export type ResumeInfo = {
@@ -38,6 +42,8 @@ export function useCookAssistant(
   // "listening" | "thinking" | "idle": published by the assistant around each turn
   const [turn, setTurn] = useState<string>('idle');
   const [error, setError] = useState<RecipeError | null>(null);
+  const [measurement, setMeasurement] = useState<RecipeMeasurement | null>(null);
+  const lastMeasurement = useRef('');
   // Wake word: the name to say, and whether the chef is listening right now.
   const [wakeWord, setWakeWord] = useState<string | null>(null);
   const [wakeOpen, setWakeOpen] = useState(true);
@@ -61,6 +67,17 @@ export function useCookAssistant(
       for (const p of room.remoteParticipants.values()) {
         const a = p.attributes ?? {};
         if (a.ready === '1') setAgentIdentity(p.identity);
+        if (a.ready === '1' && a.measurement !== undefined && a.measurement !== lastMeasurement.current) {
+          lastMeasurement.current = a.measurement;
+          try {
+            const value = a.measurement ? JSON.parse(a.measurement) : null;
+            setMeasurement((value?.status === 'exact' || value?.status === 'suggested') && typeof value.amount === 'string' &&
+              typeof value.ingredient === 'string' && typeof value.servings === 'number' &&
+              typeof value.nonce === 'string' ? value : null);
+          } catch {
+            setMeasurement(null);
+          }
+        }
         if (a.turn) setTurn(a.turn);
         if (a.wake_word) setWakeWord(a.wake_word);
         if (a.wake) setWakeOpen(a.wake === 'open');
@@ -85,23 +102,47 @@ export function useCookAssistant(
     // The assistant left (crashed, restarted, network): forget it so the next
     // one gets the recipe again.
     const gone = (p: { identity: string }) => {
+      if (sentTo.current === p.identity) sentTo.current = null;
       setAgentIdentity((cur) => (cur === p.identity ? null : cur));
       setTurn('idle');
+    };
+    const disconnected = () => {
+      sentTo.current = null;
+      setAgentIdentity(null);
+      setTurn('idle');
+      setError(null);
+      lastMeasurement.current = '';
+      setMeasurement(null);
+    };
+    const reconnected = () => {
+      read();
+      setAttempt((n) => n + 1);
     };
     read();
     room.on(RoomEvent.ParticipantAttributesChanged, read);
     room.on(RoomEvent.ParticipantConnected, read);
     room.on(RoomEvent.ParticipantDisconnected, gone);
+    room.on(RoomEvent.Disconnected, disconnected);
+    room.on(RoomEvent.Reconnected, reconnected);
     return () => {
       room.off(RoomEvent.ParticipantAttributesChanged, read);
       room.off(RoomEvent.ParticipantConnected, read);
       room.off(RoomEvent.ParticipantDisconnected, gone);
+      room.off(RoomEvent.Disconnected, disconnected);
+      room.off(RoomEvent.Reconnected, reconnected);
     };
   }, [room]);
 
+  useEffect(() => {
+    if (!measurement) return;
+    const timer = setTimeout(() => setMeasurement(null), 12000);
+    return () => clearTimeout(timer);
+  }, [measurement]);
+
   // Send the recipe once the assistant is ready and we have everything.
   useEffect(() => {
-    if (!agentIdentity || sentTo.current === agentIdentity || !recipe || !specs) return;
+    if (room.state !== ConnectionState.Connected || !agentIdentity ||
+        sentTo.current === agentIdentity || !recipe || !specs) return;
     sentTo.current = agentIdentity;
     const resume = resumeRef.current?.() ?? null;
     const forById = new Map(recipe.diagrams.map((d) => [d.diagram_id, d.for]));
@@ -112,15 +153,20 @@ export function useCookAssistant(
       for: forById.get(s.id) ?? s.id.replace(/^core_/, ''),
     }));
     loadProfile()
-      .then((p) =>
-        room.localParticipant.sendText(JSON.stringify({ recipe, diagrams, profile: profileForAI(p), resume }), {
+      .then((p) => {
+        if (sentTo.current !== agentIdentity) return;
+        if (room.state !== ConnectionState.Connected) {
+          sentTo.current = null;
+          return;
+        }
+        return room.localParticipant.sendText(JSON.stringify({ recipe, diagrams, profile: profileForAI(p), resume }), {
           topic: 'cook.recipe',
           destinationIdentities: [agentIdentity],
-        })
-      )
+        });
+      })
       .catch((e) => {
-        console.warn('could not send recipe to the assistant', e);
-        sentTo.current = null; // try again on the next change
+        if (sentTo.current === agentIdentity) sentTo.current = null;
+        if (!isRoomStreamInterrupted(e)) console.warn('could not send recipe to the assistant', e);
       });
   }, [agentIdentity, recipe, specs, room, attempt]);
 
@@ -133,7 +179,7 @@ export function useCookAssistant(
         setSpecs((prev) => new Map(prev ?? []).set(spec.id, spec));
         await appendRecipeDiagram(recipe.id, spec, { ...gate, diagram_id: spec.id });
       } catch (e) {
-        console.warn('bad sketched diagram', e);
+        if (!isRoomStreamInterrupted(e)) console.warn('bad sketched diagram', e);
       }
     };
     room.registerTextStreamHandler('cook.diagram', handler);
@@ -163,6 +209,7 @@ export function useCookAssistant(
       ready: !!agentIdentity,
       agentIdentity,
       error,
+      measurement,
       wakeHint: wakeWord && !wakeOpen ? wakeWord : null,
       retry: () => {
         sentTo.current = null;
@@ -171,6 +218,6 @@ export function useCookAssistant(
       },
       heard: turn === 'listening' || turn === 'thinking' ? (turn as 'listening' | 'thinking') : null,
     }),
-    [shown, agentIdentity, turn, error, wakeWord, wakeOpen]
+    [shown, agentIdentity, turn, error, measurement, wakeWord, wakeOpen]
   );
 }

@@ -11,10 +11,10 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { useAnimatedValue } from '@/lib/useAnimatedValue';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DiagramSpec } from '@shared/types/diagram';
+import { useAnimatedValue } from '@/lib/useAnimatedValue';
 
 import { HoloDiagramCard } from '@/components/DiagramView';
 import {
@@ -90,8 +90,13 @@ export function LiveOverlay(props: {
   step: OverlayStep | null;
   timers: OverlayTimer[];
   caption: string;
+  measurement?: { ingredient: string; amount: string; servings: number; status: 'exact' | 'suggested' } | null;
+  onRepeatStep?: () => void;
+  repeating?: boolean;
+  canRepeat?: boolean;
   heard?: 'listening' | 'thinking' | null; // chef heard you / is thinking
-  connection?: 'reconnecting' | 'back' | null; // connection banner
+  connection?: 'reconnecting' | 'back' | 'failed' | null; // connection banner
+  onReconnect?: () => void;
   wakeHint?: string | null; // e.g. "Hey Chef" while the chef isn't listening
   resumeStep?: number | null; // setup screen when picking up an earlier cook
   diagram: { spec: DiagramSpec; speed: number; nonce: string } | null;
@@ -298,7 +303,15 @@ export function LiveOverlay(props: {
               </View>
             </View>
 
-            {props.connection && (
+            {props.connection === 'failed' ? (
+              <View style={styles.connWrap} pointerEvents="box-none">
+                <Button
+                  title="Connection lost · Retry"
+                  icon="refresh"
+                  onPress={props.onReconnect}
+                />
+              </View>
+            ) : props.connection && (
               <View style={styles.connWrap} pointerEvents="none">
                 <View
                   style={[
@@ -359,7 +372,7 @@ export function LiveOverlay(props: {
                 <View style={styles.wakeHint}>
                   <Icon name="graphic_eq" size={14} color={color.holoGlow} />
                   <Txt v="labelMd" c={alpha(color.white, 0.85)}>
-                    Say “{props.wakeHint}” to ask
+                    Say “{props.wakeHint}” to speak
                   </Txt>
                 </View>
               ) : null}
@@ -369,6 +382,26 @@ export function LiveOverlay(props: {
               >
                 {!!props.caption && <CaptionCard text={props.caption} />}
               </Animated.View>
+              {!!props.measurement && (
+                <View style={styles.measurement} accessibilityLiveRegion="polite">
+                  <Txt v="labelSm" c={color.textMuted}>
+                    {props.measurement.status === 'suggested' ? 'Suggested amount' : 'Recipe amount'} · {props.measurement.servings} {props.measurement.servings === 1 ? 'serving' : 'servings'}
+                  </Txt>
+                  <Txt v="titleMd">
+                    {props.measurement.amount} {props.measurement.ingredient}
+                  </Txt>
+                </View>
+              )}
+              {props.onRepeatStep && (
+                <Button
+                  title="Repeat last step"
+                  variant="secondary"
+                  compact
+                  onPress={props.onRepeatStep}
+                  loading={props.repeating}
+                  disabled={!props.canRepeat}
+                />
+              )}
               <View style={styles.controls}>
                 <LiveControl
                   icon={props.micOn ? 'mic' : 'mic_off'}
@@ -405,6 +438,13 @@ export function LiveOverlay(props: {
 }
 
 const styles = StyleSheet.create({
+  measurement: {
+    alignSelf: 'center',
+    backgroundColor: color.card,
+    borderRadius: radius.lg,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
   safe: { flex: 1 },
   shade: { position: 'absolute', left: 0, right: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

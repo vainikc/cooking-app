@@ -84,9 +84,10 @@ not request remote push capability.
 
 ### Local browser preview
 
-Run `npm run web` in `app`. Open `/preview/prep` or `/preview/live` for the
-sample cooking flow. The browser preview doesn't start a native camera or chef
-call.
+Run `npm run web` in `app` and open `/landing-preview` to review the mobile
+landing screen without replacing the app's Home tab. Tap its sample call or
+open `/preview/prep` or `/preview/live` directly. The sample uses mocked cooking
+data; it doesn't start a native camera or chef call.
 
 ## How a cook works
 
@@ -112,6 +113,11 @@ Recipe format: each step has a `location` (`board`, `stove`, `oven`, `sink`, `ot
 `shared/schema/recipe.schema.json`.
 
 ## Adding recipes: limits
+
+Use **Scan recipe photo** for written recipes. **Recreate a dish** accepts a
+photo of a finished dish or drink plus optional notes and generates a suggested
+version. The app labels its measurements as suggestions, not amounts proven
+by the photo. PDF imports remain supported by the API for existing clients.
 
 Videos up to 200 MB and 15 minutes, PDFs up to 30 MB, photos up to 25 MB. The phone checks before
 uploading and the server checks again. Upload jobs are saved in `agent/data/jobs/`, so a server

@@ -1,11 +1,11 @@
-// Recipe import (extended style): link, PDF, photo, video, pasted text.
-import * as DocumentPicker from 'expo-document-picker';
+// Import a recipe or recreate a finished dish.
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   ActionSheetIOS,
   Alert,
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -23,8 +23,9 @@ import {
   TextField,
   Txt,
 } from '@/components/ds';
-import { startAnalysis, uploadProblem, UploadKind } from '@/lib/api';
+import { startAnalysis, uploadProblem, UploadFile, UploadKind } from '@/lib/api';
 import { profileForAI, useProfile } from '@/lib/profile';
+import { forgetRecipePhoto, recipePhotoFor, rememberRecipePhoto } from '@/lib/recipePhotoRetry';
 import { color, radius, shadow, space } from '@/theme';
 import { Icon, IconName } from '@/theme/Icon';
 
@@ -49,7 +50,7 @@ const OPTIONS: Option[] = [
   {
     kind: 'photo',
     icon: 'photo_camera',
-    title: 'Photo',
+    title: 'Scan recipe photo',
     sub: 'Cookbook page, recipe card or screenshot',
     tone: color.tagFat,
     fg: color.text,
@@ -63,10 +64,10 @@ const OPTIONS: Option[] = [
     fg: color.onSecondaryContainer,
   },
   {
-    kind: 'pdf',
-    icon: 'picture_as_pdf',
-    title: 'PDF',
-    sub: 'From your Files',
+    kind: 'recreation',
+    icon: 'wand_stars',
+    title: 'Recreate a dish',
+    sub: 'Make something like a finished dish or drink',
     tone: color.tagProtein,
     fg: color.text,
   },
@@ -82,10 +83,20 @@ const OPTIONS: Option[] = [
 
 export default function AddRecipe() {
   const profile = useProfile();
-  const [open, setOpen] = useState<UploadKind | null>(null);
+  const { recreateFrom, mode } = useLocalSearchParams<{ recreateFrom?: string; mode?: string }>();
+  const showRecreation = !!recreateFrom || mode === 'recreation';
+  const [open, setOpen] = useState<UploadKind | null>(showRecreation ? 'recreation' : null);
+  const [recreationPhoto, setRecreationPhoto] = useState<UploadFile | null>(
+    () => recipePhotoFor(recreateFrom)
+  );
+  const [dishNotes, setDishNotes] = useState('');
   const [url, setUrl] = useState('');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const options = showRecreation ? [
+    ...OPTIONS.filter((option) => option.kind === 'recreation'),
+    ...OPTIONS.filter((option) => option.kind !== 'recreation'),
+  ] : OPTIONS;
 
   async function submit(
     kind: UploadKind,
@@ -97,6 +108,8 @@ export default function AddRecipe() {
         ...input,
         profile: profileForAI(profile),
       });
+      if (kind === 'photo' && input.file) rememberRecipePhoto(jobId, input.file);
+      if (kind === 'recreation' && recreateFrom) forgetRecipePhoto(recreateFrom);
       router.replace(`/processing/${jobId}`);
     } catch (e) {
       Alert.alert("Couldn't start", e instanceof Error ? e.message : String(e));
@@ -105,30 +118,12 @@ export default function AddRecipe() {
     }
   }
 
-  async function pickPdf() {
-    const res = await DocumentPicker.getDocumentAsync({
-      type: 'application/pdf',
-      copyToCacheDirectory: true,
-    });
-    if (res.canceled) return;
-    const a = res.assets[0];
-    const tooBig = uploadProblem('pdf', a.size);
-    if (tooBig) return Alert.alert('Too big', tooBig);
-    submit('pdf', {
-      file: {
-        uri: a.uri,
-        name: a.name,
-        mimeType: a.mimeType ?? 'application/pdf',
-      },
-    });
-  }
-
   async function pickMedia(
-    kind: 'photo' | 'video',
+    kind: 'photo' | 'video' | 'recreation',
     source: 'library' | 'camera'
   ) {
     const opts: ImagePicker.ImagePickerOptions = {
-      mediaTypes: kind === 'photo' ? ['images'] : ['videos'],
+      mediaTypes: kind === 'video' ? ['videos'] : ['images'],
       quality: 0.9,
       videoMaxDuration: 15 * 60, // recording stops at the upload limit
     };
@@ -146,39 +141,55 @@ export default function AddRecipe() {
     }
     if (res.canceled) return;
     const a = res.assets[0];
-    const problem = uploadProblem(kind, a.fileSize, a.duration);
+    const problem = uploadProblem(kind === 'video' ? 'video' : 'photo', a.fileSize, a.duration);
     if (problem)
       return Alert.alert(
         kind === 'video' ? 'Video too long' : 'Too big',
         problem
       );
-    submit(kind, {
-      file: {
-        uri: a.uri,
-        name: a.fileName ?? (kind === 'photo' ? 'photo.jpg' : 'video.mov'),
-        mimeType:
-          a.mimeType ?? (kind === 'photo' ? 'image/jpeg' : 'video/quicktime'),
-      },
-    });
+    const file = {
+      uri: a.uri,
+      name: a.fileName ?? (kind === 'video' ? 'video.mov' : 'photo.jpg'),
+      mimeType: a.mimeType ?? (kind === 'video' ? 'video/quicktime' : 'image/jpeg'),
+      blob: a.file,
+    };
+    if (kind === 'recreation') setRecreationPhoto(file);
+    else void submit(kind, { file });
+  }
+
+  function chooseMedia(kind: 'photo' | 'video' | 'recreation') {
+    const fromLibrary = 'Choose from library';
+    const fromCamera = kind === 'video' ? 'Record a video' : 'Take a photo';
+    const pick = (source: 'library' | 'camera') => {
+      void pickMedia(kind, source).catch(() =>
+        Alert.alert("Couldn't open the media picker", 'Try choosing from your library again.')
+      );
+    };
+    if (Platform.OS === 'web') {
+      pick('library');
+      return;
+    }
+    if (Platform.OS !== 'ios') {
+      Alert.alert('Add media', undefined, [
+        { text: fromLibrary, onPress: () => pick('library') },
+        { text: fromCamera, onPress: () => pick('camera') },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
+      return;
+    }
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options: [fromLibrary, fromCamera, 'Cancel'], cancelButtonIndex: 2 },
+      (i) => {
+        if (i === 0) pick('library');
+        if (i === 1) pick('camera');
+      }
+    );
   }
 
   function choose(kind: UploadKind) {
-    if (kind === 'pdf') return pickPdf();
     if (kind === 'photo' || kind === 'video') {
-      return ActionSheetIOS.showActionSheetWithOptions(
-        {
-          options: [
-            'Choose from library',
-            kind === 'photo' ? 'Take a photo' : 'Record a video',
-            'Cancel',
-          ],
-          cancelButtonIndex: 2,
-        },
-        (i) => {
-          if (i === 0) pickMedia(kind, 'library');
-          if (i === 1) pickMedia(kind, 'camera');
-        }
-      );
+      chooseMedia(kind);
+      return;
     }
     setOpen(open === kind ? null : kind);
   }
@@ -202,7 +213,7 @@ export default function AddRecipe() {
         </View>
 
         <View style={{ gap: space.md }}>
-          {OPTIONS.map((o) => (
+          {options.map((o) => (
             <View key={o.kind}>
               <Pressable
                 onPress={() => choose(o.kind)}
@@ -276,6 +287,51 @@ export default function AddRecipe() {
                   />
                 </Card>
               )}
+              {open === 'recreation' && o.kind === 'recreation' && (
+                <Card style={styles.inline}>
+                  <Txt v="bodyMd" c={color.textMuted}>
+                    Use a photo of the finished dish. We&apos;ll suggest a recipe
+                    to get close, not claim it&apos;s the original.
+                  </Txt>
+                  {recreationPhoto && (
+                    <Image
+                      source={{ uri: recreationPhoto.uri }}
+                      resizeMode="cover"
+                      style={styles.photoPreview}
+                      accessibilityLabel="Selected finished dish"
+                    />
+                  )}
+                  <Button
+                    title={recreationPhoto ? 'Change photo' : 'Choose or take a photo'}
+                    variant="secondary"
+                    icon="photo_camera"
+                    full
+                    disabled={busy}
+                    onPress={() => chooseMedia('recreation')}
+                  />
+                  {recreationPhoto && (
+                    <>
+                      <TextField
+                        label="What do you remember? (Optional)"
+                        value={dishNotes}
+                        onChangeText={setDishNotes}
+                        placeholder="Floral and creamy, with a little rose syrup…"
+                        maxLength={500}
+                      />
+                      <Button
+                        title="Make something like this"
+                        icon="wand_stars"
+                        full
+                        loading={busy}
+                        onPress={() => {
+                          Keyboard.dismiss();
+                          void submit('recreation', { file: recreationPhoto, text: dishNotes.trim() });
+                        }}
+                      />
+                    </>
+                  )}
+                </Card>
+              )}
             </View>
           ))}
         </View>
@@ -294,4 +350,5 @@ const styles = StyleSheet.create({
     backgroundColor: color.card,
   },
   inline: { marginTop: space.sm, gap: space.md },
+  photoPreview: { width: '100%', height: 160, borderRadius: radius.lg },
 });

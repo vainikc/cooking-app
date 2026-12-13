@@ -1,0 +1,10 @@
+Built-in image generation; opaque background.
+
+Use case: photorealistic-natural
+Asset type: camera-feed still for an AI cooking coach app preview
+Primary request: candid iPhone camera view of someone dicing a shallot for creamy tomato rigatoni.
+Scene: a warm home kitchen with a well-used pale wooden cutting board and subtle cream backsplash.
+Subject: natural adult hands using a safe claw grip and chef's knife on a halved shallot; a modest pile of finely diced shallot nearby. Slightly blurred tomatoes and basil at the back.
+Composition: portrait framing from a phone propped just above counter height at a three-quarter angle, with the board and hands in the middle and lower middle, clear space at the top for app overlays.
+Lighting: warm natural daylight with real wood grain, skin texture and slight phone-camera softness.
+Constraints: realistic anatomy and knife placement; no phone, app UI, text, logos, watermark, or decorative props.

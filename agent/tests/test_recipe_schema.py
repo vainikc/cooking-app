@@ -54,6 +54,23 @@ def test_finalize_renumbers_steps_and_flags_guesses():
     assert schemas.errors("recipe", r) == []
 
 
+def test_recreation_flags_unverified_amounts_even_when_model_does_not():
+    draft = {
+        "title": "Rose milk", "servings": 1, "total_time_min": 5, "difficulty": "easy",
+        "ingredients": [{"name": "Rose syrup", "quantity": 1, "unit": "tsp", "inferred": False}],
+        "equipment": [],
+        "steps": [{"id": "s1", "instruction": "Stir the syrup into milk.", "timer_needed": False,
+                   "techniques": [], "stove_moment": {"needed": False}, "common_mistakes": [],
+                   "inferred_fields": []}],
+        "warnings": [],
+    }
+    recipe = _finalize(draft, {"type": "recreation", "attribution": "Suggested recreation from your photo"})
+    assert recipe["ingredients"][0]["inferred"]
+    assert recipe["steps"][0]["inferred_fields"] == ["instruction"]
+    assert "not the original" in recipe["warnings"][0]["message"]
+    assert schemas.errors("recipe", recipe) == []
+
+
 @pytest.mark.parametrize(
     "url,kind",
     [

@@ -6,9 +6,10 @@ that stream and Gemini:
     tools/train_wakeword.py) listens to everything, locally, for the wake word
   - Gemini only receives your voice when the gate is open; otherwise it gets
     silence (so TV and other people in the kitchen are never answered)
-  - the gate opens on the wake word (including the ~1.5 s before it, so
-    "Hey Chef, how do I dice this?" arrives complete), stays open while you
-    talk and while the chef talks, and for FOLLOW_UP_S after the chef finishes
+  - the gate opens on the wake word (including pre-roll so the question
+    arrives complete) and for FOLLOW_UP_S after the chef finishes
+  - while the chef speaks, only a fresh wake word opens the gate, so the
+    speaker, background noise and casual acknowledgments don't cut it off
 
 Renaming the chef = train a new model and set WAKE_WORD_MODEL / WAKE_WORD_NAME.
 """
@@ -37,6 +38,7 @@ FOLLOW_UP_S = float(os.environ.get("WAKE_FOLLOW_UP_S", "10"))
 WAKE_THRESHOLD = float(os.environ["WAKE_WORD_THRESHOLD"]) if os.environ.get("WAKE_WORD_THRESHOLD") else None
 AFTER_WAKE_S = 8.0  # time to start your question after saying the wake word
 PRE_ROLL_S = 1.5
+INTERRUPT_PRE_ROLL_S = 0.32  # avoid replaying the chef's loudspeaker audio
 DETECT_SR = 16000
 CHUNK = 1280  # 80 ms at 16 kHz: one detector decision
 REFRACTORY_S = 1.5
@@ -90,6 +92,7 @@ class WakeGate(AudioInput):
         self.force_open = True  # setup phase: open so "I'm ready" works
         self.user_speaking = False
         self.agent_speaking = False
+        self.interrupt_until = 0.0
         self.open_until = 0.0
         self._pre_roll: collections.deque[rtc.AudioFrame] = collections.deque()
         self._pre_roll_s = 0.0
@@ -101,13 +104,29 @@ class WakeGate(AudioInput):
 
     # ---- state from the session ------------------------------------------
     def is_open(self) -> bool:
+        if self.always_open or self.force_open:
+            return True
+        if self.agent_speaking:
+            return self.interrupt_until > 0 and (
+                self.user_speaking or time.time() < self.interrupt_until
+            )
         return (
-            self.always_open or self.force_open or self.user_speaking or self.agent_speaking
-            or time.time() < self.open_until
+            self.user_speaking or time.time() < self.open_until
         )
 
+    def chef_started_speaking(self) -> None:
+        self.agent_speaking = True
+        self.interrupt_until = 0.0
+        self._pre_roll.clear()
+        self._pre_roll_s = 0.0
+        self._replay.clear()
+        self._notify()
+
     def chef_finished_speaking(self) -> None:
+        self.agent_speaking = False
+        self.interrupt_until = 0.0
         self.open_until = max(self.open_until, time.time() + FOLLOW_UP_S)
+        self._notify()
 
     def user_stopped_speaking(self) -> None:
         # keep listening a moment for the chef's reply / a quick add-on
@@ -149,6 +168,8 @@ class WakeGate(AudioInput):
             self.wakes += 1
             was_open = self.is_open()
             self.open_until = max(self.open_until, time.time() + AFTER_WAKE_S)
+            if self.agent_speaking:
+                self.interrupt_until = self.open_until
             logger.info("WAKE WORD heard (score %.2f)%s", self.detector.last_score if self.detector else 0,
                         "" if was_open else ": listening")
             if not was_open:
@@ -165,7 +186,8 @@ class WakeGate(AudioInput):
         # closed: remember recent audio for the pre-roll, send silence instead
         self._pre_roll.append(frame)
         self._pre_roll_s += frame.samples_per_channel / frame.sample_rate
-        while self._pre_roll and self._pre_roll_s > PRE_ROLL_S:
+        limit = INTERRUPT_PRE_ROLL_S if self.agent_speaking else PRE_ROLL_S
+        while self._pre_roll and self._pre_roll_s > limit:
             old = self._pre_roll.popleft()
             self._pre_roll_s -= old.samples_per_channel / old.sample_rate
         n_bytes = frame.samples_per_channel * frame.num_channels * 2  # int16

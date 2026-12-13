@@ -84,6 +84,20 @@ def test_follow_up_window_after_the_chef_speaks():
     assert not gate.is_open()
 
 
+def test_existing_follow_up_does_not_interrupt_the_chef_but_a_fresh_wake_does():
+    gate = make_gate(120, wake_at=80)
+    gate.open_until = time.time() + 10
+    gate.user_speaking = True
+    gate.chef_started_speaking()
+    assert not gate.is_open()
+    frames = values(asyncio.run(take(gate, 110)))
+    assert frames[:79] == [0] * 79  # surrounding audio never reaches the model
+    assert 1 < frames[79] < 80     # a short pre-roll keeps the user's first words
+    assert gate.wakes == 1 and gate.is_open()
+    gate.chef_finished_speaking()
+    assert gate.is_open()  # natural follow-ups immediately after a reply
+
+
 def test_setup_phase_is_open_and_no_detector_means_always_open():
     g = wakeword.WakeGate(FakeSource(1), detector=None)
     assert g.is_open()  # no model -> the chef hears everything

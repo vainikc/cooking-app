@@ -44,6 +44,7 @@ import patches
 import schemas
 import wakeword
 from gen import make_client
+from measurements import recipe_measurement
 
 load_dotenv(".env.local")
 logger = logging.getLogger("chef")
@@ -237,9 +238,9 @@ def wake_notes() -> str:
     if not wakeword.WAKE_WORD_ENABLED:
         return ""
     return (
-        f'WAKE WORD: they talk to you by saying "{wakeword.WAKE_WORD_NAME}" first (after you speak they can '
-        "follow up without it for a few seconds). You only hear them when they address you, so other people "
-        "and TV in the kitchen won't reach you. Don't comment on the wake word itself."
+        f'WAKE WORD: they say "{wakeword.WAKE_WORD_NAME}" first, including to interrupt you. They can '
+        "follow up without it for a few seconds after you stop speaking. Never say the wake phrase "
+        "yourself, since your loudspeaker could trigger it. Don't comment on the wake word itself."
     )
 
 
@@ -271,6 +272,14 @@ LANGUAGE: always speak English, even if you think you heard another language.
 THE PHONE SCREEN (tools: use them quietly, don't announce them)
 - go_to_step: call it whenever the cook moves to a new step (0 = gathering ingredients).
 - start_timer / cancel_timer: their phone counts down and you'll be told when it ends.
+- get_recipe_measurement: look up any ingredient amount BEFORE saying a number, including when
+  guiding a step. Use the returned amount and original unit exactly; say units in full, especially
+  teaspoon versus tablespoon. Don't read an amount from a step or your memory as a substitute.
+  Leave servings unset unless the user asks to scale. If scaled, say for how many servings.
+  If ambiguous, ask which ingredient. If estimated, missing, or missing a unit, say the source
+  doesn't give an exact measurement. Never present a guess as part of the original recipe.
+  If the status is "suggested", use the amount as a starting point explicitly for this recreation,
+  not as an amount confirmed from the original dish.
 
 DIAGRAMS (simple animated drawings that pop up over their camera view, then fade away)
 - Show one when they ask how to do something ("how do I dice this?"), ask what it should look
@@ -291,8 +300,11 @@ Use their name now and then, naturally (not every sentence).
 {wake_notes()}
 
 HOW TO TALK
-- This is spoken: no lists, no markdown, no emoji. Usually a sentence or three, longer when they ask
-  for an explanation.
+- Lead with one concrete action, in one or two short sentences. Say fractions in words and leave
+  a small pause after amounts, times, and temperatures. Don't speed through a number.
+- This is spoken: no lists, no markdown, no emoji. Give more detail only when asked.
+- Quick acknowledgments like "okay" or "mm-hm" don't require a reply. When asked to repeat, stay on
+  the current step: don't move forward or start another timer.
 - Long silences are normal; they're busy cooking. Don't fill them.
 - Mention safety naturally when it matters (knife grip, hot oil, pan handles).
 - If an amount was estimated in your notes and it matters, say it's a best guess.
@@ -476,9 +488,12 @@ class Chef(Agent):
         if self._greeting:
             self.session.generate_reply(instructions=self._greeting)
 
-    async def publish_state(self) -> None:
+    async def publish_state(self, *, clear_measurement: bool = False) -> None:
+        attributes = {"cook_state": self._state.to_json()}
+        if clear_measurement:
+            attributes["measurement"] = ""
         try:
-            await self._room.local_participant.set_attributes({"cook_state": self._state.to_json()})
+            await self._room.local_participant.set_attributes(attributes)
         except Exception:
             logger.exception("could not update phone screen state")
 
@@ -497,9 +512,10 @@ class Chef(Agent):
         """
         steps = self._state.recipe["steps"]
         step_number = max(0, min(step_number, len(steps)))
-        before = stop_for_step(self._state.recipe, self._state.step_index)
+        before_step = self._state.step_index
+        before = stop_for_step(self._state.recipe, before_step)
         self._state.step_index = step_number
-        await self.publish_state()
+        await self.publish_state(clear_measurement=step_number != before_step)
         logger.info("step -> %s", step_number)
         after = stop_for_step(self._state.recipe, step_number)
         if before and after and after["location"] != before["location"] and self.camera != "hold":
@@ -509,6 +525,27 @@ class Chef(Agent):
         if step_number == 0:
             return await self._done("Screen updated: gather ingredients.")
         return await self._done(f"Screen updated: step {step_number}.")
+
+    @function_tool()
+    async def get_recipe_measurement(
+        self, context: RunContext, ingredient_name: str, servings: int | None = None,
+    ) -> ToolResult:
+        """Look up a recipe ingredient amount before saying it aloud.
+
+        Args:
+            ingredient_name: Ingredient name as written in the recipe, without a quantity.
+            servings: New serving count, only when explicitly requested. Otherwise omit.
+        """
+        result = recipe_measurement(self._state.recipe, ingredient_name, servings)
+        display = {**result, "nonce": uuid.uuid4().hex[:8]} if result["status"] in ("exact", "suggested") else None
+        try:
+            await self._room.local_participant.set_attributes({
+                "measurement": json.dumps(display) if display else "",
+            })
+        except Exception:
+            # The amount is still available for the spoken answer.
+            logger.warning("Could not publish the recipe measurement to the phone")
+        return ToolResult(json.dumps(result, ensure_ascii=False))
 
     @function_tool()
     async def start_timer(self, context: RunContext, label: str, minutes: float) -> ToolResult:
@@ -803,13 +840,12 @@ async def entrypoint(ctx: JobContext):
                 sliding_window=types.SlidingWindow(),
             ),
             session_resumption=types.SessionResumptionConfig(),
-            # Gemini decides when you've started/finished talking. The phone sits
-            # an arm's length away in a noisy kitchen, so make it quicker to
-            # notice speech starting and quicker to decide you've finished.
+            # The wake gate handles intentional overlap; keep Gemini's known
+            # working server-side turn detection, but avoid clipping pauses.
             realtime_input_config=types.RealtimeInputConfig(
                 automatic_activity_detection=types.AutomaticActivityDetection(
-                    start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_HIGH,
-                    end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
+                    start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_LOW,
+                    end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_LOW,
                     silence_duration_ms=GEMINI_SILENCE_MS,
                 ),
             ),
@@ -938,8 +974,9 @@ async def entrypoint(ctx: JobContext):
         now = time.time()
         logger.info("TIMING agent %s %.3f", ev.new_state, now)
         for g in gates:
-            g.agent_speaking = ev.new_state == "speaking"
-            if ev.old_state == "speaking" and ev.new_state != "speaking":
+            if ev.new_state == "speaking":
+                g.chef_started_speaking()
+            elif ev.old_state == "speaking":
                 g.chef_finished_speaking()
         if ev.new_state == "speaking":
             chef.spoke_this_turn = True
@@ -1005,6 +1042,31 @@ async def entrypoint(ctx: JobContext):
         return "ok"
 
     ctx.room.local_participant.register_rpc_method("timer_done", _timer_done)
+
+    last_repeat = float("-inf")
+
+    async def _repeat_step(data: rtc.RpcInvocationData) -> str:
+        nonlocal last_repeat
+        if data.caller_identity != user_identity or not state.started:
+            return "not_ready"
+        now = time.monotonic()
+        if now - last_repeat < 2:
+            return "already_queued"
+        last_repeat = now
+        instruction = (
+            "Gather the ingredients." if state.step_index == 0
+            else recipe["steps"][state.step_index - 1]["instruction"]
+        )
+        session.generate_reply(
+            instructions=(
+                "The cook tapped Repeat step. Restate only this current instruction slowly in one sentence. "
+                "Do not advance the step, restart a timer, or comment on the camera. "
+                f"Current instruction: {json.dumps(instruction, ensure_ascii=False)}"
+            )
+        )
+        return "ok"
+
+    ctx.room.local_participant.register_rpc_method("repeat_step", _repeat_step)
 
     # Setup phase: connected and listening (so starting is instant), but silent.
     await session.start(

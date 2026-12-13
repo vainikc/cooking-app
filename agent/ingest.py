@@ -254,6 +254,21 @@ async def ingest_file(client: genai.Client, kind: str, path: Path, mime: str, fi
     )
 
 
+async def ingest_finished_dish(
+    client: genai.Client, path: Path, mime: str, notes: str = "",
+) -> Ingested:
+    part, uploaded = await _file_part(client, path, mime)
+    parts = [part]
+    if notes:
+        parts.append(types.Part.from_text(text=f"Cook's optional notes about the dish:\n{notes}"))
+    return Ingested(
+        parts=parts,
+        source={"type": "recreation", "attribution": "Suggested recreation from your photo"},
+        hints=["The image is a reference for what the finished dish should look like, not a recipe source."],
+        uploaded_files=[uploaded] if uploaded else [],
+    )
+
+
 def ingest_text(text: str) -> Ingested:
     text = text.strip()
     if not text:

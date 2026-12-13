@@ -56,6 +56,45 @@ def test_whitespace_is_not_a_pasted_recipe():
     assert "Paste the recipe text" in response.json()["detail"]
 
 
+def test_finished_dish_uses_recreation_mode_and_the_photo_limit(monkeypatch, tmp_path):
+    from threading import Event
+
+    captured = {}
+    done = Event()
+    monkeypatch.setattr(api, "UPLOADS", tmp_path)
+    monkeypatch.setattr(api, "client", lambda: object())
+    monkeypatch.setitem(api.MAX_UPLOAD_MB, "photo", 1)
+
+    async def fake_ingest(_client, path, mime, notes):
+        captured.update({"bytes": path.read_bytes(), "mime": mime, "notes": notes})
+        return object()
+
+    async def fake_run(job, make):
+        try:
+            captured["kind"] = job.kind
+            captured["first_stage"] = job.stages[0]
+            await make()
+        finally:
+            done.set()
+
+    monkeypatch.setattr(api, "ingest_finished_dish", fake_ingest)
+    monkeypatch.setattr(api, "_run", fake_run)
+    with TestClient(api.app) as client:
+        bad = client.post("/recipes/analyze", data={"kind": "recreation"},
+                          files={"file": ("fake.pdf", b"not an image", "application/pdf")})
+        big = client.post("/recipes/analyze", data={"kind": "recreation"},
+                          files={"file": ("big.jpg", b"x" * (1024 * 1024 + 1), "image/jpeg")})
+        ok = client.post("/recipes/analyze", data={"kind": "recreation", "text": "  floral and creamy  "},
+                         files={"file": ("drink.jpg", b"fake JPEG", "application/octet-stream")})
+        assert done.wait(2)
+    assert bad.status_code == 415 and big.status_code == 413 and ok.status_code == 200
+    assert captured == {
+        "kind": "recreation", "first_stage": "Looking at the finished dish",
+        "bytes": b"fake JPEG", "mime": "image/jpeg", "notes": "floral and creamy",
+    }
+    assert not list(tmp_path.iterdir())
+
+
 def test_jobs_survive_a_restart_and_interrupted_ones_say_so(monkeypatch, tmp_path):
     monkeypatch.setattr(api, "JOBS_DIR", tmp_path)
     done = api.Job(id="j_done123", kind="text", status="done", recipe={"title": "x"})

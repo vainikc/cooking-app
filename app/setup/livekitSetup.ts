@@ -1,22 +1,18 @@
 // Setup code for LiveKit React-Native
 import { registerGlobals } from '@livekit/react-native';
+import { LogBox } from 'react-native';
 import { config as rxjsConfig } from 'rxjs';
+import { isRoomStreamInterrupted } from '@/lib/interruptedStream';
 
 registerGlobals();
 
-// Hanging up while the chef is mid-sentence cuts off its live caption stream.
-// LiveKit's caption reader (components-core) doesn't handle that error, so RxJS
-// re-throws it as an uncaught error. It's expected on hang-up: ignore it.
-// Anything else still surfaces normally.
+// LogBox shouldn't cover the cooking UI for this recoverable SDK transport log.
+// The original message still appears in the dev console; other errors remain visible.
+LogBox.ignoreLogs([/^error reading from signal stream\b[\s\S]*(?:WebSocket|WS closed unexpectedly)/]);
+
+const onUnhandledError = rxjsConfig.onUnhandledError;
 rxjsConfig.onUnhandledError = (err: unknown) => {
-  const e = err as { name?: string; message?: string } | undefined;
-  if (
-    e?.name === 'DataStreamError' ||
-    /disconnected in the middle of receiving data/i.test(e?.message ?? '')
-  ) {
-    return;
-  }
-  setTimeout(() => {
-    throw err;
-  });
+  if (isRoomStreamInterrupted(err)) return;
+  if (onUnhandledError) onUnhandledError(err);
+  else throw err;
 };
