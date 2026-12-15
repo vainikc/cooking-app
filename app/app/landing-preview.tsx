@@ -39,7 +39,7 @@ const serif = Platform.select({
 
 const steps = [
   ['Pick a recipe', 'Find one here or bring one you already love.'],
-  ['Prop up your phone', 'Point the camera at the board or the stove.'],
+  ['Get your food in view', 'Any clear camera angle works.'],
   [
     'Cook together',
     'Ask for help, check your technique, and go at your own pace.',
@@ -110,8 +110,8 @@ export default function LandingPreview() {
             <Text style={styles.titleAccent}>by your side.</Text>
           </Text>
           <Text style={styles.lede}>
-            Prop up your phone. Get step-by-step help from a chef that can see
-            what you’re cooking.
+            Show what you’re making. Get step-by-step help from a chef that can
+            see what you’re cooking.
           </Text>
           <View style={styles.actions}>
             <Pressable

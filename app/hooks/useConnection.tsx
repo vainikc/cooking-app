@@ -1,6 +1,7 @@
 import { TokenSource } from 'livekit-client';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { SessionProvider, useSession } from '@livekit/components-react';
+import { markCookSignalClosing, markCookSignalOpening } from '@/lib/cookSignalClose';
 
 // Both values come from the app's ".env" file (see README).
 // The token server lets the phone join a LiveKit call without holding any
@@ -53,6 +54,7 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
     void teardown.current
       .then(() => {
         if (!controller.signal.aborted) {
+          markCookSignalOpening();
           return startSession({
             signal: controller.signal,
             tracks: { microphone: { enabled: false } },
@@ -69,13 +71,23 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
   }, [startSession]);
 
   const disconnect = useCallback(() => {
+    markCookSignalClosing();
     pendingStart.current?.abort();
     pendingStart.current = null;
     setIsConnectionActive(false);
     setConnectionError(null);
-    teardown.current = teardown.current.then(endSession).catch((error) => {
-      console.warn('Cooking call could not close cleanly', error);
-    });
+    teardown.current = teardown.current
+      .then(async () => {
+        markCookSignalClosing();
+        try {
+          await endSession();
+        } finally {
+          markCookSignalClosing();
+        }
+      })
+      .catch((error) => {
+        console.warn('Cooking call could not close cleanly', error);
+      });
   }, [endSession]);
 
   const value = useMemo(

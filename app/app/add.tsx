@@ -25,7 +25,9 @@ import {
 } from '@/components/ds';
 import {
   startAnalysis,
+  UPLOAD_LIMITS,
   uploadProblem,
+  youtubeClipProblem,
   UploadFile,
   UploadKind,
 } from '@/lib/api';
@@ -47,12 +49,25 @@ type Option = {
   fg: string;
 };
 
+function linkKind(value: string): 'youtube' | 'social' | 'web' {
+  try {
+    const text = value.trim();
+    const { hostname } = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+    const host = hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+    if (['youtube.com', 'youtu.be', 'music.youtube.com'].includes(host)) return 'youtube';
+    if (['tiktok.com', 'instagram.com'].some((domain) => host === domain || host.endsWith(`.${domain}`))) return 'social';
+  } catch {
+    // Incomplete entry; the server validates the submitted URL.
+  }
+  return 'web';
+}
+
 const OPTIONS: Option[] = [
   {
     kind: 'link',
     icon: 'link',
     title: 'Link',
-    sub: 'A recipe website, YouTube, TikTok or Instagram',
+    sub: 'A recipe website or a short YouTube section',
     tone: color.tagCarb,
     fg: color.text,
   },
@@ -68,7 +83,7 @@ const OPTIONS: Option[] = [
     kind: 'video',
     icon: 'movie',
     title: 'Video',
-    sub: 'A cooking video you saved',
+    sub: 'A saved cooking clip, up to 2 minutes',
     tone: color.secondaryContainer,
     fg: color.onSecondaryContainer,
   },
@@ -105,6 +120,10 @@ export default function AddRecipe() {
   );
   const [dishNotes, setDishNotes] = useState('');
   const [url, setUrl] = useState('');
+  const [clipStart, setClipStart] = useState('');
+  const [clipEnd, setClipEnd] = useState('2:00');
+  const source = linkKind(url);
+  const clipProblem = source === 'youtube' ? youtubeClipProblem(clipStart, clipEnd) : null;
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const options = showRecreation
@@ -143,7 +162,7 @@ export default function AddRecipe() {
     const opts: ImagePicker.ImagePickerOptions = {
       mediaTypes: kind === 'video' ? ['videos'] : ['images'],
       quality: 0.9,
-      videoMaxDuration: 15 * 60, // recording stops at the upload limit
+      videoMaxDuration: UPLOAD_LIMITS.videoSeconds,
     };
     let res: ImagePicker.ImagePickerResult;
     if (source === 'camera') {
@@ -166,7 +185,7 @@ export default function AddRecipe() {
     );
     if (problem)
       return Alert.alert(
-        kind === 'video' ? 'Video too long' : 'Too big',
+        kind === 'video' ? 'Choose a shorter clip' : 'Too big',
         problem
       );
     const file = {
@@ -270,21 +289,61 @@ export default function AddRecipe() {
                 <Card style={styles.inline}>
                   <TextField
                     value={url}
-                    onChangeText={setUrl}
+                    onChangeText={(next) => {
+                      if (next.trim() !== url.trim()) {
+                        setClipStart('');
+                        setClipEnd('2:00');
+                      }
+                      setUrl(next);
+                    }}
                     placeholder="https://"
                     autoCapitalize="none"
                     autoCorrect={false}
                     keyboardType="url"
                     autoFocus
                   />
-                  <Button
-                    title="Read recipe"
+                  {source === 'youtube' && (
+                    <View style={{ gap: space.sm }}>
+                      <Txt v="bodyMd" c={color.textMuted}>
+                        Pick up to 2 minutes that include the recipe steps and amounts.
+                      </Txt>
+                      <View style={styles.clipFields}>
+                        <View style={{ flex: 1 }}>
+                          <TextField label="Start (m:ss)" placeholder="0:00" value={clipStart}
+                            onChangeText={setClipStart} autoCorrect={false} maxLength={7} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <TextField label="End (m:ss)" placeholder="2:00" value={clipEnd}
+                            onChangeText={setClipEnd} autoCorrect={false} maxLength={7} />
+                        </View>
+                      </View>
+                      {clipProblem && <Txt v="bodyMd" c={color.textMuted}>{clipProblem}</Txt>}
+                    </View>
+                  )}
+                  {source === 'social' ? (
+                    <>
+                      <Txt v="bodyMd" c={color.textMuted}>
+                        Use a saved clip to import a TikTok or Instagram recipe. Videos must be 2 minutes or less.
+                      </Txt>
+                      <Button title="Choose a video" icon="movie" full disabled={busy}
+                        onPress={() => { Keyboard.dismiss(); chooseMedia('video'); }} />
+                      <Button title="Paste recipe text" variant="secondary" full disabled={busy}
+                        onPress={() => setOpen('text')} />
+                    </>
+                  ) : <Button
+                    title={source === 'youtube' ? 'Read selected section' : 'Read recipe'}
                     icon="arrow_forward"
                     full
-                    onPress={() => submit('link', { url })}
-                    disabled={!url.trim()}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      void submit('link', {
+                        url: url.trim(),
+                        clip: source === 'youtube' ? { start: clipStart.trim(), end: clipEnd.trim() } : undefined,
+                      });
+                    }}
+                    disabled={!url.trim() || !!clipProblem}
                     loading={busy}
-                  />
+                  />}
                 </Card>
               )}
               {open === 'text' && o.kind === 'text' && (
@@ -383,5 +442,6 @@ const styles = StyleSheet.create({
     backgroundColor: color.card,
   },
   inline: { marginTop: space.sm, gap: space.md },
+  clipFields: { flexDirection: 'row', gap: space.sm },
   photoPreview: { width: '100%', height: 160, borderRadius: radius.lg },
 });

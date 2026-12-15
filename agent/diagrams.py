@@ -398,6 +398,20 @@ async def generate_with_gate(client: genai.Client, t: Target, job: str, category
     }
 
 
+def _core_gate_results(core_refs: list[dict]) -> list[dict]:
+    return [
+        {"diagram_id": r["diagram_id"], "kind": "technique", "target": r["for"], "source": "core",
+         "passed": True, "attempts": 0, "checks": [{"name": "core library (hand-reviewed)", "ok": True}]}
+        for r in core_refs
+    ]
+
+
+def built_in_diagrams_for_recipe(recipe: dict) -> tuple[list[dict], list[dict]]:
+    """Return ready-to-use technique diagrams with no generation or rendering."""
+    _, core_refs = plan_targets(recipe)
+    return core_refs, _core_gate_results(core_refs)
+
+
 async def diagrams_for_recipe(client: genai.Client, recipe: dict, job: str) -> tuple[list[dict], list[dict], list[dict]]:
     """Returns (passed_specs, diagram_refs_for_recipe, gate_results)."""
     to_generate, core_refs = plan_targets(recipe)
@@ -423,11 +437,7 @@ async def diagrams_for_recipe(client: genai.Client, recipe: dict, job: str) -> t
             })
     if pending:
         logger.info("diagram stage hit its %ss budget; dropped %d unfinished", STAGE_BUDGET_S, len(pending))
-    gate_results = [
-        {"diagram_id": r["diagram_id"], "kind": "technique", "target": r["for"], "source": "core",
-         "passed": True, "attempts": 0, "checks": [{"name": "core library (hand-reviewed)", "ok": True}]}
-        for r in core_refs
-    ] + list(results)
+    gate_results = _core_gate_results(core_refs) + results
     passed = [r["spec"] for r in results if r["passed"]]
     refs = core_refs + [
         {"diagram_id": r["diagram_id"], "kind": r["kind"], "for": r["target"]} for r in results if r["passed"]

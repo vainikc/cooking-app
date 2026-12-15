@@ -17,13 +17,7 @@ import type { DiagramSpec } from '@shared/types/diagram';
 import { useAnimatedValue } from '@/lib/useAnimatedValue';
 
 import { HoloDiagramCard } from '@/components/DiagramView';
-import {
-  FRAME_LABEL,
-  PROP_OPTIONS,
-  SetupDiagram,
-  SPOT_TEXT,
-  StepLocation,
-} from '@/components/cook/SetupDiagram';
+import { PROP_OPTIONS, SetupDiagram, StepLocation } from '@/components/cook/SetupDiagram';
 import type { CameraSetup } from '@/lib/profile';
 import {
   BackButton,
@@ -79,11 +73,11 @@ function EdgeShade({ top }: { top: boolean }) {
 
 export function LiveOverlay(props: {
   recipeTitle: string;
-  prep: boolean; // show the "prop your phone" preparation state
+  prep: boolean; // show the camera preview before starting
   starting?: boolean; // "I'm set up" tapped, waiting for the assistant
   error?: { message: string; detail: string } | null; // recipe couldn't be loaded
   onRetry?: () => void;
-  setupLocation?: StepLocation; // where step 1 happens -> suggested phone spot
+  setupLocation?: StepLocation; // illustration only; no prescribed camera spot
   camera?: CameraSetup; // how the phone is propped (remembered)
   onCameraChange?: (c: CameraSetup) => void;
   connected: boolean;
@@ -167,7 +161,7 @@ export function LiveOverlay(props: {
                 <View style={styles.frame}>
                   <View style={styles.frameLabel}>
                     <Txt v="labelMd" c={color.holoGlow}>
-                      {FRAME_LABEL[location]}
+                      Keep your work in view
                     </Txt>
                   </View>
                 </View>
@@ -223,12 +217,12 @@ export function LiveOverlay(props: {
                         </Txt>
                       )}
                       <Txt v="labelSm" c={color.textMuted}>
-                        {camera === 'hold' ? 'NO PROP NEEDED' : 'BEST SPOT'}
+                        {camera === 'hold' ? 'SHOW ME AS YOU GO' : 'ANY CLEAR ANGLE WORKS'}
                       </Txt>
                       <Txt v="titleMd">
                         {camera === 'hold'
-                          ? 'Keep me handy and hold me up when I ask'
-                          : SPOT_TEXT[location]}
+                          ? 'Hold it up when you want to show me something'
+                          : 'Point your camera at what you’re making'}
                       </Txt>
                     </View>
                   </View>
@@ -255,8 +249,8 @@ export function LiveOverlay(props: {
                   </View>
                   <Txt v="bodyMd" c={color.textMuted}>
                     {camera === 'hold'
-                      ? 'I’ll ask to see things only at check-ins. '
-                      : 'Take your time framing it. '}
+                      ? 'You can set the phone down when you need both hands. '
+                      : 'Keep the phone wherever you have a clear view. '}
                     Say &quot;I&apos;m ready&quot; or tap below to start{' '}
                     {props.recipeTitle
                       ? `the ${props.recipeTitle.toLowerCase()}`

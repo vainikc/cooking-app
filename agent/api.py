@@ -10,7 +10,6 @@ import dataclasses
 import json
 import logging
 import mimetypes
-import struct
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -24,11 +23,12 @@ from google import genai
 import costs
 import schemas
 from analyze import AnalysisError, analyze, safe_filename
-from diagrams import diagrams_for_recipe, sketch
-from config import UPLOADS
+from diagrams import built_in_diagrams_for_recipe, diagrams_for_recipe, sketch
+from config import MAX_VIDEO_SECONDS, UPLOADS
 from gen import make_client
-from ingest import IngestError, Ingested, ingest_file, ingest_finished_dish, ingest_idea, ingest_link, ingest_text
+from ingest import IngestError, Ingested, ingest_file, ingest_finished_dish, ingest_idea, ingest_link, ingest_text, youtube_clip
 from pantry import PantryError, suggest as pantry_suggest
+from video_duration import movie_duration_seconds
 
 load_dotenv(".env.local")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -49,38 +49,14 @@ def client() -> genai.Client:
 # Upload limits (friendly messages; the phone checks the same limits first)
 # ---------------------------------------------------------------------------
 MAX_UPLOAD_MB = {"video": 200, "pdf": 30, "photo": 25}
-MAX_VIDEO_MIN = 15
+VIDEO_FILE_TYPES = {".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv", ".mpeg", ".mpg",
+                    ".3gp", ".3g2", ".ts", ".mts", ".m2ts", ".wmv", ".flv"}
 
 
 def too_big_message(kind: str) -> str:
     if kind == "video":
-        return f"That video's too big. Try one under {MAX_VIDEO_MIN} minutes."
+        return f"That video's too big. Choose a video up to {MAX_UPLOAD_MB[kind]} MB."
     return f"That {'PDF' if kind == 'pdf' else 'photo'} is too big. Try one under {MAX_UPLOAD_MB[kind]} MB."
-
-
-def video_minutes(path: Path) -> float | None:
-    """Length of an MP4/MOV video from its 'mvhd' header (iPhone videos are
-    MOV). None if it can't be read; then only the size limit applies."""
-    try:
-        size = path.stat().st_size
-        with path.open("rb") as f:
-            # the header ('moov') is either near the start or at the very end
-            for start in (0, max(0, size - 8 * 1024 * 1024)):
-                f.seek(start)
-                data = f.read(8 * 1024 * 1024)
-                i = data.find(b"mvhd")
-                if i < 0 or i + 32 > len(data):
-                    continue
-                version = data[i + 4]
-                if version == 1:
-                    timescale, duration = struct.unpack(">IQ", data[i + 24 : i + 36])
-                else:
-                    timescale, duration = struct.unpack(">II", data[i + 16 : i + 24])
-                if timescale:
-                    return duration / timescale / 60
-    except Exception:  # noqa: BLE001
-        logger.warning("could not read video length of %s", path.name)
-    return None
 
 
 # ---------------------------------------------------------------------------
@@ -90,6 +66,7 @@ def video_minutes(path: Path) -> float | None:
 JOBS_DIR = Path(__file__).parent / "data" / "jobs"
 JOB_KEEP_DAYS = 7
 STAGES = ["Reading recipe", "Organizing steps and check-ins", "Sketching diagrams", "Final check"]
+VIDEO_STAGES = ["Reading video", "Extracting ingredients and steps", "Final check"]
 
 
 @dataclass
@@ -173,19 +150,31 @@ cleanup_old_jobs()
 async def _run(job: Job, make_ingested) -> None:
     ing: Ingested | None = None
     try:
+        started = time.monotonic()
         job.stage = 0
         save_job(job)
         ing = await make_ingested()
+        ingested_at = time.monotonic()
+        # Preserve full audio/video extraction, but don't hold the recipe behind
+        # custom illustrations. The live chef can still sketch on request.
+        video_import = job.kind == "video" or ing.source.get("type") == "youtube"
+        if video_import and job.stages == STAGES:
+            job.stages = list(VIDEO_STAGES)
         if job.profile:
             ing.hints.append(_profile_hint(job.profile))
         job.stage = 1
         save_job(job)
         recipe = await analyze(client(), ing, job.id)
+        analyzed_at = time.monotonic()
         job.stage = 2
         save_job(job)
-        specs, refs, gate_results = await diagrams_for_recipe(client(), recipe, job.id)
-        job.stage = 3
-        save_job(job)
+        if video_import:
+            specs = []
+            refs, gate_results = built_in_diagrams_for_recipe(recipe)
+        else:
+            specs, refs, gate_results = await diagrams_for_recipe(client(), recipe, job.id)
+            job.stage = 3
+            save_job(job)
         recipe["diagrams"] = refs
         problems = schemas.errors("recipe", recipe)
         if problems:  # should never happen; refs are built by us
@@ -194,20 +183,23 @@ async def _run(job: Job, make_ingested) -> None:
         job.diagrams, job.gate_results = specs, gate_results
         job.recipe = recipe
         job.status = "done"
+        logger.info("job %s timing: ingest %.1fs, extract %.1fs, finish %.1fs (%s diagrams)",
+                    job.id, ingested_at - started, analyzed_at - ingested_at,
+                    time.monotonic() - analyzed_at, "built-in" if video_import else "standard")
     except (IngestError, AnalysisError) as e:
         job.status, job.error = "error", str(e)
     except Exception:
         logger.exception("job %s crashed", job.id)
         job.status, job.error = "error", "Something went wrong on our side. Please try again."
     finally:
+        job.finished = time.time()
+        save_job(job)  # persist the result before waiting for remote file cleanup
+        logger.info("job %s %s in %.1fs cost $%.4f", job.id, job.status, job.finished - job.created, costs.job_total(job.id))
         for name in ing.uploaded_files if ing else []:  # also clean up when analysis fails
             try:
                 await client().aio.files.delete(name=name)
             except Exception:  # noqa: BLE001
                 logger.warning("could not delete uploaded file %s", name)
-        job.finished = time.time()
-        save_job(job)
-        logger.info("job %s %s in %.1fs cost $%.4f", job.id, job.status, job.finished - job.created, costs.job_total(job.id))
 
 
 def _parse_profile(raw: str | None) -> dict | None:
@@ -251,16 +243,26 @@ async def start_analysis(
     text: str | None = Form(None),
     profile: str | None = Form(None, description="JSON: diets, allergies, dislikes, skill"),
     file: UploadFile | None = File(None),
+    clip_start: str | None = Form(None),
+    clip_end: str | None = Form(None),
 ):
     job = Job(id=f"j_{uuid.uuid4().hex[:10]}", kind=kind)
     job.profile = _parse_profile(profile)
     if kind == "recreation":
         job.stages = ["Looking at the finished dish", "Writing a suggested recipe", "Sketching diagrams", "Final check"]
+    elif kind == "video":
+        job.stages = list(VIDEO_STAGES)
 
     if kind == "link":
         if not url:
             raise HTTPException(400, "Paste a link first.")
-        make = lambda: ingest_link(url)  # noqa: E731
+        try:
+            clip = youtube_clip(url, clip_start, clip_end)
+        except IngestError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        if clip:
+            job.stages = ["Reading selected video section", *VIDEO_STAGES[1:]]
+        make = lambda: ingest_link(url, clip)  # noqa: E731
     elif kind == "idea":
         if not text:
             raise HTTPException(400, "Pick a recipe idea first.")
@@ -276,6 +278,8 @@ async def start_analysis(
         mime = file.content_type
         if not mime or mime == "application/octet-stream":
             mime = mimetypes.guess_type(name)[0] or "application/octet-stream"
+        if kind != "video" and (mime.startswith("video/") or Path(name).suffix.lower() in VIDEO_FILE_TYPES):
+            raise HTTPException(415, "Use Video to add a clip that's 2 minutes or less.")
         if kind == "recreation" and not mime.startswith("image/"):
             raise HTTPException(415, "Choose a photo of a finished dish or drink.")
         path = UPLOADS / f"{job.id}_{name}"
@@ -293,12 +297,15 @@ async def start_analysis(
             logger.info("upload rejected: %s over %s MB", kind, MAX_UPLOAD_MB[limit_kind])
             raise HTTPException(413, too_big_message(limit_kind))
         if kind == "video":
-            minutes = video_minutes(path)
-            if minutes is not None and minutes > MAX_VIDEO_MIN:
+            seconds = movie_duration_seconds(path)
+            if seconds is None:
                 path.unlink(missing_ok=True)
-                logger.info("upload rejected: video is %.1f min", minutes)
+                raise HTTPException(415, "We couldn't verify this video's length. Choose an MP4 or MOV that's 2 minutes or less.")
+            if seconds > MAX_VIDEO_SECONDS:
+                path.unlink(missing_ok=True)
+                logger.info("upload rejected: video is %.1fs", seconds)
                 raise HTTPException(
-                    413, f"That video's too long ({round(minutes)} min). Try one under {MAX_VIDEO_MIN} minutes."
+                    413, "That video's too long. Trim it to 2 minutes or less and try again."
                 )
         if kind == "pdf":
             mime = "application/pdf"

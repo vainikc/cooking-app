@@ -1,5 +1,4 @@
-// Simple side-view line drawing for the camera setup card: where the phone
-// goes (behind the board / beside the stove...), tilted down, and what holds it.
+// An example of framing the work area, not a required spot for the phone.
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import type { CameraSetup } from '@/lib/profile';
 import { color } from '@/theme';
@@ -210,22 +209,6 @@ export function SetupDiagram({
     </Svg>
   );
 }
-
-export const SPOT_TEXT: Record<StepLocation, string> = {
-  board: 'Behind your cutting board, tilted down',
-  stove: 'Beside the stove at the back, angled at the pan',
-  oven: 'On the counter next to the oven',
-  sink: 'On the counter next to the sink',
-  other: 'Somewhere it can see your counter',
-};
-
-export const FRAME_LABEL: Record<StepLocation, string> = {
-  board: 'Cutting board in view',
-  stove: 'Pan in view',
-  oven: 'Oven door in view',
-  sink: 'Sink in view',
-  other: 'Counter in view',
-};
 
 export const PROP_OPTIONS: { id: CameraSetup; label: string }[] = [
   { id: 'stand', label: 'Phone stand' },

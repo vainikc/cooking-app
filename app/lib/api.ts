@@ -5,14 +5,14 @@ import type { GateResult } from './diagrams';
 
 import Constants from 'expo-constants';
 import { fetch as expoFetch } from 'expo/fetch';
-import { File } from 'expo-file-system';
+import { File, UploadType } from 'expo-file-system';
 
 // During development the app loads its code from your Mac (e.g. "192.168.1.3:8081"),
 // and the recipe server runs on the same Mac on port 8787. Using that host means
 // the app follows your Mac's Wi-Fi address automatically when it changes.
-// EXPO_PUBLIC_API_URL is only the fallback (and what a real deployment would use).
+// An explicit EXPO_PUBLIC_API_URL also lets a trial use a different recipe server.
 const DEV_HOST = Constants.expoConfig?.hostUri?.split(':')[0];
-const API_URL = (DEV_HOST ? `http://${DEV_HOST}:8787` : (process.env.EXPO_PUBLIC_API_URL ?? '')).replace(/\/$/, '');
+const API_URL = (process.env.EXPO_PUBLIC_API_URL?.trim() || (DEV_HOST ? `http://${DEV_HOST}:8787` : '')).replace(/\/$/, '');
 
 export type JobStatus = {
   job_id: string;
@@ -36,7 +36,22 @@ export function apiConfigured() {
 }
 
 /** Same limits as the server (agent/api.py), checked before uploading. */
-export const UPLOAD_LIMITS = { videoMB: 200, videoMin: 15, pdfMB: 30, photoMB: 25 };
+export const UPLOAD_LIMITS = { videoMB: 200, videoSeconds: 120, pdfMB: 30, photoMB: 25 };
+
+function timestampSeconds(value: string): number | null {
+  if (/^[0-9]{1,6}$/.test(value)) return Number(value);
+  const match = /^([0-9]{1,4}):([0-5][0-9])$/.exec(value);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+export function youtubeClipProblem(startText: string, endText: string): string | null {
+  const start = timestampSeconds(startText.trim() || '0');
+  const end = timestampSeconds(endText.trim());
+  if (start === null || end === null) return 'Enter times like 0:30 or 2:30.';
+  if (end <= start) return 'The end time needs to be after the start time.';
+  if (end - start > UPLOAD_LIMITS.videoSeconds) return 'Choose a section that is 2 minutes or less.';
+  return null;
+}
 
 /** A friendly message if this file is over the limits, else null. */
 export function uploadProblem(
@@ -46,11 +61,10 @@ export function uploadProblem(
 ): string | null {
   const mb = (sizeBytes ?? 0) / (1024 * 1024);
   if (kind === 'video') {
-    const min = (durationMs ?? 0) / 60000;
-    if (min > UPLOAD_LIMITS.videoMin)
-      return `That video's too long (${Math.round(min)} min). Try one under ${UPLOAD_LIMITS.videoMin} minutes.`;
+    if ((durationMs ?? 0) > UPLOAD_LIMITS.videoSeconds * 1000)
+      return "That video's too long. Trim it to 2 minutes or less and try again.";
     if (mb > UPLOAD_LIMITS.videoMB)
-      return `That video's too big. Try one under ${UPLOAD_LIMITS.videoMin} minutes.`;
+      return `That video's too big. Choose a video under ${UPLOAD_LIMITS.videoMB} MB.`;
   }
   if (kind === 'pdf' && mb > UPLOAD_LIMITS.pdfMB)
     return `That PDF is too big. Try one under ${UPLOAD_LIMITS.pdfMB} MB.`;
@@ -73,53 +87,99 @@ async function check(res: Pick<Response, 'ok' | 'status' | 'json'>) {
   return res.json();
 }
 
-function photoForUpload(uri: string): File {
-  let photo: File;
+function localFileForUpload(kind: 'photo' | 'video' | 'pdf', uri: string): File {
+  let file: File;
+  let size: number;
   try {
-    photo = new File(uri);
-    if (!photo.exists || !photo.size) throw new Error('Empty or unreadable photo');
+    file = new File(uri);
+    size = file.size;
+    if (!file.exists || !size) throw new Error('Empty or unreadable file');
   } catch {
-    throw new Error("Couldn't read that photo. Select it again from your library or take a new one.");
+    const label = kind === 'pdf' ? 'PDF' : kind;
+    throw new Error(`Couldn't read that ${label}. Make sure it's downloaded to your device and select it again.`);
   }
-  const problem = uploadProblem('photo', photo.size);
+  const problem = uploadProblem(kind, size);
   if (problem) throw new Error(problem);
-  return photo;
+  return file;
 }
 
-async function postUpload(path: string, form: FormData, supportsExpoFetch: boolean) {
-  let res: Pick<Response, 'ok' | 'status' | 'json'>;
+async function sendUpload<T>(send: () => Promise<T>, kind: UploadKind): Promise<T> {
   try {
-    const request = supportsExpoFetch ? expoFetch : fetch;
-    res = await request(`${API_URL}${path}`, { method: 'POST', body: form });
+    return await send();
   } catch {
     if (await getHealth().catch(() => false)) {
-      throw new Error("The recipe server is reachable, but the upload didn't go through. Try again with a smaller photo or a screenshot.");
+      const next = kind === 'video'
+        ? 'Keep the app open and try again. If it still fails, try a shorter video saved on this device.'
+        : kind === 'photo' || kind === 'recreation'
+          ? 'Try a smaller photo or a screenshot.'
+          : kind === 'pdf'
+            ? 'Try a smaller PDF saved on this device.'
+            : 'Try submitting it again.';
+      throw new Error(`The recipe server is reachable, but the upload didn't go through. ${next}`);
     }
     throw new Error("Can't reach the recipe server. Is it running on your Mac, on the same Wi-Fi?");
   }
+}
+
+async function postUpload(path: string, form: FormData, kind: UploadKind) {
+  const res = await sendUpload(
+    () => expoFetch(`${API_URL}${path}`, { method: 'POST', body: form }),
+    kind
+  );
   return check(res);
 }
 
 export async function startAnalysis(
   kind: UploadKind,
-  input: { url?: string; text?: string; file?: UploadFile; profile?: object }
+  input: {
+    url?: string;
+    text?: string;
+    file?: UploadFile;
+    profile?: object;
+    clip?: { start: string; end: string };
+  }
 ): Promise<string> {
   if (!apiConfigured()) throw new Error('Server address missing: set EXPO_PUBLIC_API_URL in app/.env');
+  const fields: Record<string, string> = { kind };
+  if (input.url) fields.url = input.url;
+  if (input.text) fields.text = input.text;
+  if (input.profile) fields.profile = JSON.stringify(input.profile);
+  if (input.clip) {
+    fields.clip_start = input.clip.start;
+    fields.clip_end = input.clip.end;
+  }
+
+  if (input.file && !input.file.blob && (kind === 'video' || kind === 'pdf')) {
+    const file = localFileForUpload(kind, input.file.uri);
+    const mimeType = file.type.startsWith('video/') ? file.type : input.file.mimeType;
+    // Hand large files to the platform's uploader instead of constructing a
+    // React Native fetch URI part or loading the video bytes into JavaScript.
+    const result = await sendUpload(
+      () => file.upload(`${API_URL}/recipes/analyze`, {
+        uploadType: UploadType.MULTIPART,
+        fieldName: 'file',
+        mimeType,
+        parameters: fields,
+        sessionType: 'foreground',
+      }),
+      kind
+    );
+    const body = await check({
+      ok: result.status >= 200 && result.status < 300,
+      status: result.status,
+      json: async () => JSON.parse(result.body),
+    });
+    return body.job_id as string;
+  }
+
   const form = new FormData();
-  form.append('kind', kind);
-  if (input.url) form.append('url', input.url);
-  if (input.text) form.append('text', input.text);
-  if (input.profile) form.append('profile', JSON.stringify(input.profile));
-  const sendsPhoto = kind === 'photo' || kind === 'recreation';
+  for (const [name, value] of Object.entries(fields)) form.append(name, value);
   if (input.file?.blob) {
     form.append('file', input.file.blob, input.file.name);
-  } else if (sendsPhoto && input.file) {
-    form.append('file', photoForUpload(input.file.uri));
   } else if (input.file) {
-    // Keep sending larger videos and PDFs through the native URI-based upload path.
-    form.append('file', { uri: input.file.uri, name: input.file.name, type: input.file.mimeType } as any);
+    form.append('file', localFileForUpload('photo', input.file.uri));
   }
-  const body = await postUpload('/recipes/analyze', form, sendsPhoto || !input.file || !!input.file.blob);
+  const body = await postUpload('/recipes/analyze', form, kind);
   return body.job_id as string;
 }
 
@@ -159,8 +219,8 @@ export type PantryResult = { ingredients: string[]; unclear: string | null; idea
 export async function pantrySuggest(photos: { uri: string }[], profile?: object, extra?: string[]): Promise<PantryResult> {
   if (!apiConfigured()) throw new Error('Server address missing: set EXPO_PUBLIC_API_URL in app/.env');
   const form = new FormData();
-  photos.forEach((p) => form.append('photos', photoForUpload(p.uri)));
+  photos.forEach((p) => form.append('photos', localFileForUpload('photo', p.uri)));
   if (profile) form.append('profile', JSON.stringify(profile));
   if (extra?.length) form.append('ingredients', JSON.stringify(extra));
-  return postUpload('/pantry/suggest', form, true);
+  return postUpload('/pantry/suggest', form, 'photo');
 }

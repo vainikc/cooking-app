@@ -14,6 +14,7 @@ DATA.mkdir(exist_ok=True)
 UPLOADS = DATA / "uploads"
 UPLOADS.mkdir(exist_ok=True)
 COST_LOG = DATA / "costs.jsonl"
+MAX_VIDEO_SECONDS = 120
 
 # ---- Models ---------------------------------------------------------------
 ANALYSIS_MODEL = "gemini-3.8-flash"  # recipe extraction (text, image, PDF, video)

@@ -1,8 +1,8 @@
 """Turn each kind of input into Gemini content parts + source/attribution info.
 
-Supported: web link (JSON-LD recipe preferred, else main text), YouTube link
-(passed straight to Gemini), TikTok link (official oEmbed caption only),
-Instagram link (public page metadata only), PDF, photo, video, pasted text.
+Supported: web link (JSON-LD recipe preferred, else main text), a bounded YouTube
+clip, PDF, photo, video and pasted text. TikTok and Instagram videos must be
+uploaded as files so their duration can be verified.
 
 We never bypass logins or platform blocks. If a link doesn't give us enough,
 we say so and ask the user to save the video and upload it.
@@ -22,13 +22,12 @@ import trafilatura
 from google import genai
 from google.genai import types
 
-from config import INLINE_LIMIT_BYTES
+from config import INLINE_LIMIT_BYTES, MAX_VIDEO_SECONDS
 
 logger = logging.getLogger("ingest")
 
 SAVE_VIDEO_MSG = (
-    "We couldn't get the recipe from that link. Save the video to your phone, "
-    "then add it with “Video” instead."
+    "Use “Video” to upload a clip that's 2 minutes or less, or paste the recipe text."
 )
 USER_AGENT = "AICookingTeacher/0.1 (recipe import; +https://aicookingteacher.app)"
 
@@ -52,9 +51,9 @@ def classify_link(url: str) -> str:
     host = (urlparse(url).hostname or "").lower().removeprefix("www.").removeprefix("m.")
     if host in ("youtube.com", "youtu.be", "music.youtube.com"):
         return "youtube"
-    if host.endswith("tiktok.com"):
+    if host == "tiktok.com" or host.endswith(".tiktok.com"):
         return "tiktok"
-    if host.endswith("instagram.com"):
+    if host == "instagram.com" or host.endswith(".instagram.com"):
         return "instagram"
     return "link"
 
@@ -138,7 +137,46 @@ async def ingest_web_link(url: str) -> Ingested:
     return Ingested(parts=parts, source={"type": "link", "url": str(r.url), "attribution": attribution}, hints=hints)
 
 
-async def ingest_youtube(url: str) -> Ingested:
+def _link_url(url: str) -> str:
+    url = url.strip()
+    return url if re.match(r"^https?://", url, re.I) else "https://" + url
+
+
+def _timestamp_seconds(value: str, label: str) -> int:
+    if re.fullmatch(r"[0-9]{1,6}", value):
+        return int(value)
+    match = re.fullmatch(r"([0-9]{1,4}):([0-5][0-9])", value)
+    if match:
+        return int(match[1]) * 60 + int(match[2])
+    raise IngestError(f"Enter the {label} time as minutes:seconds, like 2:30.")
+
+
+def youtube_clip(url: str, start: str | None, end: str | None) -> tuple[int, int] | None:
+    """Enforce the video link policy before creating a job or calling Gemini."""
+    start, end = (start or "").strip(), (end or "").strip()
+    try:
+        kind = classify_link(_link_url(url))
+    except ValueError as exc:
+        raise IngestError("Check the link and try again.") from exc
+    if kind in ("tiktok", "instagram"):
+        raise IngestError("We can't verify the length of that social video link. " + SAVE_VIDEO_MSG)
+    if kind != "youtube":
+        if start or end:
+            raise IngestError("Start and end times only work with a YouTube link.")
+        return None
+    if not end:
+        raise IngestError("Enter an end time for a YouTube section that's 2 minutes or less.")
+    bounds = (_timestamp_seconds(start or "0", "start"), _timestamp_seconds(end, "end"))
+    if bounds[1] <= bounds[0]:
+        raise IngestError("The end time needs to be after the start time.")
+    if bounds[1] - bounds[0] > MAX_VIDEO_SECONDS:
+        raise IngestError("That YouTube section is too long. Choose 2 minutes or less.")
+    return bounds
+
+
+async def ingest_youtube(url: str, clip: tuple[int, int]) -> Ingested:
+    if not (0 <= clip[0] < clip[1] <= clip[0] + MAX_VIDEO_SECONDS):
+        raise IngestError("Choose a YouTube section that's 2 minutes or less.")
     title, author = "", ""
     async with httpx.AsyncClient(headers={"User-Agent": USER_AGENT}) as client:
         r = await _get(client, "https://www.youtube.com/oembed", params={"url": url, "format": "json"})
@@ -147,72 +185,30 @@ async def ingest_youtube(url: str) -> Ingested:
             title, author = meta.get("title", ""), meta.get("author_name", "")
         elif r.status_code in (401, 403, 404):
             raise IngestError("That YouTube video isn't public, so we can't read it. " + SAVE_VIDEO_MSG)
-    parts = [types.Part(file_data=types.FileData(file_uri=url))]
+    start, end = clip
+    # Set actual media bounds on the API request; URL playback offsets don't trim it.
+    metadata = types.VideoMetadata(start_offset=f"{start}s", end_offset=f"{end}s")
+    parts = [types.Part(file_data=types.FileData(file_uri=url), video_metadata=metadata)]
     hints = [f"The source is a YouTube video{f' titled “{title}”' if title else ''}. Use both what is shown and what is said."]
     attribution = f"Adapted from {author or 'a YouTube video'} on YouTube"
+    start_time, end_time = (f"{sec // 60}:{sec % 60:02d}" for sec in clip)
+    attribution += f" · {start_time}–{end_time}"
+    hints.append(
+        f"Only use the selected {start_time}–{end_time} excerpt. If it leaves out key "
+        "ingredients, amounts, or steps, flag what's missing rather than claiming it was shown."
+    )
     return Ingested(parts=parts, source={"type": "youtube", "url": url, "attribution": attribution}, hints=hints)
 
 
-def _looks_like_recipe_text(text: str) -> bool:
-    t = text.lower()
-    signals = sum(
-        bool(re.search(p, t))
-        for p in (r"\d+\s?(g|kg|ml|l|cups?|tbsp|tsp|oz|lb|grams?)\b", r"ingredients?", r"\bstep\b|\d\.", r"\bmin(ute)?s?\b")
-    )
-    return len(text) >= 150 and signals >= 2
-
-
-async def ingest_tiktok(url: str) -> Ingested:
-    # Official, public oEmbed endpoint: gives the caption (title) and author.
-    async with httpx.AsyncClient(headers={"User-Agent": USER_AGENT}) as client:
-        r = await _get(client, "https://www.tiktok.com/oembed", params={"url": url})
-    if r.status_code != 200:
-        raise IngestError(SAVE_VIDEO_MSG)
-    meta = r.json()
-    caption, author = meta.get("title", "") or "", meta.get("author_name", "") or ""
-    if not _looks_like_recipe_text(caption):
-        raise IngestError(
-            "That TikTok's caption doesn't include the full recipe (it's probably in the video itself). "
-            + SAVE_VIDEO_MSG
-        )
-    parts = [types.Part.from_text(text=f"TikTok caption by @{author}:\n{caption}")]
-    hints = ["The source is only a short-video caption; quantities and steps are likely incomplete — infer and flag them."]
-    return Ingested(
-        parts=parts,
-        source={"type": "tiktok", "url": url, "attribution": f"Adapted from @{author} on TikTok"},
-        hints=hints,
-    )
-
-
-async def ingest_instagram(url: str) -> Ingested:
-    # Only public page metadata (og:description). Instagram usually requires a
-    # login for anything more; we don't work around that.
-    async with httpx.AsyncClient(headers={"User-Agent": USER_AGENT}) as client:
-        r = await _get(client, url)
-    m = re.search(r'<meta[^>]+property="og:description"[^>]+content="([^"]*)"', r.text or "")
-    caption = (m.group(1) if m else "").replace("&quot;", '"').replace("&#039;", "'")
-    if r.status_code != 200 or not _looks_like_recipe_text(caption):
-        raise IngestError(SAVE_VIDEO_MSG)
-    parts = [types.Part.from_text(text=f"Instagram post caption:\n{caption}")]
-    hints = ["The source is only a post caption; quantities and steps are likely incomplete — infer and flag them."]
-    return Ingested(
-        parts=parts,
-        source={"type": "instagram", "url": url, "attribution": "Adapted from an Instagram post"},
-        hints=hints,
-    )
-
-
-async def ingest_link(url: str) -> Ingested:
-    url = url.strip()
-    if not re.match(r"^https?://", url):
-        url = "https://" + url
+async def ingest_link(url: str, clip: tuple[int, int] | None = None) -> Ingested:
+    url = _link_url(url)
     kind = classify_link(url)
     if kind == "youtube":
-        return await ingest_youtube(url)
-    if kind == "tiktok":
-        return await ingest_tiktok(url)
-    if kind == "instagram":
-        return await ingest_instagram(url)
+        if clip is None:
+            raise IngestError("Choose a YouTube section that's 2 minutes or less.")
+        return await ingest_youtube(url, clip)
+    if kind in ("tiktok", "instagram"):
+        raise IngestError("We can't verify the length of that social video link. " + SAVE_VIDEO_MSG)
     return await ingest_web_link(url)
 
 

@@ -1,8 +1,7 @@
 # AI Cooking Teacher
 
-Pick a recipe (our library, or add your own from a link, PDF, photo, video or text), prop up your
-phone, and cook with an AI assistant that sees you, hears you, checks your work on camera and pops
-up simple animated diagrams.
+Pick a recipe, point the camera at what you're making from any clear angle, and cook with an AI
+assistant that hears you, checks your work on camera, and shows simple animated diagrams.
 
 ```
  iPhone app (app/)                         Mac: agent/ (Python)                         Google
@@ -92,14 +91,14 @@ data; it doesn't start a native camera or chef call.
 ## How a cook works
 
 1. **Setup screen.** The phone connects and sends the recipe. The chef stays silent. The screen
-   suggests where to put the phone for step 1 (e.g. "behind your cutting board, tilted down", with
-   a drawing) and how to prop it: stand, backsplash, jar, or "I'll hold it up when needed". Your
-   choice is remembered for next time.
+   shows the camera preview so you can choose any clear angle. A stand is optional; you can hold
+   the phone up when you want to show something. Your preference is remembered for next time.
 2. **Start.** Nothing happens until you tap **I'm set up** or say "I'm ready". Then the chef
-   greets you, checks the camera view once, and the cook timer starts.
+   starts guiding you without waiting for a camera check, and the cook timer starts.
 3. **Cooking.** Ask with **"Hey Chef, …"**; follow-ups right after the chef talks don't need it.
-   "Thinking…" shows as soon as you stop talking. The chef asks you to move the phone only when the
-   recipe moves to a new spot (board → stove → oven); recipes do all board prep first where they can.
+   "Thinking…" shows as soon as you stop talking. The chef uses the view you already have, including
+   at step changes. If a visual check matters and the food isn't visible, it'll ask to see the
+   specific item once or explain what to look for yourself.
 4. **Timers** live on the phone and ring as a notification with sound, even if the app is closed or
    the phone is locked. If one went off while you were away, the chef hears about it when you return.
 5. **Dropped connection.** A "Reconnecting…" banner shows; the phone reconnects on its own and the
@@ -119,8 +118,10 @@ photo of a finished dish or drink plus optional notes and generates a suggested
 version. The app labels its measurements as suggestions, not amounts proven
 by the photo. PDF imports remain supported by the API for existing clients.
 
-Videos up to 200 MB and 15 minutes, PDFs up to 30 MB, photos up to 25 MB. The phone checks before
-uploading and the server checks again. Upload jobs are saved in `agent/data/jobs/`, so a server
+MP4/MOV videos up to 200 MB and **2 minutes**, PDFs up to 30 MB, photos up to 25 MB. For YouTube,
+select a section of no more than 2 minutes. For TikTok and Instagram, upload a saved short clip
+or paste the recipe text; their links don't give the importer a verified duration. The phone
+checks before uploading and the server checks again. Upload jobs are saved in `agent/data/jobs/`, so a server
 restart shows "interrupted, please try again" instead of losing them (cleaned up after 7 days).
 
 ## Wake word ("Hey Chef")
@@ -147,7 +148,7 @@ AI-generated ones grouped by recipe, with quality-gate pass/fail and reasons (fa
 shown during a cook). Costs tab: estimated cost per upload and per cooking session.
 
 ## Tests
-`cd agent && uv run pytest` (schemas, library recipes, core diagrams, camera stops, no fallback
+`cd agent && uv run pytest` (schemas, library recipes, core diagrams, flexible camera framing, no fallback
 recipe, upload limits and saved jobs, wake word gate).
 
 Test scripts in `agent/tools/` (run with `cd agent && uv run tools/<name>.py`, servers running):

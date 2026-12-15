@@ -333,7 +333,7 @@ const CookView = ({
     }
   }, [started, agentIdentity, repeating, localParticipant, connectionState]);
 
-  // Camera setup: suggested spot from step 1, prop choice remembered in the profile.
+  // The step informs the framing illustration only. The cook chooses the angle.
   const profile = useProfile();
   const [cameraChoice, setCameraChoice] = useState<CameraSetup | null>(null);
   const camera: CameraSetup = cameraChoice ?? profile?.cameraSetup ?? 'stand';
@@ -479,6 +479,13 @@ const CookView = ({
     const t = setTimeout(
       () => {
         if (leavingRef.current) return;
+        // The SDK may have changed state before React cleaned up this timer.
+        // Don't tear down an active reconnect or a room that has already recovered.
+        if (roomGone && room.state !== ConnectionState.Disconnected) return;
+        if (agentGone && (
+          room.state !== ConnectionState.Connected ||
+          [...room.remoteParticipants.values()].some((participant) => participant.attributes?.ready === '1')
+        )) return;
         if (retryCount.current >= 3) {
           setRecoveryFailed(true);
           return;
@@ -500,6 +507,7 @@ const CookView = ({
     connectionError,
     recoveryFailed,
     restartCall,
+    room,
   ]);
 
   // Navigating away on purpose (Finish): turn off the "End this cook?"
