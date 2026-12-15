@@ -1,0 +1,62 @@
+{
+ "cheeseburger": {
+  "name": "Cheeseburger",
+  "category": "Beef, pork and lamb",
+  "file": "images/cheeseburger.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "chicken-tikka-masala": {
+  "name": "Chicken tikka masala",
+  "category": "Chicken",
+  "file": "images/chicken-tikka-masala.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "chocolate-chip-cookies": {
+  "name": "Chocolate chip cookies",
+  "category": "Desserts",
+  "file": "images/chocolate-chip-cookies.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "fish-tacos": {
+  "name": "Fish tacos",
+  "category": "Fish and seafood",
+  "file": "images/fish-tacos.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "greek-salad": {
+  "name": "Greek salad",
+  "category": "Built-in recipes",
+  "file": "images/greek-salad.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "mango-lassi": {
+  "name": "Mango lassi",
+  "category": "Drinks",
+  "file": "images/mango-lassi.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "pad-thai": {
+  "name": "Pad Thai",
+  "category": "Pasta and noodles",
+  "file": "images/pad-thai.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "ramen": {
+  "name": "Ramen",
+  "category": "Pasta and noodles",
+  "file": "images/ramen.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "shakshuka": {
+  "name": "Shakshuka",
+  "category": "Breakfast",
+  "file": "images/shakshuka.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "spaghetti-carbonara": {
+  "name": "Spaghetti carbonara",
+  "category": "Pasta and noodles",
+  "file": "images/spaghetti-carbonara.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ }
+}
