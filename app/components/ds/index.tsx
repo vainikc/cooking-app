@@ -101,7 +101,8 @@ export function StickyFooter({ children }: { children: ReactNode }) {
 }
 
 // ---- Buttons --------------------------------------------------------------------
-type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'danger';
+// onDark: white pill for dark screens (the live cooking view)
+type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'danger' | 'onDark';
 export function Button({
   title,
   onPress,
@@ -124,11 +125,13 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const fg =
-    variant === 'secondary'
-      ? color.text
-      : variant === 'tertiary'
-        ? color.onTertiaryContainer
-        : color.onPrimary;
+    variant === 'onDark'
+      ? '#1B1F23'
+      : variant === 'secondary'
+        ? color.text
+        : variant === 'tertiary'
+          ? color.onTertiaryContainer
+          : color.onPrimary;
   return (
     <Pressable
       onPress={onPress}
@@ -144,6 +147,10 @@ export function Button({
           pressed && { backgroundColor: color.tile },
         ],
         variant === 'tertiary' && { backgroundColor: color.tertiaryContainer },
+        variant === 'onDark' && {
+          backgroundColor: '#FFFFFF',
+          opacity: pressed ? 0.85 : 1,
+        },
         variant === 'danger' && {
           backgroundColor: color.error,
           opacity: pressed ? 0.9 : 1,

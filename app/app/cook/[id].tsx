@@ -482,10 +482,14 @@ const CookView = ({
         // The SDK may have changed state before React cleaned up this timer.
         // Don't tear down an active reconnect or a room that has already recovered.
         if (roomGone && room.state !== ConnectionState.Disconnected) return;
-        if (agentGone && (
-          room.state !== ConnectionState.Connected ||
-          [...room.remoteParticipants.values()].some((participant) => participant.attributes?.ready === '1')
-        )) return;
+        if (
+          agentGone &&
+          (room.state !== ConnectionState.Connected ||
+            [...room.remoteParticipants.values()].some(
+              (participant) => participant.attributes?.ready === '1'
+            ))
+        )
+          return;
         if (retryCount.current >= 3) {
           setRecoveryFailed(true);
           return;
@@ -545,6 +549,15 @@ const CookView = ({
     }
     setLeaving(true);
   }, [connection, router, recipe]);
+
+  // Finish is one big button near messy hands: confirm before ending the cook.
+  const confirmFinish = useCallback(() => {
+    if (!started) return finish();
+    Alert.alert('Finish cooking?', 'This ends the session with your chef.', [
+      { text: 'Keep cooking', style: 'cancel' },
+      { text: 'Finish', style: 'destructive', onPress: finish },
+    ]);
+  }, [started, finish]);
 
   // Leaving (back button or swipe) mid-cook asks first.
   const navigation = useNavigation();
@@ -641,7 +654,7 @@ const CookView = ({
         micOn={isMicrophoneEnabled}
         onToggleMic={toggleMic}
         onFlip={flipCamera}
-        onFinish={finish}
+        onFinish={confirmFinish}
         starting={startRequested && !started}
         error={
           missing

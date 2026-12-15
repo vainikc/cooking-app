@@ -17,7 +17,11 @@ import type { DiagramSpec } from '@shared/types/diagram';
 import { useAnimatedValue } from '@/lib/useAnimatedValue';
 
 import { HoloDiagramCard } from '@/components/DiagramView';
-import { PROP_OPTIONS, SetupDiagram, StepLocation } from '@/components/cook/SetupDiagram';
+import {
+  PROP_OPTIONS,
+  SetupDiagram,
+  StepLocation,
+} from '@/components/cook/SetupDiagram';
 import type { CameraSetup } from '@/lib/profile';
 import {
   BackButton,
@@ -190,6 +194,7 @@ export function LiveOverlay(props: {
                 </View>
                 <View style={{ alignItems: 'center' }}>
                   <Button
+                    variant="onDark"
                     title="Retry"
                     icon="refresh"
                     style={{ alignSelf: 'center' }}
@@ -217,7 +222,9 @@ export function LiveOverlay(props: {
                         </Txt>
                       )}
                       <Txt v="labelSm" c={color.textMuted}>
-                        {camera === 'hold' ? 'SHOW ME AS YOU GO' : 'ANY CLEAR ANGLE WORKS'}
+                        {camera === 'hold'
+                          ? 'SHOW ME AS YOU GO'
+                          : 'ANY CLEAR ANGLE WORKS'}
                       </Txt>
                       <Txt v="titleMd">
                         {camera === 'hold'
@@ -260,6 +267,7 @@ export function LiveOverlay(props: {
                 </View>
                 <View style={{ alignItems: 'center' }}>
                   <Button
+                    variant="onDark"
                     title={props.starting ? 'Starting…' : "I'm set up"}
                     style={{ alignSelf: 'center' }}
                     icon="play_arrow"
@@ -305,6 +313,7 @@ export function LiveOverlay(props: {
             {props.connection === 'failed' ? (
               <View style={styles.connWrap} pointerEvents="box-none">
                 <Button
+                  variant="onDark"
                   title="Connection lost · Retry"
                   icon="refresh"
                   onPress={props.onReconnect}
@@ -403,7 +412,7 @@ export function LiveOverlay(props: {
               {props.onRepeatStep && (
                 <Button
                   title="Repeat last step"
-                  variant="secondary"
+                  variant="onDark"
                   compact
                   onPress={props.onRepeatStep}
                   loading={props.repeating}
