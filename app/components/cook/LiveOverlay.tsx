@@ -90,7 +90,12 @@ export function LiveOverlay(props: {
   step: OverlayStep | null;
   timers: OverlayTimer[];
   caption: string;
-  measurement?: { ingredient: string; amount: string; servings: number; status: 'exact' | 'suggested' } | null;
+  measurement?: {
+    ingredient: string;
+    amount: string;
+    servings: number;
+    status: 'exact' | 'suggested';
+  } | null;
   onRepeatStep?: () => void;
   repeating?: boolean;
   canRepeat?: boolean;
@@ -311,42 +316,44 @@ export function LiveOverlay(props: {
                   onPress={props.onReconnect}
                 />
               </View>
-            ) : props.connection && (
-              <View style={styles.connWrap} pointerEvents="none">
-                <View
-                  style={[
-                    styles.connPill,
-                    shadow.sm,
-                    props.connection === 'back' && {
-                      backgroundColor: color.tertiaryContainer,
-                    },
-                  ]}
-                  accessibilityLiveRegion="assertive"
-                >
-                  {props.connection === 'reconnecting' ? (
-                    <ActivityIndicator size="small" color={color.white} />
-                  ) : (
-                    <Icon
-                      name="check_circle"
-                      size={16}
-                      color={color.tertiary}
-                      filled
-                    />
-                  )}
-                  <Txt
-                    v="labelLg"
-                    c={
-                      props.connection === 'back'
-                        ? color.onTertiaryContainer
-                        : color.white
-                    }
+            ) : (
+              props.connection && (
+                <View style={styles.connWrap} pointerEvents="none">
+                  <View
+                    style={[
+                      styles.connPill,
+                      shadow.sm,
+                      props.connection === 'back' && {
+                        backgroundColor: color.tertiaryContainer,
+                      },
+                    ]}
+                    accessibilityLiveRegion="assertive"
                   >
-                    {props.connection === 'reconnecting'
-                      ? 'Reconnecting… your timers keep running'
-                      : 'Back! Picking up where we were'}
-                  </Txt>
+                    {props.connection === 'reconnecting' ? (
+                      <ActivityIndicator size="small" color={color.white} />
+                    ) : (
+                      <Icon
+                        name="check_circle"
+                        size={16}
+                        color={color.tertiary}
+                        filled
+                      />
+                    )}
+                    <Txt
+                      v="labelLg"
+                      c={
+                        props.connection === 'back'
+                          ? color.onTertiaryContainer
+                          : color.white
+                      }
+                    >
+                      {props.connection === 'reconnecting'
+                        ? 'Reconnecting… your timers keep running'
+                        : 'Back! Picking up where we were'}
+                    </Txt>
+                  </View>
                 </View>
-              </View>
+              )
             )}
 
             <View style={{ flex: 1 }} pointerEvents="none" />
@@ -383,9 +390,16 @@ export function LiveOverlay(props: {
                 {!!props.caption && <CaptionCard text={props.caption} />}
               </Animated.View>
               {!!props.measurement && (
-                <View style={styles.measurement} accessibilityLiveRegion="polite">
+                <View
+                  style={styles.measurement}
+                  accessibilityLiveRegion="polite"
+                >
                   <Txt v="labelSm" c={color.textMuted}>
-                    {props.measurement.status === 'suggested' ? 'Suggested amount' : 'Recipe amount'} · {props.measurement.servings} {props.measurement.servings === 1 ? 'serving' : 'servings'}
+                    {props.measurement.status === 'suggested'
+                      ? 'Suggested amount'
+                      : 'Recipe amount'}{' '}
+                    · {props.measurement.servings}{' '}
+                    {props.measurement.servings === 1 ? 'serving' : 'servings'}
                   </Txt>
                   <Txt v="titleMd">
                     {props.measurement.amount} {props.measurement.ingredient}

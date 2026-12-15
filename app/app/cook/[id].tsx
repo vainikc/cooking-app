@@ -21,10 +21,7 @@ import {
   useRoomContext,
   VideoTrack,
 } from '@livekit/react-native';
-import {
-  TrackReference,
-  useConnectionState,
-} from '@livekit/components-react';
+import { TrackReference, useConnectionState } from '@livekit/components-react';
 import {
   ConnectionState,
   LocalVideoTrack,
@@ -196,7 +193,10 @@ const CookView = ({
       // image to read labels, instead of LiveKit's small 360p layer.
       .setCameraEnabled(
         true,
-        { facingMode: facingRef.current, resolution: VideoPresets.h720.resolution },
+        {
+          facingMode: facingRef.current,
+          resolution: VideoPresets.h720.resolution,
+        },
         { simulcast: false, videoEncoding: VideoPresets.h720.encoding }
       )
       .catch(console.warn);
@@ -268,7 +268,9 @@ const CookView = ({
     const wanted = !isMicrophoneEnabled;
     localParticipant
       .setMicrophoneEnabled(wanted)
-      .then(() => { micWanted.current = wanted; })
+      .then(() => {
+        micWanted.current = wanted;
+      })
       .catch(console.warn);
   }, [localParticipant, isMicrophoneEnabled]);
 
@@ -304,7 +306,13 @@ const CookView = ({
   const agentIdentity = assistant.agentIdentity;
   const [repeating, setRepeating] = useState(false);
   const repeatStep = useCallback(async () => {
-    if (!started || !agentIdentity || repeating || connectionState !== ConnectionState.Connected) return;
+    if (
+      !started ||
+      !agentIdentity ||
+      repeating ||
+      connectionState !== ConnectionState.Connected
+    )
+      return;
     setRepeating(true);
     try {
       const status = await localParticipant.performRpc({
@@ -313,9 +321,13 @@ const CookView = ({
         payload: '',
         responseTimeout: 3000,
       });
-      if (status === 'not_ready') Alert.alert('Chef isn’t ready', 'Try repeating the step in a moment.');
+      if (status === 'not_ready')
+        Alert.alert('Chef isn’t ready', 'Try repeating the step in a moment.');
     } catch {
-      Alert.alert('Couldn’t repeat the step', 'Try again once the chef reconnects.');
+      Alert.alert(
+        'Couldn’t repeat the step',
+        'Try again once the chef reconnects.'
+      );
     } finally {
       setRepeating(false);
     }
@@ -345,7 +357,13 @@ const CookView = ({
     [agentIdentity, localParticipant]
   );
   useEffect(() => {
-    if (!startRequested || started || !agentIdentity || connectionState !== ConnectionState.Connected) return;
+    if (
+      !startRequested ||
+      started ||
+      !agentIdentity ||
+      connectionState !== ConnectionState.Connected
+    )
+      return;
     let cancelled = false;
     const tryStart = (attempt: number) => {
       localParticipant
@@ -357,7 +375,8 @@ const CookView = ({
         .catch((e) => {
           console.warn('begin_cook failed', e);
           if (cancelled) return;
-          if (attempt < 5) setTimeout(() => !cancelled && tryStart(attempt + 1), 1000);
+          if (attempt < 5)
+            setTimeout(() => !cancelled && tryStart(attempt + 1), 1000);
           else setStartRequested(false);
         });
     };
@@ -365,7 +384,14 @@ const CookView = ({
     return () => {
       cancelled = true;
     };
-  }, [startRequested, started, agentIdentity, localParticipant, camera, connectionState]);
+  }, [
+    startRequested,
+    started,
+    agentIdentity,
+    localParticipant,
+    camera,
+    connectionState,
+  ]);
 
   // Cook duration counts from when the cook actually started (the start
   // trigger), or from the original start when resuming.
@@ -430,17 +456,22 @@ const CookView = ({
     const t = setTimeout(() => setBackBanner(false), 2500);
     return () => clearTimeout(t);
   }, [reconnecting]);
+  // Recovered (connected with the assistant back): clear the failure state.
+  if (
+    recoveryFailed &&
+    connectionState === ConnectionState.Connected &&
+    agentHere
+  )
+    setRecoveryFailed(false);
   // The room is gone, or the assistant left and didn't come back: start a
   // fresh session (a new assistant joins and resumes from saved progress).
   useEffect(() => {
     if (connectionState === ConnectionState.Connected) {
       hadRoom.current = true;
-      if (agentHere) {
-        retryCount.current = 0;
-        setRecoveryFailed(false);
-      }
+      if (agentHere) retryCount.current = 0;
     }
-    if ((!started && !hadRoom.current) || leavingRef.current || recoveryFailed) return;
+    if ((!started && !hadRoom.current) || leavingRef.current || recoveryFailed)
+      return;
     const roomGone = connectionState === ConnectionState.Disconnected;
     const agentGone =
       connectionState === ConnectionState.Connected && !agentHere;
@@ -462,7 +493,14 @@ const CookView = ({
       roomGone ? 1500 : 8000
     );
     return () => clearTimeout(t);
-  }, [started, connectionState, agentHere, connectionError, recoveryFailed, restartCall]);
+  }, [
+    started,
+    connectionState,
+    agentHere,
+    connectionError,
+    recoveryFailed,
+    restartCall,
+  ]);
 
   // Navigating away on purpose (Finish): turn off the "End this cook?"
   // question first, then navigate once that has rendered.
@@ -573,10 +611,22 @@ const CookView = ({
         measurement={assistant.measurement}
         onRepeatStep={repeatStep}
         repeating={repeating}
-        canRepeat={started && !!agentIdentity && connectionState === ConnectionState.Connected}
+        canRepeat={
+          started &&
+          !!agentIdentity &&
+          connectionState === ConnectionState.Connected
+        }
         heard={assistant.heard}
         wakeHint={assistant.wakeHint}
-        connection={recoveryFailed ? 'failed' : reconnecting ? 'reconnecting' : backBanner ? 'back' : null}
+        connection={
+          recoveryFailed
+            ? 'failed'
+            : reconnecting
+              ? 'reconnecting'
+              : backBanner
+                ? 'back'
+                : null
+        }
         onReconnect={retryCall}
         resumeStep={!started && saved ? saved.stepIndex : null}
         diagram={assistant.shown}
@@ -592,10 +642,20 @@ const CookView = ({
                 detail: '',
               }
             : !started && (connectionError || recoveryFailed)
-              ? { message: connectionError ?? "Couldn't reconnect to your chef.", detail: '' }
+              ? {
+                  message:
+                    connectionError ?? "Couldn't reconnect to your chef.",
+                  detail: '',
+                }
               : assistant.error
         }
-        onRetry={missing ? onRetryLookup : connectionError || recoveryFailed ? retryCall : assistant.retry}
+        onRetry={
+          missing
+            ? onRetryLookup
+            : connectionError || recoveryFailed
+              ? retryCall
+              : assistant.retry
+        }
         setupLocation={setupLocation}
         camera={camera}
         onCameraChange={changeCamera}

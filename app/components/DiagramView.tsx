@@ -1,13 +1,7 @@
 // Draws any Diagram Spec with the ONE shared renderer (shared/diagram).
 // The spec controls content + motion; the look comes from the renderer.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Animated,
-  StyleSheet,
-  Text,
-  View,
-  ViewStyle,
-} from 'react-native';
+import { Animated, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { useAnimatedValue } from '@/lib/useAnimatedValue';
 import Svg, { Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { DiagramSpec } from '@shared/types/diagram';

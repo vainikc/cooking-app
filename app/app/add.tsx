@@ -23,9 +23,18 @@ import {
   TextField,
   Txt,
 } from '@/components/ds';
-import { startAnalysis, uploadProblem, UploadFile, UploadKind } from '@/lib/api';
+import {
+  startAnalysis,
+  uploadProblem,
+  UploadFile,
+  UploadKind,
+} from '@/lib/api';
 import { profileForAI, useProfile } from '@/lib/profile';
-import { forgetRecipePhoto, recipePhotoFor, rememberRecipePhoto } from '@/lib/recipePhotoRetry';
+import {
+  forgetRecipePhoto,
+  recipePhotoFor,
+  rememberRecipePhoto,
+} from '@/lib/recipePhotoRetry';
 import { color, radius, shadow, space } from '@/theme';
 import { Icon, IconName } from '@/theme/Icon';
 
@@ -83,9 +92,14 @@ const OPTIONS: Option[] = [
 
 export default function AddRecipe() {
   const profile = useProfile();
-  const { recreateFrom, mode } = useLocalSearchParams<{ recreateFrom?: string; mode?: string }>();
+  const { recreateFrom, mode } = useLocalSearchParams<{
+    recreateFrom?: string;
+    mode?: string;
+  }>();
   const showRecreation = !!recreateFrom || mode === 'recreation';
-  const [open, setOpen] = useState<UploadKind | null>(showRecreation ? 'recreation' : null);
+  const [open, setOpen] = useState<UploadKind | null>(
+    showRecreation ? 'recreation' : null
+  );
   const [recreationPhoto, setRecreationPhoto] = useState<UploadFile | null>(
     () => recipePhotoFor(recreateFrom)
   );
@@ -93,10 +107,12 @@ export default function AddRecipe() {
   const [url, setUrl] = useState('');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const options = showRecreation ? [
-    ...OPTIONS.filter((option) => option.kind === 'recreation'),
-    ...OPTIONS.filter((option) => option.kind !== 'recreation'),
-  ] : OPTIONS;
+  const options = showRecreation
+    ? [
+        ...OPTIONS.filter((option) => option.kind === 'recreation'),
+        ...OPTIONS.filter((option) => option.kind !== 'recreation'),
+      ]
+    : OPTIONS;
 
   async function submit(
     kind: UploadKind,
@@ -108,8 +124,10 @@ export default function AddRecipe() {
         ...input,
         profile: profileForAI(profile),
       });
-      if (kind === 'photo' && input.file) rememberRecipePhoto(jobId, input.file);
-      if (kind === 'recreation' && recreateFrom) forgetRecipePhoto(recreateFrom);
+      if (kind === 'photo' && input.file)
+        rememberRecipePhoto(jobId, input.file);
+      if (kind === 'recreation' && recreateFrom)
+        forgetRecipePhoto(recreateFrom);
       router.replace(`/processing/${jobId}`);
     } catch (e) {
       Alert.alert("Couldn't start", e instanceof Error ? e.message : String(e));
@@ -141,7 +159,11 @@ export default function AddRecipe() {
     }
     if (res.canceled) return;
     const a = res.assets[0];
-    const problem = uploadProblem(kind === 'video' ? 'video' : 'photo', a.fileSize, a.duration);
+    const problem = uploadProblem(
+      kind === 'video' ? 'video' : 'photo',
+      a.fileSize,
+      a.duration
+    );
     if (problem)
       return Alert.alert(
         kind === 'video' ? 'Video too long' : 'Too big',
@@ -150,7 +172,8 @@ export default function AddRecipe() {
     const file = {
       uri: a.uri,
       name: a.fileName ?? (kind === 'video' ? 'video.mov' : 'photo.jpg'),
-      mimeType: a.mimeType ?? (kind === 'video' ? 'video/quicktime' : 'image/jpeg'),
+      mimeType:
+        a.mimeType ?? (kind === 'video' ? 'video/quicktime' : 'image/jpeg'),
       blob: a.file,
     };
     if (kind === 'recreation') setRecreationPhoto(file);
@@ -162,7 +185,10 @@ export default function AddRecipe() {
     const fromCamera = kind === 'video' ? 'Record a video' : 'Take a photo';
     const pick = (source: 'library' | 'camera') => {
       void pickMedia(kind, source).catch(() =>
-        Alert.alert("Couldn't open the media picker", 'Try choosing from your library again.')
+        Alert.alert(
+          "Couldn't open the media picker",
+          'Try choosing from your library again.'
+        )
       );
     };
     if (Platform.OS === 'web') {
@@ -290,8 +316,8 @@ export default function AddRecipe() {
               {open === 'recreation' && o.kind === 'recreation' && (
                 <Card style={styles.inline}>
                   <Txt v="bodyMd" c={color.textMuted}>
-                    Use a photo of the finished dish. We&apos;ll suggest a recipe
-                    to get close, not claim it&apos;s the original.
+                    Use a photo of the finished dish. We&apos;ll suggest a
+                    recipe to get close, not claim it&apos;s the original.
                   </Txt>
                   {recreationPhoto && (
                     <Image
@@ -302,7 +328,11 @@ export default function AddRecipe() {
                     />
                   )}
                   <Button
-                    title={recreationPhoto ? 'Change photo' : 'Choose or take a photo'}
+                    title={
+                      recreationPhoto
+                        ? 'Change photo'
+                        : 'Choose or take a photo'
+                    }
                     variant="secondary"
                     icon="photo_camera"
                     full
@@ -325,7 +355,10 @@ export default function AddRecipe() {
                         loading={busy}
                         onPress={() => {
                           Keyboard.dismiss();
-                          void submit('recreation', { file: recreationPhoto, text: dishNotes.trim() });
+                          void submit('recreation', {
+                            file: recreationPhoto,
+                            text: dishNotes.trim(),
+                          });
                         }}
                       />
                     </>

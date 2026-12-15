@@ -78,7 +78,12 @@ export default function Processing() {
               title="Make something like this"
               icon="wand_stars"
               full
-              onPress={() => router.replace({ pathname: '/add', params: { recreateFrom: job } })}
+              onPress={() =>
+                router.replace({
+                  pathname: '/add',
+                  params: { recreateFrom: job },
+                })
+              }
             />
           )}
           <Button
@@ -108,7 +113,9 @@ export default function Processing() {
           sizePx={64}
         />
         <Txt v="headlineLg" center>
-          {recreate ? 'Creating your suggested recreation' : 'Preparing your recipe'}
+          {recreate
+            ? 'Creating your suggested recreation'
+            : 'Preparing your recipe'}
         </Txt>
         <Card style={styles.card}>
           {stages.map((name, i) => {
@@ -146,7 +153,9 @@ export default function Processing() {
           </Txt>
         )}
         <Txt v="labelMd" c={color.textMuted} center>
-          {recreate ? 'We’re using the photo as a visual reference.' : 'You can keep this screen open while your recipe is prepared.'}
+          {recreate
+            ? 'We’re using the photo as a visual reference.'
+            : 'You can keep this screen open while your recipe is prepared.'}
         </Txt>
       </View>
     </SafeAreaView>
