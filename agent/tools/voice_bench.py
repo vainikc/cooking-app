@@ -227,7 +227,7 @@ async def main() -> None:
     url, key, secret = os.environ["LIVEKIT_URL"], os.environ["LIVEKIT_API_KEY"], os.environ["LIVEKIT_API_SECRET"]
     room_name = f"bench_{uuid.uuid4().hex[:6]}"
     lk = api.LiveKitAPI(url, key, secret)
-    await lk.agent_dispatch.create_dispatch(api.CreateAgentDispatchRequest(agent_name="chef", room=room_name))
+    await lk.agent_dispatch.create_dispatch(api.CreateAgentDispatchRequest(agent_name=os.environ.get("AGENT_NAME", "chef"), room=room_name))
     token = (
         api.AccessToken(key, secret).with_identity("bench-phone")
         .with_grants(api.VideoGrants(room_join=True, room=room_name)).to_jwt()
