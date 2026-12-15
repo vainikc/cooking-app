@@ -12,6 +12,7 @@ Run it with:   uv run chef.py dev
 
 import asyncio
 import json
+import re
 import logging
 import os
 import time
@@ -348,6 +349,16 @@ For anything else (chatting, questions, background noise, TV, other people) do n
 """.strip()
 
 
+# Spoken start must contain one of these (the setup listener is an AI and can
+# misfire on questions like "where should I put this phone?").
+READY_WORDS = re.compile(
+    r"\b(i'?m ready|we'?re ready|ready|let'?s (go|start|begin|cook|do (it|this))|i'?m set( up)?"
+    r"|all set|start (the )?cook(ing)?|go ahead|begin)\b",
+    re.I,
+)
+NOT_READY = re.compile(r"\b(not|n'?t)\s+(quite\s+|yet\s+)?(ready|set)\b|\bnot yet\b|\bwait\b", re.I)
+
+
 class Waiter(Agent):
     """Setup phase: listens only for "ready". Its voice and captions are switched
     off, so even if Gemini decides to say something, the user never hears it."""
@@ -357,8 +368,17 @@ class Waiter(Agent):
         self._on_ready = on_ready
 
     @function_tool()
-    async def begin_cook(self, context: RunContext) -> ToolResult:
-        """Start the cook. Call ONLY when the user clearly says they're ready to start."""
+    async def begin_cook(self, context: RunContext, words_heard: str) -> ToolResult:
+        """Start the cook. Call ONLY when the user clearly says they're ready to start.
+
+        Args:
+            words_heard: the user's exact words that said they're ready, word for word.
+        """
+        if not READY_WORDS.search(words_heard or "") or NOT_READY.search(words_heard or ""):
+            # Gemini sometimes calls this on a question or noise: don't start.
+            logger.info("begin_cook ignored (not a ready phrase): %r", words_heard)
+            return _quiet("Not started: that wasn't the user saying they're ready. Keep waiting silently.")
+        logger.info("begin_cook by voice: %r", words_heard)
         await self._on_ready("voice")
         return _quiet("Starting the cook.")
 
