@@ -1,43 +1,63 @@
-// THE design system, extracted from the Google Stitch exports (design/stitch/*.html).
+// THE design system: Chefwise brand (CHEFWISE_UI.md).
 // Every screen and component reads from here, so the whole app stays consistent.
 import type { TextStyle, ViewStyle } from 'react-native';
 
-// ---- Colors (Stitch "light" palette + live/holo palette) ---------------------
+// ---- Colors (Chefwise brand, see CHEFWISE_UI.md) -----------------------------
+// The brand tokens (bg, surface, ink, ...) are the source of truth. The older
+// names below them are kept so existing screens keep working, mapped onto the
+// brand palette.
+const brand = {
+  bg: '#F7F8F4', // app background (warm off-white)
+  surface: '#FFFFFF', // cards, sheets
+  ink: '#17251B', // main text
+  inkMuted: '#4A5A4E', // secondary text, labels (4.5:1 on bg)
+  primary: '#1F5C2E', // brand green: headers, selected states, the pan
+  accent: '#FF7A2F', // orange: main call to action, the yolk, live indicators
+  onAccent: '#17251B', // text/icons ON orange (never white on orange)
+  tint: '#E3F1DA', // light green: chips, highlights, selected rows
+  border: '#E4E8E0', // hairlines, input borders
+  onDark: '#F7F8F4', // text on green or on the camera feed
+  onDarkMuted: '#CFE3C8', // secondary text on green
+  danger: '#B42318', // errors only
+};
+
 export const color = {
+  ...brand,
   // surfaces
-  background: '#F7F7F5', // light-surface / background
-  card: '#FFFFFF', // surface-container-lowest
-  tile: '#F1F1EE', // surface-container-low
-  tileHigh: '#EAEAE6', // surface-container
-  dim: '#DADAD8',
+  background: brand.bg,
+  card: brand.surface,
+  tile: '#EFF2EB', // quiet neutral tile (stat boxes, pressed rows)
+  tileHigh: brand.border,
+  dim: '#D5DBD1',
   // text
-  text: '#1A1C1B', // on-surface
-  textMuted: '#5C5E62', // on-surface-variant
-  outline: '#75777B',
-  divider: '#E2E3E1', // outline-variant
+  text: brand.ink,
+  textMuted: brand.inkMuted,
+  outline: brand.inkMuted,
+  divider: brand.border,
   // roles
-  primary: '#1F2429',
-  onPrimary: '#FFFFFF',
-  primaryPressed: '#2C3136', // primary-container
-  secondary: '#9D4324', // warm accent (favorite, timer icon, listening)
-  secondaryContainer: '#FFDBD0',
-  onSecondaryContainer: '#5D1800',
-  tertiary: '#1F6A57', // the teacher / AI voice
-  tertiaryContainer: '#D8F2E9',
-  onTertiaryContainer: '#00382C',
-  error: '#BA1A1A',
+  primaryPressed: '#1C542A', // primary darkened ~8%
+  onPrimary: brand.onDark,
+  accentPressed: '#EB7029', // accent darkened ~8%
+  secondary: brand.accent, // warm accent (favorite, timer icon, listening)
+  secondaryContainer: '#FFE6D6',
+  onSecondaryContainer: brand.ink,
+  tertiary: brand.primary, // the teacher / AI voice
+  tertiaryContainer: brand.tint,
+  onTertiaryContainer: brand.primary,
+  error: brand.danger,
   onError: '#FFFFFF',
-  errorContainer: '#FFDAD6',
-  onErrorContainer: '#93000A',
-  star: '#F5C451',
+  errorContainer: '#FDE3E0',
+  onErrorContainer: '#7A1A12',
+  star: brand.accent,
   // ingredient group tags
-  tagCarb: '#D6EFF2',
-  tagFat: '#FCE4CC',
-  tagProtein: '#E5F2C9',
-  // live / holographic overlays
-  holoBackdrop: '#0F1E1A',
-  holoMint: '#579E88',
-  holoGlow: '#A9F1D9',
+  tagCarb: '#F3EBDD',
+  tagFat: '#FFE6D6',
+  tagProtein: brand.tint,
+  // live / camera overlays
+  holoBackdrop: brand.ink,
+  holoMint: brand.onDarkMuted,
+  holoGlow: brand.onDarkMuted,
+  scrim: 'rgba(0, 0, 0, 0.6)', // caption pill / controls over the camera
   white: '#FFFFFF',
 };
 
@@ -47,59 +67,92 @@ export function alpha(hex: string, a: number): string {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
 }
 
-// ---- Fonts --------------------------------------------------------------------
+// ---- Fonts: Instrument Sans only -------------------------------------------------
 // Custom font families include their weight (iOS ignores fontWeight with custom fonts).
 export const font = {
-  display: 'WixMadeforDisplay_700Bold',
-  headline: 'WixMadeforDisplay_600SemiBold',
   regular: 'InstrumentSans_400Regular',
   medium: 'InstrumentSans_500Medium',
   semibold: 'InstrumentSans_600SemiBold',
   bold: 'InstrumentSans_700Bold',
-  mono: 'SourceCodePro_600SemiBold',
+  display: 'InstrumentSans_700Bold',
+  headline: 'InstrumentSans_600SemiBold',
+  mono: 'InstrumentSans_600SemiBold', // timers/numbers: with tabular-nums
 };
 
-// ---- Type scale (Stitch fontSize tokens) ---------------------------------------
+const em = (size: number, e: number) => +(size * e).toFixed(2);
+
+// ---- Type scale (Chefwise) ---------------------------------------------------------
+const display = { fontFamily: font.bold, fontSize: 34, lineHeight: 40, letterSpacing: em(34, -0.02) };
+const title = { fontFamily: font.bold, fontSize: 26, lineHeight: 32, letterSpacing: em(26, -0.02) };
+const heading = { fontFamily: font.semibold, fontSize: 20, lineHeight: 26, letterSpacing: em(20, -0.01) };
+const body = { fontFamily: font.regular, fontSize: 16, lineHeight: 24, letterSpacing: 0 };
+const bodyStrong = { fontFamily: font.semibold, fontSize: 16, lineHeight: 24, letterSpacing: 0 };
+const caption = { fontFamily: font.medium, fontSize: 13, lineHeight: 18, letterSpacing: 0 };
+const overline = {
+  fontFamily: font.semibold,
+  fontSize: 12,
+  lineHeight: 16,
+  letterSpacing: em(12, 0.08),
+  textTransform: 'uppercase' as const,
+};
+
 export const type = {
-  displayLgMobile: { fontFamily: font.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
-  displayLg: { fontFamily: font.display, fontSize: 36, lineHeight: 42, letterSpacing: -0.5 },
-  headlineLg: { fontFamily: font.headline, fontSize: 24, lineHeight: 30, letterSpacing: -0.25 },
-  headlineMd: { fontFamily: font.headline, fontSize: 20, lineHeight: 26, letterSpacing: -0.15 },
-  titleMd: { fontFamily: font.semibold, fontSize: 16, lineHeight: 22, letterSpacing: 0 },
-  bodyLg: { fontFamily: font.regular, fontSize: 16, lineHeight: 24, letterSpacing: 0 },
-  bodyMd: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
-  labelLg: { fontFamily: font.semibold, fontSize: 14, lineHeight: 18, letterSpacing: 0 },
-  labelMd: { fontFamily: font.medium, fontSize: 12, lineHeight: 16, letterSpacing: 0.1 },
-  labelSm: { fontFamily: font.medium, fontSize: 11, lineHeight: 14, letterSpacing: 0.2 },
-  monoTimer: { fontFamily: font.mono, fontSize: 15, lineHeight: 20, letterSpacing: 0.2, fontVariant: ['tabular-nums'] },
+  // the Chefwise scale
+  display,
+  title,
+  heading,
+  body,
+  bodyStrong,
+  caption,
+  overline,
+  // older names used across screens, mapped onto the scale
+  displayLgMobile: display,
+  displayLg: display,
+  headlineLg: title,
+  headlineMd: heading,
+  titleMd: bodyStrong,
+  bodyLg: body,
+  bodyMd: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, letterSpacing: 0 },
+  labelLg: bodyStrong,
+  labelMd: caption,
+  labelSm: { fontFamily: font.medium, fontSize: 12, lineHeight: 16, letterSpacing: 0 },
+  monoTimer: { fontFamily: font.semibold, fontSize: 15, lineHeight: 20, letterSpacing: 0, fontVariant: ['tabular-nums'] },
 } satisfies Record<string, TextStyle>;
 export type TypeVariant = keyof typeof type;
 
 // ---- Spacing / radius ---------------------------------------------------------------
+// 4/8 grid: 4, 8, 12, 16, 24, 32, 40. Screen side padding 20.
 export const space = {
-  xs: 4, // gutter-xs
-  sm: 8, // gutter-sm
-  md: 12, // gutter-md
-  lg: 16, // gutter-lg
-  xl: 20, // gutter-xl
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20, // card padding
   section: 24,
-  page: 20, // page-margin
+  xxl: 32,
+  xxxl: 40,
+  page: 20,
 };
 
 export const radius = {
   sm: 8,
-  md: 12, // DEFAULT
-  lg: 16, // "md" in Stitch
-  xl: 20, // "lg" in Stitch
-  xxl: 24, // "xl" in Stitch
-  full: 9999,
+  md: 14, // inputs, small tiles
+  lg: 16,
+  xl: 20, // recipe card images
+  xxl: 24, // cards
+  appTile: 27, // app-icon-style tiles
+  full: 9999, // buttons, chips
 };
 
-// ---- Shadows (Tailwind shadow-sm / md / lg as used by Stitch) ------------------------
+// ---- Shadows: none on cards (flat white on bg). Only floating controls over the
+// camera get a very soft one (shadow.float). sm/md stay as no-ops so old call
+// sites don't need touching.
+const none = {} as ViewStyle;
 export const shadow = {
-  sm: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  md: { shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  lg: { shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+  sm: none,
+  md: none,
+  float: { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  lg: { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
 } satisfies Record<string, ViewStyle>;
 
 // ---- Motion (Stitch transition tokens) ------------------------------------------------
@@ -112,7 +165,7 @@ export const motion = {
 // ---- Layout constants seen in the mockups ----------------------------------------------
 export const size = {
   iconButton: 44, // w-11 h-11 round icon buttons
-  liveControl: 48, // w-12 h-12 live controls
+  liveControl: 56, // round controls over the camera
   thumbLg: 64, // recipe row image (w-16)
   thumbMd: 56, // ingredient image (w-14)
   bottomNavIcon: 22,

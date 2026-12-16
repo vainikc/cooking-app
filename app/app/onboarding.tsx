@@ -21,7 +21,7 @@ const SLIDES: {
     icon: 'videocam',
     tone: color.tertiaryContainer,
     fg: color.onTertiaryContainer,
-    title: 'Cook with a teacher beside you',
+    title: 'Cook with a chef beside you',
     body: 'Point the camera at what you’re making. Your assistant sees your work, hears you, and guides you hands-free.',
   },
   {

@@ -224,7 +224,7 @@ export default function ProfileScreen() {
           />
         </Card>
         <Txt v="labelSm" c={color.textMuted} center>
-          AI Cooking Teacher · test build
+          Chefwise · test build
         </Txt>
       </View>
     </Screen>

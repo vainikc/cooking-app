@@ -21,8 +21,6 @@
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",
     "@expo-google-fonts/instrument-sans": "^0.4.2",
-    "@expo-google-fonts/source-code-pro": "^0.4.2",
-    "@expo-google-fonts/wix-madefor-display": "^0.4.2",
     "@expo/vector-icons": "^15.0.3",
     "@livekit/components-react": "2.9.21",
     "@livekit/react-native": "^3.0.0",
@@ -73,6 +71,7 @@
     "jest-expo": "~58.0.13",
     "json-schema-to-typescript": "^16.0.0",
     "prettier": "3.9.10",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.3"
   },
   "private": true

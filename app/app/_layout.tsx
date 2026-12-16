@@ -4,11 +4,6 @@ import {
   InstrumentSans_600SemiBold,
   InstrumentSans_700Bold,
 } from '@expo-google-fonts/instrument-sans';
-import { SourceCodePro_600SemiBold } from '@expo-google-fonts/source-code-pro';
-import {
-  WixMadeforDisplay_600SemiBold,
-  WixMadeforDisplay_700Bold,
-} from '@expo-google-fonts/wix-madefor-display';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -25,13 +20,10 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    WixMadeforDisplay_600SemiBold,
-    WixMadeforDisplay_700Bold,
     InstrumentSans_400Regular,
     InstrumentSans_500Medium,
     InstrumentSans_600SemiBold,
     InstrumentSans_700Bold,
-    SourceCodePro_600SemiBold,
   });
 
   useEffect(() => {
