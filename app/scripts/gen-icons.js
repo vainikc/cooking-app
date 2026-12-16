@@ -14,6 +14,7 @@ const ICONS = [
   'code', 'history', 'egg', 'eco', 'warning', 'keyboard_arrow_down', 'bolt', 'add_a_photo', 'lightbulb',
   'speed', 'replay', 'record_voice_over', 'shopping_basket', 'local_fire_department', 'cookie',
   'nutrition', 'block', 'school', 'logout', 'chat_bubble', 'visibility', 'touch_app', 'water_drop',
+  'ios_share', 'call_end',
 ];
 
 const dir = path.join(__dirname, '..', 'node_modules', '@material-symbols', 'svg-400', 'outlined');

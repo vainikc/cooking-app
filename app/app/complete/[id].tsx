@@ -1,22 +1,31 @@
-// Cooking completion: matches design/stitch/cooking_completion.html
+// Cooking complete (Chefwise): green screen, "Nice work.", the dish photo, your
+// rating (helps the chef next time), the share card preview, Share + Done.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ElementRef, useEffect, useRef, useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ShareCard } from '@/components/brand/ShareCard';
 import {
   Button,
-  DoneChip,
+  Card,
   PlaceholderImage,
-  StatusPill,
   TextField,
   Txt,
 } from '@/components/ds';
-import { techniqueNames } from '@/lib/catalog';
 import { rateLastCook, toggleFavorite, useProfile } from '@/lib/profile';
 import { dishPhoto } from '@/lib/dishPhotos';
 import { findRecipe, Recipe, store } from '@/lib/recipes';
-import { color, radius, shadow, space } from '@/theme';
+import { color, radius, space } from '@/theme';
 import { Icon } from '@/theme/Icon';
 
 export default function Complete() {
@@ -55,44 +64,69 @@ export default function Complete() {
     router.dismissTo('/');
   }
 
-  const techniques = recipe ? techniqueNames(recipe) : [];
-  const name = profile?.name ? `, ${profile.name}` : '';
+  const shareRef = useRef<ElementRef<typeof View>>(null);
+  const [sharing, setSharing] = useState(false);
+  const minutes = min ? Number(min) : undefined;
+  const cookNumber = profile?.history.length || undefined;
+  const photo = dishPhoto({ id, title: recipe?.title });
+
+  async function share() {
+    const title = recipe?.title ?? 'this';
+    setSharing(true);
+    try {
+      if (Platform.OS === 'web' || !shareRef.current) {
+        await Share.share({ message: `I just cooked ${title} with Chefwise.` });
+        return;
+      }
+      const uri = await captureRef(shareRef, {
+        format: 'jpg',
+        quality: 0.92,
+        width: 1080,
+        height: 1920,
+        result: 'tmpfile',
+      });
+      await Share.share({
+        url: uri,
+        message: `I just cooked ${title} with Chefwise.`,
+      });
+    } catch (e) {
+      console.warn('share failed', e);
+    } finally {
+      setSharing(false);
+    }
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
+      <StatusBar style="light" />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={styles.main}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.photo, shadow.sm]}>
-          <PlaceholderImage
-            seed={id}
-            photo={dishPhoto({ id, title: recipe?.title })}
-            width="100%"
-            height={224}
-            rounded={radius.xxl}
-          />
-        </View>
-
-        <View style={{ gap: space.sm }}>
-          <StatusPill label={`${min ?? '?'} mins · Session complete`} />
-          <Txt v="displayLgMobile">Nicely done{name}!</Txt>
-          <Txt v="bodyLg" c={color.textMuted}>
-            How did the {recipe?.title.toLowerCase() ?? 'dish'} turn out? Tap a
-            rating below.
+        <View style={{ gap: space.xs }}>
+          <Txt v="display" c={color.onDark}>
+            Nice work.
+          </Txt>
+          <Txt v="caption" c={color.onDarkMuted}>
+            {[recipe?.title, minutes ? `${minutes} mins` : null]
+              .filter(Boolean)
+              .join(' · ')}
           </Txt>
         </View>
 
-        <View style={[styles.rateCard, shadow.sm]}>
-          <View style={styles.row}>
-            <Icon name="chat_bubble" size={18} color={color.secondary} />
-            <Txt v="labelMd" c={color.accentInk}>
-              {rating
-                ? 'Thanks! Saved to your cooking history.'
-                : 'Your rating helps your assistant next time'}
-            </Txt>
-          </View>
+        <PlaceholderImage
+          seed={id}
+          photo={photo}
+          width="100%"
+          height={220}
+          rounded={radius.xxl}
+        />
+
+        <Card style={styles.rateCard}>
+          <Txt v="bodyStrong">
+            {rating ? 'Thanks! Saved for next time.' : 'How did it turn out?'}
+          </Txt>
           <View
             style={styles.stars}
             accessibilityRole="radiogroup"
@@ -102,14 +136,14 @@ export default function Complete() {
               <Pressable
                 key={n}
                 onPress={() => rate(n)}
-                hitSlop={6}
+                hitSlop={4}
                 accessibilityLabel={`${n} star${n > 1 ? 's' : ''}`}
-                style={{ padding: 4 }}
+                style={styles.star}
               >
                 <Icon
                   name="star"
                   size={28}
-                  color={n <= rating ? color.star : color.divider}
+                  color={n <= rating ? color.accent : color.border}
                   filled={n <= rating}
                 />
               </Pressable>
@@ -125,39 +159,65 @@ export default function Complete() {
               />
             </View>
           )}
-        </View>
+        </Card>
 
-        {techniques.length > 0 && (
-          <View style={{ gap: space.sm }}>
-            <Txt v="titleMd">Techniques practiced</Txt>
-            <View style={styles.wrap}>
-              {techniques.map((t) => (
-                <DoneChip key={t.name} label={t.name} />
-              ))}
-            </View>
+        <View style={{ gap: space.md, alignItems: 'center' }}>
+          <Txt
+            v="overline"
+            c={color.onDarkMuted}
+            style={{ alignSelf: 'flex-start' }}
+          >
+            Your share card
+          </Txt>
+          <View style={styles.preview}>
+            <ShareCard
+              ref={shareRef}
+              width={216}
+              title={recipe?.title ?? ''}
+              minutes={minutes}
+              cookNumber={cookNumber}
+              photo={photo}
+              seed={id}
+            />
           </View>
-        )}
+        </View>
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button title="Back to home" full onPress={done} />
-        {!inLibrary && (
+        <Button
+          title="Share"
+          icon="ios_share"
+          full
+          loading={sharing}
+          onPress={share}
+        />
+        <Button
+          title="Done"
+          variant="ghost"
+          fg={color.onDark}
+          full
+          onPress={done}
+        />
+        {!inLibrary ? (
           <Button
             title="Save to library"
             variant="ghost"
-            full
+            fg={color.onDarkMuted}
+            compact
+            style={{ alignSelf: 'center' }}
             onPress={saveToLibrary}
           />
-        )}
-        {inLibrary && (
+        ) : (
           <View
-            style={[
-              styles.row,
-              { justifyContent: 'center', paddingVertical: 14 },
-            ]}
+            style={[styles.row, { justifyContent: 'center', minHeight: 44 }]}
           >
-            <Icon name="check_circle" size={18} color={color.tertiary} filled />
-            <Txt v="labelLg" c={color.tertiary}>
+            <Icon
+              name="check_circle"
+              size={18}
+              color={color.onDarkMuted}
+              filled
+            />
+            <Txt v="caption" c={color.onDarkMuted}>
               In your library
             </Txt>
           </View>
@@ -170,20 +230,19 @@ export default function Complete() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: color.background,
+    backgroundColor: color.primary,
     paddingHorizontal: space.page,
   },
   main: { gap: space.section, paddingTop: space.xl, paddingBottom: space.lg },
-  photo: { borderRadius: radius.xxl },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  rateCard: {
-    backgroundColor: color.card,
-    borderRadius: radius.xxl,
-    padding: space.xl,
-    gap: space.md,
+  rateCard: { gap: space.md, alignItems: 'center' },
+  stars: { flexDirection: 'row', gap: space.xs },
+  star: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  stars: { flexDirection: 'row', gap: space.md },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  footer: { gap: space.md, paddingTop: space.section, paddingBottom: space.sm },
+  preview: { borderRadius: radius.lg, overflow: 'hidden' },
+  footer: { gap: space.xs, paddingTop: space.md, paddingBottom: space.sm },
 });

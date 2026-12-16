@@ -432,7 +432,12 @@ export function LiveOverlay(props: {
                     pressed && { opacity: 0.85 },
                   ]}
                 >
-                  <Icon name="stop" size={26} color={color.onError} filled />
+                  <Icon
+                    name="call_end"
+                    size={26}
+                    color={color.onError}
+                    filled
+                  />
                 </Pressable>
               </View>
             </View>
