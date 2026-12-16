@@ -94,7 +94,7 @@ export default function LandingPreview() {
           <View style={styles.brandMark}>
             <Icon name="restaurant" size={19} color={palette.cream} />
           </View>
-          <Text style={styles.brandName}>Cooking Teacher</Text>
+          <Text style={styles.brandName}>Chefwise</Text>
         </View>
 
         <View style={styles.hero}>

@@ -183,7 +183,7 @@ function GateInfo({ gate }: { gate: GalleryGroup['items'][number]['gate'] }) {
       </Text>
       {gate.checks.map((c, i) => (
         <Text key={i} style={type.footnote}>
-          {c.ok ? '✓' : '✗'} {c.name}
+          {c.ok ? 'Pass' : 'Fail'} · {c.name}
           {c.detail ? `: ${c.detail}` : ''}
         </Text>
       ))}
