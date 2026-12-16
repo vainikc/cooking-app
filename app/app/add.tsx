@@ -37,7 +37,7 @@ import {
   recipePhotoFor,
   rememberRecipePhoto,
 } from '@/lib/recipePhotoRetry';
-import { color, radius, shadow, space } from '@/theme';
+import { color, radius, space } from '@/theme';
 import { Icon, IconName } from '@/theme/Icon';
 
 type Option = {
@@ -52,10 +52,21 @@ type Option = {
 function linkKind(value: string): 'youtube' | 'social' | 'web' {
   try {
     const text = value.trim();
-    const { hostname } = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
-    const host = hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
-    if (['youtube.com', 'youtu.be', 'music.youtube.com'].includes(host)) return 'youtube';
-    if (['tiktok.com', 'instagram.com'].some((domain) => host === domain || host.endsWith(`.${domain}`))) return 'social';
+    const { hostname } = new URL(
+      /^https?:\/\//i.test(text) ? text : `https://${text}`
+    );
+    const host = hostname
+      .toLowerCase()
+      .replace(/^www\./, '')
+      .replace(/^m\./, '');
+    if (['youtube.com', 'youtu.be', 'music.youtube.com'].includes(host))
+      return 'youtube';
+    if (
+      ['tiktok.com', 'instagram.com'].some(
+        (domain) => host === domain || host.endsWith(`.${domain}`)
+      )
+    )
+      return 'social';
   } catch {
     // Incomplete entry; the server validates the submitted URL.
   }
@@ -68,40 +79,40 @@ const OPTIONS: Option[] = [
     icon: 'link',
     title: 'Link',
     sub: 'A recipe website or a short YouTube section',
-    tone: color.tagCarb,
-    fg: color.text,
+    tone: color.tint,
+    fg: color.primary,
   },
   {
     kind: 'photo',
     icon: 'photo_camera',
     title: 'Scan recipe photo',
     sub: 'Cookbook page, recipe card or screenshot',
-    tone: color.tagFat,
-    fg: color.text,
+    tone: color.tint,
+    fg: color.primary,
   },
   {
     kind: 'video',
     icon: 'movie',
     title: 'Video',
     sub: 'A saved cooking clip, up to 2 minutes',
-    tone: color.secondaryContainer,
-    fg: color.onSecondaryContainer,
+    tone: color.tint,
+    fg: color.primary,
   },
   {
     kind: 'recreation',
     icon: 'wand_stars',
     title: 'Recreate a dish',
     sub: 'Make something like a finished dish or drink',
-    tone: color.tagProtein,
-    fg: color.text,
+    tone: color.tint,
+    fg: color.primary,
   },
   {
     kind: 'text',
     icon: 'content_paste',
     title: 'Paste text',
     sub: 'Copy a recipe from anywhere',
-    tone: color.tertiaryContainer,
-    fg: color.onTertiaryContainer,
+    tone: color.tint,
+    fg: color.primary,
   },
 ];
 
@@ -123,7 +134,8 @@ export default function AddRecipe() {
   const [clipStart, setClipStart] = useState('');
   const [clipEnd, setClipEnd] = useState('2:00');
   const source = linkKind(url);
-  const clipProblem = source === 'youtube' ? youtubeClipProblem(clipStart, clipEnd) : null;
+  const clipProblem =
+    source === 'youtube' ? youtubeClipProblem(clipStart, clipEnd) : null;
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const options = showRecreation
@@ -265,13 +277,12 @@ export default function AddRecipe() {
                 disabled={busy}
                 style={({ pressed }) => [
                   styles.option,
-                  shadow.sm,
-                  pressed && { backgroundColor: color.tile },
+                  pressed && { backgroundColor: color.tint },
                 ]}
               >
-                <IconBadge icon={o.icon} bg={o.tone} fg={o.fg} sizePx={44} />
+                <IconBadge icon={o.icon} bg={o.tone} fg={o.fg} sizePx={48} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Txt v="titleMd">{o.title}</Txt>
+                  <Txt v="heading">{o.title}</Txt>
                   <Txt v="bodyMd" c={color.textMuted}>
                     {o.sub}
                   </Txt>
@@ -305,45 +316,85 @@ export default function AddRecipe() {
                   {source === 'youtube' && (
                     <View style={{ gap: space.sm }}>
                       <Txt v="bodyMd" c={color.textMuted}>
-                        Pick up to 2 minutes that include the recipe steps and amounts.
+                        Pick up to 2 minutes that include the recipe steps and
+                        amounts.
                       </Txt>
                       <View style={styles.clipFields}>
                         <View style={{ flex: 1 }}>
-                          <TextField label="Start (m:ss)" placeholder="0:00" value={clipStart}
-                            onChangeText={setClipStart} autoCorrect={false} maxLength={7} />
+                          <TextField
+                            label="Start (m:ss)"
+                            placeholder="0:00"
+                            value={clipStart}
+                            onChangeText={setClipStart}
+                            autoCorrect={false}
+                            maxLength={7}
+                          />
                         </View>
                         <View style={{ flex: 1 }}>
-                          <TextField label="End (m:ss)" placeholder="2:00" value={clipEnd}
-                            onChangeText={setClipEnd} autoCorrect={false} maxLength={7} />
+                          <TextField
+                            label="End (m:ss)"
+                            placeholder="2:00"
+                            value={clipEnd}
+                            onChangeText={setClipEnd}
+                            autoCorrect={false}
+                            maxLength={7}
+                          />
                         </View>
                       </View>
-                      {clipProblem && <Txt v="bodyMd" c={color.textMuted}>{clipProblem}</Txt>}
+                      {clipProblem && (
+                        <Txt v="bodyMd" c={color.textMuted}>
+                          {clipProblem}
+                        </Txt>
+                      )}
                     </View>
                   )}
                   {source === 'social' ? (
                     <>
                       <Txt v="bodyMd" c={color.textMuted}>
-                        Use a saved clip to import a TikTok or Instagram recipe. Videos must be 2 minutes or less.
+                        Use a saved clip to import a TikTok or Instagram recipe.
+                        Videos must be 2 minutes or less.
                       </Txt>
-                      <Button title="Choose a video" icon="movie" full disabled={busy}
-                        onPress={() => { Keyboard.dismiss(); chooseMedia('video'); }} />
-                      <Button title="Paste recipe text" variant="ghost" full disabled={busy}
-                        onPress={() => setOpen('text')} />
+                      <Button
+                        title="Choose a video"
+                        icon="movie"
+                        full
+                        disabled={busy}
+                        onPress={() => {
+                          Keyboard.dismiss();
+                          chooseMedia('video');
+                        }}
+                      />
+                      <Button
+                        title="Paste recipe text"
+                        variant="ghost"
+                        full
+                        disabled={busy}
+                        onPress={() => setOpen('text')}
+                      />
                     </>
-                  ) : <Button
-                    title={source === 'youtube' ? 'Read selected section' : 'Read recipe'}
-                    icon="arrow_forward"
-                    full
-                    onPress={() => {
-                      Keyboard.dismiss();
-                      void submit('link', {
-                        url: url.trim(),
-                        clip: source === 'youtube' ? { start: clipStart.trim(), end: clipEnd.trim() } : undefined,
-                      });
-                    }}
-                    disabled={!url.trim() || !!clipProblem}
-                    loading={busy}
-                  />}
+                  ) : (
+                    <Button
+                      title={
+                        source === 'youtube'
+                          ? 'Read selected section'
+                          : 'Read recipe'
+                      }
+                      icon="arrow_forward"
+                      full
+                      onPress={() => {
+                        Keyboard.dismiss();
+                        void submit('link', {
+                          url: url.trim(),
+                          clip:
+                            source === 'youtube'
+                              ? { start: clipStart.trim(), end: clipEnd.trim() }
+                              : undefined,
+                        });
+                      }}
+                      disabled={!url.trim() || !!clipProblem}
+                      loading={busy}
+                    />
+                  )}
                 </Card>
               )}
               {open === 'text' && o.kind === 'text' && (
@@ -436,10 +487,13 @@ const styles = StyleSheet.create({
   option: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
-    borderRadius: radius.xl,
-    backgroundColor: color.card,
+    gap: space.lg,
+    minHeight: 84,
+    padding: space.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: color.border,
+    backgroundColor: color.surface,
   },
   inline: { marginTop: space.sm, gap: space.md },
   clipFields: { flexDirection: 'row', gap: space.sm },

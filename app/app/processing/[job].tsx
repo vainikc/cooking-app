@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PulsingMark } from '@/components/brand/PulsingMark';
 import { Button, Card, IconBadge, Txt } from '@/components/ds';
 import { getJob, JobStatus } from '@/lib/api';
 import { putPendingDiagrams, RecipeDiagrams } from '@/lib/diagrams';
@@ -106,12 +107,7 @@ export default function Processing() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.center}>
-        <IconBadge
-          icon="wand_stars"
-          bg={color.tertiaryContainer}
-          fg={color.onTertiaryContainer}
-          sizePx={64}
-        />
+        <PulsingMark size={96} />
         <Txt v="headlineLg" center>
           {recreate
             ? 'Creating your suggested recreation'
@@ -148,7 +144,7 @@ export default function Processing() {
           })}
         </Card>
         {netError && (
-          <Txt v="labelMd" c={color.secondary} center>
+          <Txt v="labelMd" c={color.accentInk} center>
             {netError}
           </Txt>
         )}

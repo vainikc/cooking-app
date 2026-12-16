@@ -38,6 +38,7 @@ export const color = {
   primaryPressed: '#1C542A', // primary darkened ~8%
   onPrimary: brand.onDark,
   accentPressed: '#EB7029', // accent darkened ~8%
+  accentInk: '#A9431A', // orange for TEXT on light backgrounds (5:1 on bg)
   secondary: brand.accent, // warm accent (favorite, timer icon, listening)
   secondaryContainer: '#FFE6D6',
   onSecondaryContainer: brand.ink,

@@ -87,7 +87,7 @@ export default function Complete() {
         <View style={[styles.rateCard, shadow.sm]}>
           <View style={styles.row}>
             <Icon name="chat_bubble" size={18} color={color.secondary} />
-            <Txt v="labelMd" c={color.secondary}>
+            <Txt v="labelMd" c={color.accentInk}>
               {rating
                 ? 'Thanks! Saved to your cooking history.'
                 : 'Your rating helps your assistant next time'}

@@ -4,7 +4,7 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, PlaceholderImage, SectionHeader, Txt } from '@/components/ds';
+import { PlaceholderImage, SectionHeader, Txt } from '@/components/ds';
 import { dishPhoto } from '@/lib/dishPhotos';
 import type { Recipe } from '@/lib/recipes';
 import { color, radius, space } from '@/theme';

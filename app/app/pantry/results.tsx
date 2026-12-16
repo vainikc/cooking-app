@@ -141,7 +141,7 @@ export default function PantryResults() {
           <View style={{ gap: space.md }}>
             <Txt v="headlineMd">I can see</Txt>
             {result.unclear && (
-              <Txt v="bodyMd" c={color.secondary}>
+              <Txt v="bodyMd" c={color.accentInk}>
                 {result.unclear}
               </Txt>
             )}

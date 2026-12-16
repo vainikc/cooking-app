@@ -186,7 +186,7 @@ export default function RecipeScreen() {
             {/* Title & description */}
             <View style={{ gap: space.sm }}>
               {isDraft && (
-                <Txt v="labelMd" c={color.secondary}>
+                <Txt v="labelMd" c={color.accentInk}>
                   REVIEW BEFORE SAVING
                 </Txt>
               )}
