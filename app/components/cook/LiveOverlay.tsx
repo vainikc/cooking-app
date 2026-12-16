@@ -183,11 +183,7 @@ export function LiveOverlay(props: {
                     </Txt>
                   </View>
                   <Txt v="headlineMd">{props.error.message}</Txt>
-                  {!!props.error.detail && (
-                    <Txt v="labelSm" c={color.textMuted} numberOfLines={3}>
-                      {props.error.detail}
-                    </Txt>
-                  )}
+                  {/* technical detail goes to the logs (useCookAssistant), not the cook */}
                   <Txt v="bodyMd" c={color.textMuted}>
                     Nothing will start until it loads properly.
                   </Txt>

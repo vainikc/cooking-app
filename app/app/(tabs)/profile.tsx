@@ -177,40 +177,24 @@ export default function ProfileScreen() {
       <View style={{ gap: space.md }}>
         <SectionHeader title="App" />
         <Card style={styles.group}>
-          <Row
-            icon="wifi"
-            title="Recipe server"
-            sub={
-              !apiConfigured()
-                ? 'Not set up'
-                : server === 'checking'
-                  ? 'Checking…'
-                  : server === 'ok'
-                    ? 'Connected'
-                    : 'Not reachable. Is it running on your Mac, on the same Wi-Fi?'
-            }
-            right={
-              <View
-                style={[
-                  styles.statusDot,
-                  {
-                    backgroundColor:
-                      server === 'ok'
-                        ? color.tertiary
-                        : server === 'down'
-                          ? color.error
-                          : color.divider,
-                  },
-                ]}
-              />
-            }
-          />
-          <Row
-            icon="code"
-            title="Developer gallery"
-            sub="Diagrams, quality checks and costs"
-            onPress={() => router.push('/dev')}
-          />
+          {/* Only when something's wrong (it's a troubleshooting hint). The developer
+              gallery: long-press "What are we cooking?" on Home. */}
+          {server !== 'ok' && server !== 'checking' && (
+            <Row
+              icon="wifi"
+              title="Recipe server"
+              sub={
+                !apiConfigured()
+                  ? 'Not set up'
+                  : 'Not reachable. Is it running on your Mac, on the same Wi-Fi?'
+              }
+              right={
+                <View
+                  style={[styles.statusDot, { backgroundColor: color.error }]}
+                />
+              }
+            />
+          )}
           <Row
             icon="replay"
             title="Show welcome again"
