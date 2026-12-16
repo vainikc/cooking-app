@@ -1,137 +1,80 @@
-// Welcome & onboarding (extended from the Stitch style): 3 intro cards → your
-// name → preferences. Shown once, on first launch.
+// Welcome & onboarding (Chefwise): a green welcome screen with the logo →
+// your name → preferences. Shown once, on first launch.
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, IconBadge, TextField, Txt } from '@/components/ds';
+import { ChefwiseLogo } from '@/components/brand/ChefwiseLogo';
+import { Button, TextField, Txt } from '@/components/ds';
 import { updateProfile } from '@/lib/profile';
-import { color, radius, shadow, space } from '@/theme';
-import { IconName } from '@/theme/Icon';
-
-const SLIDES: {
-  icon: IconName;
-  tone: string;
-  fg: string;
-  title: string;
-  body: string;
-}[] = [
-  {
-    icon: 'videocam',
-    tone: color.tertiaryContainer,
-    fg: color.onTertiaryContainer,
-    title: 'Cook with a chef beside you',
-    body: 'Point the camera at what you’re making. Your assistant sees your work, hears you, and guides you hands-free.',
-  },
-  {
-    icon: 'view_in_ar',
-    tone: color.secondaryContainer,
-    fg: color.onSecondaryContainer,
-    title: 'See exactly how it’s done',
-    body: 'Simple animated diagrams pop up when you need them: how to hold the knife, what “simmer” looks like, when to flip.',
-  },
-  {
-    icon: 'kitchen',
-    tone: color.tagCarb,
-    fg: color.text,
-    title: 'Any recipe, or what’s in your fridge',
-    body: 'Pick from our kitchen, add any recipe from a link, photo or video, or show your ingredients and get ideas.',
-  },
-];
+import { color, space } from '@/theme';
 
 export default function Onboarding() {
-  const [i, setI] = useState(0);
+  const [step, setStep] = useState<'welcome' | 'name'>('welcome');
   const [name, setName] = useState('');
-  const onName = i === SLIDES.length;
 
-  async function next() {
-    if (!onName) return setI(i + 1);
-    await updateProfile({ name: name.trim() });
+  async function finish(n: string) {
+    await updateProfile({ name: n.trim() });
     router.replace('/preferences?onboarding=1');
+  }
+
+  if (step === 'welcome') {
+    return (
+      <SafeAreaView style={[styles.safe, { backgroundColor: color.primary }]}>
+        <StatusBar style="light" />
+        <View style={styles.welcome}>
+          <ChefwiseLogo size={34} variant="onDark" />
+          <Txt v="heading" c={color.onDark} style={styles.tagline}>
+            Cook anything live, with a chef watching.
+          </Txt>
+        </View>
+        <View style={styles.footer}>
+          <Button title="Get started" full onPress={() => setStep('name')} />
+        </View>
+      </SafeAreaView>
+    );
   }
 
   return (
     <SafeAreaView style={styles.safe}>
+      <StatusBar style="dark" />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
-        <View style={styles.top}>
-          <View style={styles.dots}>
-            {[...SLIDES, null].map((_, k) => (
-              <View key={k} style={[styles.dot, k === i && styles.dotOn]} />
-            ))}
-          </View>
-        </View>
-
         <View style={styles.body}>
-          {onName ? (
-            <View style={{ gap: space.lg }}>
-              <IconBadge
-                icon="person"
-                bg={color.tile}
-                fg={color.text}
-                sizePx={64}
-              />
-              <Txt v="displayLgMobile">What should I call you?</Txt>
-              <Txt v="bodyLg" c={color.textMuted}>
-                Your assistant will use it while you cook.
-              </Txt>
-              <TextField
-                placeholder="Your first name"
-                value={name}
-                onChangeText={setName}
-                autoFocus
-                autoCapitalize="words"
-                returnKeyType="next"
-                onSubmitEditing={next}
-              />
-            </View>
-          ) : (
-            <View style={[styles.slide, shadow.sm]}>
-              <View style={[styles.art, { backgroundColor: SLIDES[i].tone }]}>
-                <IconBadge
-                  icon={SLIDES[i].icon}
-                  bg={color.card}
-                  fg={SLIDES[i].fg}
-                  sizePx={88}
-                />
-              </View>
-              <View style={{ gap: space.sm, padding: space.xl }}>
-                <Txt v="headlineLg">{SLIDES[i].title}</Txt>
-                <Txt v="bodyLg" c={color.textMuted}>
-                  {SLIDES[i].body}
-                </Txt>
-              </View>
-            </View>
-          )}
+          <View style={{ gap: space.lg }}>
+            <Txt v="display">What should I call you?</Txt>
+            <Txt v="body" c={color.inkMuted}>
+              Your chef will use it while you cook.
+            </Txt>
+            <TextField
+              placeholder="Your first name"
+              value={name}
+              onChangeText={setName}
+              autoFocus
+              autoCapitalize="words"
+              returnKeyType="next"
+              onSubmitEditing={() => name.trim() && finish(name)}
+            />
+          </View>
         </View>
 
         <View style={styles.footer}>
           <Button
-            title={
-              onName
-                ? 'Continue'
-                : i === SLIDES.length - 1
-                  ? 'Get started'
-                  : 'Next'
-            }
+            title="Continue"
             full
-            onPress={next}
-            disabled={onName && !name.trim()}
+            onPress={() => finish(name)}
+            disabled={!name.trim()}
           />
-          {onName && (
-            <Button
-              title="Skip for now"
-              variant="ghost"
-              full
-              onPress={async () => {
-                await updateProfile({ name: '' });
-                router.replace('/preferences?onboarding=1');
-              }}
-            />
-          )}
+          <Button
+            title="Skip for now"
+            variant="ghost"
+            full
+            onPress={() => finish('')}
+          />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -139,27 +82,19 @@ export default function Onboarding() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: color.background },
-  top: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  safe: { flex: 1, backgroundColor: color.bg },
+  welcome: {
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.xl,
     paddingHorizontal: space.page,
-    paddingTop: space.lg,
   },
-  dots: { flexDirection: 'row', gap: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.divider },
-  dotOn: { width: 24, backgroundColor: color.primary },
+  tagline: { textAlign: 'center', maxWidth: 300 },
   body: { flex: 1, justifyContent: 'center', paddingHorizontal: space.page },
-  slide: {
-    backgroundColor: color.card,
-    borderRadius: radius.xxl,
-    overflow: 'hidden',
-  },
-  art: { height: 260, alignItems: 'center', justifyContent: 'center' },
   footer: {
     paddingHorizontal: space.page,
     paddingBottom: space.lg,
-    gap: space.md,
+    gap: space.sm,
   },
 });

@@ -1,4 +1,5 @@
-// Home: matches design/stitch/home_dashboard.html
+// Home (Chefwise): logo header, big title, orange Add-a-recipe card, Tonight's
+// pick, then sideways rows of recipe cards by category.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -13,7 +14,12 @@ import {
   SearchBar,
   Txt,
 } from '@/components/ds';
-import { HeroRecipeCard, RecipeRail } from '@/components/HomeCards';
+import { ChefwiseLogo } from '@/components/brand/ChefwiseLogo';
+import {
+  AddRecipeCard,
+  HeroRecipeCard,
+  RecipeRail,
+} from '@/components/HomeCards';
 import { dishPhoto } from '@/lib/dishPhotos';
 import { CATEGORIES } from '@/lib/catalog';
 import {
@@ -68,24 +74,26 @@ export default function Home() {
 
   return (
     <Screen>
-      {/* Header */}
+      {/* Header: logo + profile */}
       <View style={styles.header}>
-        <Pressable
-          style={{ flex: 1, gap: space.xs }}
-          onLongPress={() => router.push('/dev')}
-          delayLongPress={900}
-        >
-          <Txt v="labelMd" c={color.textMuted}>
-            {greeting(profile?.name ?? '')}
-          </Txt>
-          <Txt v="displayLgMobile">What are we cooking?</Txt>
-        </Pressable>
+        <ChefwiseLogo size={22} />
         <IconButton
-          icon="add"
-          label="Add a recipe"
-          onPress={() => router.push('/add')}
+          icon="person"
+          label="Profile"
+          onPress={() => router.push('/profile')}
         />
       </View>
+
+      <Pressable
+        style={{ gap: space.xs }}
+        onLongPress={() => router.push('/dev')}
+        delayLongPress={900}
+      >
+        <Txt v="caption" c={color.inkMuted}>
+          {greeting(profile?.name ?? '')}
+        </Txt>
+        <Txt v="display">What are we cooking?</Txt>
+      </Pressable>
 
       {/* Search */}
       <SearchBar editable={false} onPressIn={() => router.push('/search')} />
@@ -135,6 +143,8 @@ export default function Home() {
         </Card>
       )}
 
+      <AddRecipeCard />
+
       {pick && <HeroRecipeCard recipe={pick} label="Tonight's pick" />}
 
       {/* Cook with what I have */}
@@ -151,6 +161,7 @@ export default function Home() {
         </View>
         <Button
           title="Open live kitchen"
+          variant="secondary"
           icon="videocam"
           compact
           onPress={() => router.push('/pantry')}
@@ -189,6 +200,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.tertiaryContainer,
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
 });

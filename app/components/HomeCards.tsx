@@ -1,40 +1,55 @@
-// Home building blocks: the big "Tonight's pick" photo card and sideways rows
-// of photo tiles. Photos come from lib/dishPhotos (placeholder tile if none).
+// Home building blocks (Chefwise): RecipeCard (photo on top, radius 20, title,
+// time · difficulty), the larger "Tonight's pick" card, sideways rows of cards,
+// and the orange "Add a recipe" card. Flat: no shadows, no gradients.
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import {
-  Button,
-  Dot,
-  MetaItem,
-  PlaceholderImage,
-  SectionHeader,
-  Txt,
-} from '@/components/ds';
+import { Button, PlaceholderImage, SectionHeader, Txt } from '@/components/ds';
 import { dishPhoto } from '@/lib/dishPhotos';
 import type { Recipe } from '@/lib/recipes';
-import { color, radius, shadow, space } from '@/theme';
+import { color, radius, space } from '@/theme';
+import { Icon, IconName } from '@/theme/Icon';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const metaText = (r: Recipe) =>
+  `${r.total_time_min} mins · ${cap(r.difficulty)}`;
 
-/** Dark fade at the bottom of a photo so white text on it stays readable. */
-function BottomFade() {
+/** Card with the dish photo on top, title and "25 mins · Easy" below. */
+export function RecipeCard({
+  recipe,
+  width,
+  imageHeight,
+}: {
+  recipe: Recipe;
+  width: number;
+  imageHeight?: number;
+}) {
   return (
-    <Svg
-      width="100%"
-      height="100%"
-      style={StyleSheet.absoluteFill}
-      pointerEvents="none"
+    <Pressable
+      onPress={() => router.push(`/recipe/${recipe.id}`)}
+      style={({ pressed }) => [
+        { width, gap: space.sm },
+        pressed && { opacity: 0.85 },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={`${recipe.title}, ${metaText(recipe)}`}
     >
-      <Defs>
-        <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0.3" stopColor="#000" stopOpacity="0" />
-          <Stop offset="1" stopColor="#000" stopOpacity="0.75" />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill="url(#fade)" />
-    </Svg>
+      <PlaceholderImage
+        seed={recipe.id}
+        photo={dishPhoto(recipe)}
+        width={width}
+        height={imageHeight ?? Math.round(width * 0.78)}
+        rounded={radius.xl}
+      />
+      <View style={{ gap: 2 }}>
+        <Txt v="heading" numberOfLines={2}>
+          {recipe.title}
+        </Txt>
+        <Txt v="caption" c={color.inkMuted}>
+          {metaText(recipe)}
+        </Txt>
+      </View>
+    </Pressable>
   );
 }
 
@@ -47,74 +62,44 @@ export function HeroRecipeCard({
 }) {
   const open = () => router.push(`/recipe/${recipe.id}`);
   return (
-    <Pressable
-      onPress={open}
-      style={({ pressed }) => [
-        styles.hero,
-        shadow.sm,
-        pressed && { opacity: 0.95 },
-      ]}
-      accessibilityLabel={`${label}: ${recipe.title}`}
-    >
-      <PlaceholderImage
-        seed={recipe.id}
-        photo={dishPhoto(recipe)}
-        width="100%"
-        height={300}
-        rounded={radius.xxl}
-      />
-      <BottomFade />
-      <View style={styles.heroText}>
-        <Txt v="labelSm" c="rgba(255,255,255,0.85)">
-          {label.toUpperCase()}
-        </Txt>
-        <Txt v="displayLgMobile" c={color.white} numberOfLines={2}>
-          {recipe.title}
-        </Txt>
-        <View style={styles.heroRow}>
-          <Txt v="labelMd" c="rgba(255,255,255,0.9)" style={{ flex: 1 }}>
-            {recipe.total_time_min} mins · {cap(recipe.difficulty)}
-          </Txt>
-          <Button
-            title="Let's cook"
-            icon="play_arrow"
-            variant="onDark"
-            compact
-            onPress={open}
-          />
+    <View style={{ gap: space.md }}>
+      <SectionHeader title={label} />
+      <Pressable
+        onPress={open}
+        style={({ pressed }) => [styles.hero, pressed && { opacity: 0.92 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${recipe.title}`}
+      >
+        <PlaceholderImage
+          seed={recipe.id}
+          photo={dishPhoto(recipe)}
+          width="100%"
+          height={230}
+          rounded={radius.xl}
+        />
+        <View style={styles.heroBody}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt v="title" numberOfLines={2}>
+              {recipe.title}
+            </Txt>
+            <Txt v="caption" c={color.inkMuted}>
+              {metaText(recipe)}
+            </Txt>
+          </View>
+          {/* looks like the primary button; the whole card is the tap target */}
+          <View style={styles.cookPill}>
+            <Icon name="play_arrow" size={20} color={color.onAccent} />
+            <Txt v="bodyStrong" c={color.onAccent}>
+              Cook
+            </Txt>
+          </View>
         </View>
-      </View>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
 
 const TILE_W = 172;
-
-export function PhotoTile({ recipe }: { recipe: Recipe }) {
-  return (
-    <Pressable
-      onPress={() => router.push(`/recipe/${recipe.id}`)}
-      style={({ pressed }) => [styles.tile, pressed && { opacity: 0.85 }]}
-      accessibilityLabel={recipe.title}
-    >
-      <PlaceholderImage
-        seed={recipe.id}
-        photo={dishPhoto(recipe)}
-        width={TILE_W}
-        height={Math.round(TILE_W * 0.78)}
-        rounded={radius.lg}
-      />
-      <Txt v="titleMd" numberOfLines={2}>
-        {recipe.title}
-      </Txt>
-      <View style={styles.meta}>
-        <MetaItem icon="schedule" text={`${recipe.total_time_min} mins`} />
-        <Dot />
-        <MetaItem icon="skillet" text={cap(recipe.difficulty)} />
-      </View>
-    </Pressable>
-  );
-}
 
 export function RecipeRail({
   title,
@@ -140,30 +125,97 @@ export function RecipeRail({
         contentContainerStyle={styles.rail}
       >
         {recipes.map((r) => (
-          <PhotoTile key={r.id} recipe={r} />
+          <RecipeCard key={r.id} recipe={r} width={TILE_W} />
         ))}
       </ScrollView>
     </View>
   );
 }
 
+const SOURCES: { icon: IconName; label: string }[] = [
+  { icon: 'link', label: 'Link' },
+  { icon: 'picture_as_pdf', label: 'PDF' },
+  { icon: 'photo_camera', label: 'Photo' },
+  { icon: 'movie', label: 'Video' },
+];
+
+/** The orange "Add a recipe" card: link, PDF, photo or video. */
+export function AddRecipeCard() {
+  const go = () => router.push('/add');
+  return (
+    <Pressable
+      onPress={go}
+      style={({ pressed }) => [
+        styles.add,
+        pressed && { backgroundColor: color.accentPressed },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel="Add a recipe from a link, PDF, photo or video"
+    >
+      <View style={styles.addHead}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt v="heading" c={color.onAccent}>
+            Add a recipe
+          </Txt>
+          <Txt v="caption" c={color.onAccent}>
+            From a link, PDF, photo or video
+          </Txt>
+        </View>
+        <Icon name="add" size={28} color={color.onAccent} />
+      </View>
+      <View style={styles.sources}>
+        {SOURCES.map((s) => (
+          <View key={s.label} style={styles.source}>
+            <Icon name={s.icon} size={22} color={color.onAccent} />
+            <Txt v="caption" c={color.onAccent}>
+              {s.label}
+            </Txt>
+          </View>
+        ))}
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  hero: { borderRadius: radius.xxl, overflow: 'hidden' },
-  heroText: {
-    position: 'absolute',
-    left: space.lg,
-    right: space.lg,
-    bottom: space.lg,
-    gap: space.xs,
+  hero: {
+    backgroundColor: color.surface,
+    borderRadius: radius.xxl,
+    padding: space.md,
+    gap: space.md,
   },
-  heroRow: {
+  heroBody: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    marginTop: space.xs,
+    paddingHorizontal: space.xs,
+    paddingBottom: space.xs,
+  },
+  cookPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 44,
+    paddingHorizontal: 20,
+    borderRadius: radius.full,
+    backgroundColor: color.accent,
   },
   railScroll: { marginHorizontal: -space.page },
-  rail: { gap: space.md, paddingHorizontal: space.page },
-  tile: { width: TILE_W, gap: space.xs },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rail: { gap: space.lg, paddingHorizontal: space.page },
+  add: {
+    backgroundColor: color.accent,
+    borderRadius: radius.xxl,
+    padding: space.xl,
+    gap: space.lg,
+  },
+  addHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  sources: { flexDirection: 'row', gap: space.sm },
+  source: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
+  },
 });
