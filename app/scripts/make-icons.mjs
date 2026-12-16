@@ -1,7 +1,8 @@
 // Renders the Chefwise mark (components/brand/ChefwiseMark.tsx) to the app icon
 // and splash image.  Run:  node scripts/make-icons.mjs
 //   assets/icon.png        1024x1024, no transparency: green bg, cream mark at 70% width
-//   assets/splash-icon.png the cream (onDark) mark on transparent, 400px wide
+//   assets/splash-icon.png the green/orange (default) mark on transparent, 400px wide
+//                          (splash background is white, see app.json)
 import sharp from 'sharp';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -30,7 +31,7 @@ const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}"
 await sharp(Buffer.from(icon)).flatten({ background: GREEN }).removeAlpha().png().toFile(resolve(root, 'assets/icon.png'));
 
 const W = 400;
-const splash = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 120 120">${mark(CREAM, ORANGE)}</svg>`;
+const splash = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 120 120">${mark(GREEN, ORANGE)}</svg>`;
 await sharp(Buffer.from(splash)).png().toFile(resolve(root, 'assets/splash-icon.png'));
 
 console.log('wrote assets/icon.png and assets/splash-icon.png');

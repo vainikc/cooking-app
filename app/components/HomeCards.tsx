@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { PlaceholderImage, SectionHeader, Txt } from '@/components/ds';
 import { dishPhoto } from '@/lib/dishPhotos';
 import type { Recipe } from '@/lib/recipes';
-import { color, radius, space } from '@/theme';
+import { color, font, radius, space } from '@/theme';
 import { Icon, IconName } from '@/theme/Icon';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -139,35 +139,36 @@ const SOURCES: { icon: IconName; label: string }[] = [
   { icon: 'movie', label: 'Video' },
 ];
 
-/** The orange "Add a recipe" card: link, PDF, photo or video. */
+/** "Add a recipe" card: plain white like the other cards, orange + green accents. */
 export function AddRecipeCard() {
   const go = () => router.push('/add');
   return (
     <Pressable
       onPress={go}
-      style={({ pressed }) => [
-        styles.add,
-        pressed && { backgroundColor: color.accentPressed },
-      ]}
+      style={({ pressed }) => [styles.add, pressed && { opacity: 0.92 }]}
       accessibilityRole="button"
       accessibilityLabel="Add a recipe from a link, PDF, photo or video"
     >
       <View style={styles.addHead}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt v="heading" c={color.onAccent}>
-            Add a recipe
-          </Txt>
-          <Txt v="caption" c={color.onAccent}>
+          <Txt v="heading">Add a recipe</Txt>
+          <Txt v="caption" c={color.inkMuted}>
             From a link, PDF, photo or video
           </Txt>
         </View>
-        <Icon name="add" size={28} color={color.onAccent} />
+        <View style={styles.addPlus}>
+          <Icon name="add" size={24} color={color.onAccent} />
+        </View>
       </View>
       <View style={styles.sources}>
         {SOURCES.map((s) => (
           <View key={s.label} style={styles.source}>
-            <Icon name={s.icon} size={22} color={color.onAccent} />
-            <Txt v="caption" c={color.onAccent}>
+            <Icon name={s.icon} size={22} color={color.primary} />
+            <Txt
+              v="caption"
+              c={color.primary}
+              style={{ fontFamily: font.semibold }}
+            >
               {s.label}
             </Txt>
           </View>
@@ -203,7 +204,7 @@ const styles = StyleSheet.create({
   railScroll: { marginHorizontal: -space.page },
   rail: { gap: space.lg, paddingHorizontal: space.page },
   add: {
-    backgroundColor: color.accent,
+    backgroundColor: color.surface,
     borderRadius: radius.xxl,
     padding: space.xl,
     gap: space.lg,
@@ -216,6 +217,14 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: space.md,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(255, 255, 255, 0.28)',
+    backgroundColor: color.tint,
+  },
+  addPlus: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.accent,
   },
 });

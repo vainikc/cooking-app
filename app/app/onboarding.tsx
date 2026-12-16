@@ -1,4 +1,4 @@
-// Welcome & onboarding (Chefwise): a green welcome screen with the logo →
+// Welcome & onboarding (Chefwise): a white welcome screen with the logo →
 // your name → preferences. Shown once, on first launch.
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -22,11 +22,11 @@ export default function Onboarding() {
 
   if (step === 'welcome') {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: color.primary }]}>
-        <StatusBar style="light" />
+      <SafeAreaView style={[styles.safe, { backgroundColor: color.surface }]}>
+        <StatusBar style="dark" />
         <View style={styles.welcome}>
-          <ChefwiseLogo size={34} variant="onDark" />
-          <Txt v="heading" c={color.onDark} style={styles.tagline}>
+          <ChefwiseLogo size={34} />
+          <Txt v="heading" c={color.inkMuted} style={styles.tagline}>
             Cook anything live, with a chef watching.
           </Txt>
         </View>

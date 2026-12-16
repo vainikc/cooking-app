@@ -1,4 +1,4 @@
-// Cooking complete (Chefwise): green screen, "Nice work.", the dish photo, your
+// Cooking complete (Chefwise): light screen, "Nice work.", the dish photo, your
 // rating (helps the chef next time), the share card preview, Share + Done.
 import { router, useLocalSearchParams } from 'expo-router';
 import { ElementRef, useEffect, useRef, useState } from 'react';
@@ -98,17 +98,17 @@ export default function Complete() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={styles.main}
         showsVerticalScrollIndicator={false}
       >
         <View style={{ gap: space.xs }}>
-          <Txt v="display" c={color.onDark}>
+          <Txt v="display" c={color.primary}>
             Nice work.
           </Txt>
-          <Txt v="caption" c={color.onDarkMuted}>
+          <Txt v="caption" c={color.inkMuted}>
             {[recipe?.title, minutes ? `${minutes} mins` : null]
               .filter(Boolean)
               .join(' · ')}
@@ -164,7 +164,7 @@ export default function Complete() {
         <View style={{ gap: space.md, alignItems: 'center' }}>
           <Txt
             v="overline"
-            c={color.onDarkMuted}
+            c={color.inkMuted}
             style={{ alignSelf: 'flex-start' }}
           >
             Your share card
@@ -191,18 +191,11 @@ export default function Complete() {
           loading={sharing}
           onPress={share}
         />
-        <Button
-          title="Done"
-          variant="ghost"
-          fg={color.onDark}
-          full
-          onPress={done}
-        />
+        <Button title="Done" variant="ghost" full onPress={done} />
         {!inLibrary ? (
           <Button
             title="Save to library"
             variant="ghost"
-            fg={color.onDarkMuted}
             compact
             style={{ alignSelf: 'center' }}
             onPress={saveToLibrary}
@@ -211,13 +204,8 @@ export default function Complete() {
           <View
             style={[styles.row, { justifyContent: 'center', minHeight: 44 }]}
           >
-            <Icon
-              name="check_circle"
-              size={18}
-              color={color.onDarkMuted}
-              filled
-            />
-            <Txt v="caption" c={color.onDarkMuted}>
+            <Icon name="check_circle" size={18} color={color.primary} filled />
+            <Txt v="caption" c={color.primary}>
               In your library
             </Txt>
           </View>
@@ -230,7 +218,7 @@ export default function Complete() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: color.primary,
+    backgroundColor: color.bg,
     paddingHorizontal: space.page,
   },
   main: { gap: space.section, paddingTop: space.xl, paddingBottom: space.lg },
