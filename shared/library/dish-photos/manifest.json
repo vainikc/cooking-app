@@ -5,6 +5,12 @@
   "file": "images/cheeseburger.jpg",
   "source": "AI-generated (gemini-3-pro-image)"
  },
+ "chicken-stir-fry": {
+  "name": "Chicken & veggie stir-fry",
+  "category": "Built-in recipes",
+  "file": "images/chicken-stir-fry.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
  "chicken-tikka-masala": {
   "name": "Chicken tikka masala",
   "category": "Chicken",
@@ -17,10 +23,46 @@
   "file": "images/chocolate-chip-cookies.jpg",
   "source": "AI-generated (gemini-3-pro-image)"
  },
+ "classic-guacamole": {
+  "name": "Classic guacamole",
+  "category": "Built-in recipes",
+  "file": "images/classic-guacamole.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "creamy-tomato-rigatoni": {
+  "name": "Creamy tomato rigatoni",
+  "category": "Built-in recipes",
+  "file": "images/creamy-tomato-rigatoni.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
  "fish-tacos": {
   "name": "Fish tacos",
   "category": "Fish and seafood",
   "file": "images/fish-tacos.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "fluffy-pancakes": {
+  "name": "Fluffy pancakes",
+  "category": "Built-in recipes",
+  "file": "images/fluffy-pancakes.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "french-herb-omelette": {
+  "name": "French herb omelette",
+  "category": "Built-in recipes",
+  "file": "images/french-herb-omelette.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "garlic-herb-salmon": {
+  "name": "Garlic herb salmon",
+  "category": "Built-in recipes",
+  "file": "images/garlic-herb-salmon.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "garlic-tomato-pasta": {
+  "name": "Garlic tomato pasta",
+  "category": "Built-in recipes",
+  "file": "images/garlic-tomato-pasta.jpg",
   "source": "AI-generated (gemini-3-pro-image)"
  },
  "greek-salad": {
@@ -47,16 +89,40 @@
   "file": "images/ramen.jpg",
   "source": "AI-generated (gemini-3-pro-image)"
  },
+ "roasted-tomato-soup": {
+  "name": "Roasted tomato soup",
+  "category": "Built-in recipes",
+  "file": "images/roasted-tomato-soup.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
  "shakshuka": {
   "name": "Shakshuka",
   "category": "Breakfast",
   "file": "images/shakshuka.jpg",
   "source": "AI-generated (gemini-3-pro-image)"
  },
+ "sheet-pan-chickpeas-veg": {
+  "name": "Sheet-pan chickpeas & veg",
+  "category": "Built-in recipes",
+  "file": "images/sheet-pan-chickpeas-veg.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "soft-scrambled-eggs": {
+  "name": "Soft scrambled eggs",
+  "category": "Built-in recipes",
+  "file": "images/soft-scrambled-eggs.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
  "spaghetti-carbonara": {
   "name": "Spaghetti carbonara",
   "category": "Pasta and noodles",
   "file": "images/spaghetti-carbonara.jpg",
+  "source": "AI-generated (gemini-3-pro-image)"
+ },
+ "wild-mushroom-risotto": {
+  "name": "Wild mushroom risotto",
+  "category": "Built-in recipes",
+  "file": "images/wild-mushroom-risotto.jpg",
   "source": "AI-generated (gemini-3-pro-image)"
  }
 }

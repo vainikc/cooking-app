@@ -105,7 +105,8 @@ say "Starting servers..."
   done' "$UV") </dev/null >"$LOGS/assistant.log" 2>&1 &
 
 # 3. App code server (sends the app's code to the phone)
-(cd app && CI=1 exec nohup npx expo start --dev-client) \
+# No CI=1 here: CI mode turns off file watching, so code changes never reach the phone.
+(cd app && exec nohup npx expo start --dev-client) \
   </dev/null >"$LOGS/app-code-server.log" 2>&1 &
 
 problems=0

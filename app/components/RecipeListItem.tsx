@@ -2,6 +2,7 @@
 import { router } from 'expo-router';
 
 import { Dot, MetaItem, RecipeRow } from '@/components/ds';
+import { dishPhoto } from '@/lib/dishPhotos';
 import type { Recipe } from '@/lib/recipes';
 import { color } from '@/theme';
 
@@ -18,6 +19,7 @@ export function RecipeListItem({
     <RecipeRow
       title={recipe.title}
       seed={recipe.id}
+      photo={dishPhoto(recipe)}
       onPress={() => router.push(`/recipe/${recipe.id}`)}
       meta={
         <>

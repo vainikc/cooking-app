@@ -5,6 +5,9 @@ import { ReactNode, useEffect } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  Image,
+  ImageSourcePropType,
+  ImageStyle,
   Pressable,
   ScrollView,
   StyleProp,
@@ -423,6 +426,7 @@ export function PlaceholderImage({
   rounded = radius.md,
   icon,
   style,
+  photo,
 }: {
   seed: string;
   width?: number | `${number}%`;
@@ -430,7 +434,26 @@ export function PlaceholderImage({
   rounded?: number;
   icon?: IconName;
   style?: StyleProp<ViewStyle>;
+  /** a dish photo (lib/dishPhotos); without one, a colored tile + icon */
+  photo?: ImageSourcePropType;
 }) {
+  if (photo) {
+    return (
+      <Image
+        source={photo}
+        resizeMode="cover"
+        style={[
+          {
+            width: width ?? height,
+            height,
+            borderRadius: rounded,
+            backgroundColor: color.tile,
+          },
+          style as StyleProp<ImageStyle>,
+        ]}
+      />
+    );
+  }
   const h = hash(seed);
   const bg = PLACEHOLDER_TONES[h % PLACEHOLDER_TONES.length];
   const ic = icon ?? PLACEHOLDER_ICONS[h % PLACEHOLDER_ICONS.length];
@@ -572,9 +595,11 @@ export function RecipeRow({
   meta,
   onPress,
   right,
+  photo,
 }: {
   title: string;
   seed: string;
+  photo?: ImageSourcePropType;
   meta: ReactNode;
   onPress?: () => void;
   right?: ReactNode;
@@ -588,7 +613,13 @@ export function RecipeRow({
         pressed && { backgroundColor: color.tile },
       ]}
     >
-      <PlaceholderImage seed={seed} height={size.thumbLg} rounded={radius.md} />
+      <PlaceholderImage
+        seed={seed}
+        photo={photo}
+        width={size.thumbLg + 16}
+        height={size.thumbLg + 16}
+        rounded={radius.md}
+      />
       <View style={{ flex: 1, gap: space.xs }}>
         <Txt v="titleMd" numberOfLines={2}>
           {title}

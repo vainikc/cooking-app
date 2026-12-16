@@ -1,21 +1,20 @@
 // Home: matches design/stitch/home_dashboard.html
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   Button,
   Card,
-  EmptyState,
-  FilterChip,
   IconBadge,
   IconButton,
+  PlaceholderImage,
   Screen,
   SearchBar,
-  SectionHeader,
   Txt,
 } from '@/components/ds';
-import { RecipeListItem } from '@/components/RecipeListItem';
+import { HeroRecipeCard, RecipeRail } from '@/components/HomeCards';
+import { dishPhoto } from '@/lib/dishPhotos';
 import { CATEGORIES } from '@/lib/catalog';
 import {
   clearCookProgress,
@@ -31,7 +30,6 @@ export default function Home() {
   const profile = useProfile();
   const resume = resumable(useCookProgress());
   const [mine, setMine] = useState<Recipe[]>([]);
-  const [cat, setCat] = useState<string | null>(CATEGORIES[0].id);
 
   useFocusEffect(
     useCallback(() => {
@@ -43,10 +41,30 @@ export default function Home() {
   );
 
   const all = useMemo(() => [...mine, ...libraryRecipes()], [mine]);
-  const shown = useMemo(() => {
-    const c = CATEGORIES.find((x) => x.id === cat);
-    return (c ? all.filter(c.match) : all).slice(0, 6);
-  }, [all, cat]);
+  const [day] = useState(() => Math.floor(Date.now() / 86_400_000));
+  // Tonight's pick: a dish with a photo you haven't cooked yet, changes daily.
+  const pick = useMemo(() => {
+    const cooked = new Set(profile?.history.map((h) => h.recipeId) ?? []);
+    const withPhoto = all.filter((r) => dishPhoto(r));
+    const fresh = withPhoto.filter((r) => !cooked.has(r.id));
+    const pool = fresh.length ? fresh : withPhoto.length ? withPhoto : all;
+    return pool.length ? pool[day % pool.length] : null;
+  }, [all, profile?.history, day]);
+  // Each dish shows up in one row only (first row it fits), so rows don't repeat.
+  const rails = useMemo(() => {
+    const used = new Set<string>(pick ? [pick.id] : []);
+    const out: { id: string; label: string; recipes: Recipe[] }[] = [];
+    for (const c of CATEGORIES) {
+      const recipes = all.filter((r) => c.match(r) && !used.has(r.id));
+      if (recipes.length < 2) continue;
+      recipes.forEach((r) => used.add(r.id));
+      out.push({ id: c.id, label: c.label, recipes });
+    }
+    const rest = all.filter((r) => !used.has(r.id) && !mine.includes(r));
+    if (rest.length)
+      out.push({ id: 'more', label: 'More to try', recipes: rest });
+    return out;
+  }, [all, pick, mine]);
 
   return (
     <Screen>
@@ -76,6 +94,14 @@ export default function Home() {
       {resume && (
         <Card style={styles.resumeCard}>
           <View style={styles.cardHead}>
+            <PlaceholderImage
+              seed={resume.recipeId}
+              photo={dishPhoto({
+                id: resume.recipeId,
+                title: resume.recipeTitle,
+              })}
+              height={64}
+            />
             <View style={{ flex: 1, gap: 2 }}>
               <Txt v="labelMd" c={color.tertiary}>
                 Pick up where you left off
@@ -109,6 +135,8 @@ export default function Home() {
         </Card>
       )}
 
+      {pick && <HeroRecipeCard recipe={pick} label="Tonight's pick" />}
+
       {/* Cook with what I have */}
       <Card style={{ gap: space.md }}>
         <View style={styles.cardHead}>
@@ -129,49 +157,20 @@ export default function Home() {
         />
       </Card>
 
-      {/* Category chips + list */}
-      <View style={{ gap: space.md }}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chips}
-          style={styles.chipScroll}
-        >
-          {CATEGORIES.map((c) => (
-            <FilterChip
-              key={c.id}
-              label={c.label}
-              active={cat === c.id}
-              onPress={() => setCat(cat === c.id ? null : c.id)}
-            />
-          ))}
-        </ScrollView>
-
-        <View style={{ paddingTop: 4 }}>
-          <SectionHeader
-            title="Cook together"
-            action="See all"
-            onAction={() => router.push('/discover')}
-          />
-        </View>
-
-        <View style={{ gap: space.md }}>
-          {shown.map((r) => (
-            <RecipeListItem
-              key={r.id}
-              recipe={r}
-              rating={profile?.history.find((h) => h.recipeId === r.id)?.rating}
-            />
-          ))}
-          {shown.length === 0 && (
-            <EmptyState
-              icon="restaurant"
-              title="Nothing here yet"
-              body="Try another category, or add your own recipe."
-            />
-          )}
-        </View>
-      </View>
+      {/* Your own recipes first, then sideways rows by category */}
+      <RecipeRail
+        title="Your recipes"
+        recipes={mine}
+        onSeeAll={() => router.push('/saved')}
+      />
+      {rails.map((c) => (
+        <RecipeRail
+          key={c.id}
+          title={c.label}
+          recipes={c.recipes}
+          onSeeAll={() => router.push('/discover')}
+        />
+      ))}
     </Screen>
   );
 }
@@ -192,6 +191,4 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
-  chipScroll: { marginHorizontal: -space.page },
-  chips: { gap: space.sm, paddingHorizontal: space.page, paddingBottom: 4 },
 });

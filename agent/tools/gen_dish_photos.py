@@ -68,7 +68,7 @@ def to_card(raw: bytes) -> bytes:
 
 
 async def make(client: genai.Client, dish: dict) -> bytes:
-    prompt = STYLE.format(name=dish["name"], hint=HINTS.get(dish["category"], ""))
+    prompt = STYLE.format(name=dish["name"], hint=dish.get("hint") or HINTS.get(dish["category"], ""))
     for attempt in range(4):
         try:
             resp = await client.aio.models.generate_content(
@@ -97,12 +97,22 @@ async def main():
     ap.add_argument("--redo", default="")
     ap.add_argument("--samples", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--library", action="store_true", help="photos for the built-in recipes (uses their descriptions)")
     a = ap.parse_args()
     IMAGES.mkdir(parents=True, exist_ok=True)
     dishes = json.loads((LIB / "dishes.json").read_text())["dishes"]
+    if a.library:
+        # Built-in recipes: id = recipe file name, prompt uses the recipe's own description
+        dishes = []
+        for f in sorted((LIB.parent / "recipes").glob("*.json")):
+            r = json.loads(f.read_text())
+            dishes.append({"id": f.stem, "name": r["title"], "category": "Built-in recipes",
+                           "hint": f" ({r.get('description', '').rstrip('.')})"})
     manifest = load_manifest()
     redo = {x for x in a.redo.split(",") if x}
     only = {x for x in a.only.split(",") if x} | redo | (set(SAMPLES) if a.samples else set())
+    if a.library:
+        redo |= {d["id"] for d in dishes if manifest.get(d["id"], {}).get("category") != "Built-in recipes"}
     todo = [d for d in dishes if (not only or d["id"] in only) and (d["id"] not in manifest or d["id"] in redo)]
     if a.limit:
         todo = todo[: a.limit]

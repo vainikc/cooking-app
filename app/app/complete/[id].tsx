@@ -14,6 +14,7 @@ import {
 } from '@/components/ds';
 import { techniqueNames } from '@/lib/catalog';
 import { rateLastCook, toggleFavorite, useProfile } from '@/lib/profile';
+import { dishPhoto } from '@/lib/dishPhotos';
 import { findRecipe, Recipe, store } from '@/lib/recipes';
 import { color, radius, shadow, space } from '@/theme';
 import { Icon } from '@/theme/Icon';
@@ -67,6 +68,7 @@ export default function Complete() {
         <View style={[styles.photo, shadow.sm]}>
           <PlaceholderImage
             seed={id}
+            photo={dishPhoto({ id, title: recipe?.title })}
             width="100%"
             height={224}
             rounded={radius.xxl}

@@ -35,6 +35,7 @@ import {
 } from '@/components/ds';
 import { allergenHits, GROUP_TAG, techniqueNames } from '@/lib/catalog';
 import { diagramsForRecipe, saveRecipeDiagrams } from '@/lib/diagrams';
+import { dishPhoto } from '@/lib/dishPhotos';
 import { toggleFavorite, useProfile } from '@/lib/profile';
 import {
   draftStore,
@@ -170,8 +171,9 @@ export default function RecipeScreen() {
           <View style={styles.hero}>
             <PlaceholderImage
               seed={recipe.id}
+              photo={dishPhoto(recipe)}
               width="100%"
-              height={288}
+              height={320}
               rounded={0}
             />
             <View style={[styles.heroControls, { top: insets.top + space.sm }]}>
