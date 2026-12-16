@@ -113,23 +113,28 @@ export function StickyFooter({ children }: { children: ReactNode }) {
 //   danger    errors / ending things
 //   onDark    white pill with ink text, for use over the camera
 type ButtonVariant =
-  | 'primary'
-  | 'secondary'
-  | 'ghost'
-  | 'tertiary'
-  | 'danger'
-  | 'onDark';
-const BTN: Record<
-  ButtonVariant,
-  { bg: string; pressed: string; fg: string }
-> = {
-  primary: { bg: color.accent, pressed: color.accentPressed, fg: color.onAccent },
-  secondary: { bg: color.primary, pressed: color.primaryPressed, fg: color.onDark },
-  ghost: { bg: 'transparent', pressed: alpha(color.primary, 0.08), fg: color.primary },
-  tertiary: { bg: color.tint, pressed: '#D3E7C8', fg: color.primary },
-  danger: { bg: color.danger, pressed: '#A51F15', fg: '#FFFFFF' },
-  onDark: { bg: '#FFFFFF', pressed: '#EBEBEB', fg: color.ink },
-};
+  'primary' | 'secondary' | 'ghost' | 'tertiary' | 'danger' | 'onDark';
+const BTN: Record<ButtonVariant, { bg: string; pressed: string; fg: string }> =
+  {
+    primary: {
+      bg: color.accent,
+      pressed: color.accentPressed,
+      fg: color.onAccent,
+    },
+    secondary: {
+      bg: color.primary,
+      pressed: color.primaryPressed,
+      fg: color.onDark,
+    },
+    ghost: {
+      bg: 'transparent',
+      pressed: alpha(color.primary, 0.08),
+      fg: color.primary,
+    },
+    tertiary: { bg: color.tint, pressed: '#D3E7C8', fg: color.primary },
+    danger: { bg: color.danger, pressed: '#A51F15', fg: '#FFFFFF' },
+    onDark: { bg: '#FFFFFF', pressed: '#EBEBEB', fg: color.ink },
+  };
 export function Button({
   title,
   onPress,
@@ -252,7 +257,11 @@ export function FilterChip({
       accessibilityRole="button"
       accessibilityState={{ selected: !!active }}
     >
-      <Txt v="caption" c={active ? color.onDark : color.primary} style={{ fontFamily: font.semibold }}>
+      <Txt
+        v="caption"
+        c={active ? color.onDark : color.primary}
+        style={{ fontFamily: font.semibold }}
+      >
         {label}
       </Txt>
     </Pressable>
@@ -382,7 +391,11 @@ export function SectionHeader({
           accessibilityRole="button"
           style={{ minHeight: 32, justifyContent: 'center' }}
         >
-          <Txt v="caption" c={color.primary} style={{ fontFamily: font.semibold }}>
+          <Txt
+            v="caption"
+            c={color.primary}
+            style={{ fontFamily: font.semibold }}
+          >
             {action}
           </Txt>
         </Pressable>
@@ -689,7 +702,11 @@ export function StepRow({
   return (
     <View style={styles.stepRow}>
       <View style={styles.stepNum}>
-        <Txt v="caption" c={color.primary} style={{ fontFamily: font.semibold }}>
+        <Txt
+          v="caption"
+          c={color.primary}
+          style={{ fontFamily: font.semibold }}
+        >
           {n}
         </Txt>
       </View>
@@ -732,7 +749,11 @@ export function TimerChip({
         (urgent || done) && { backgroundColor: color.accent },
       ]}
     >
-      <Icon name="timer" size={16} color={urgent || done ? color.onAccent : color.accent} />
+      <Icon
+        name="timer"
+        size={16}
+        color={urgent || done ? color.onAccent : color.accent}
+      />
       {label ? (
         <Txt v="labelMd" c={color.textMuted}>
           {label}

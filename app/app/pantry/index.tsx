@@ -156,15 +156,18 @@ export default function LiveKitchen() {
               />
             </View>
           )}
-          <View style={{ alignItems: 'center' }}>
-            <Button
-              title="Find recipes"
-              style={{ alignSelf: 'center' }}
-              icon="wand_stars"
-              onPress={findRecipes}
-              disabled={!photos.length}
-            />
-          </View>
+          {/* Only once there's a photo to work from (a greyed-out orange button
+              over the camera looked broken). */}
+          {photos.length > 0 && (
+            <View style={{ alignItems: 'center' }}>
+              <Button
+                title="Find recipes"
+                style={{ alignSelf: 'center' }}
+                icon="wand_stars"
+                onPress={findRecipes}
+              />
+            </View>
+          )}
         </View>
       </SafeAreaView>
     </View>

@@ -19,9 +19,11 @@ import {
   Button,
   Card,
   PlaceholderImage,
+  TechniqueChip,
   TextField,
   Txt,
 } from '@/components/ds';
+import { techniqueNames } from '@/lib/catalog';
 import { rateLastCook, toggleFavorite, useProfile } from '@/lib/profile';
 import { dishPhoto } from '@/lib/dishPhotos';
 import { findRecipe, Recipe, store } from '@/lib/recipes';
@@ -64,6 +66,7 @@ export default function Complete() {
     router.dismissTo('/');
   }
 
+  const techniques = recipe ? techniqueNames(recipe) : [];
   const shareRef = useRef<ElementRef<typeof View>>(null);
   const [sharing, setSharing] = useState(false);
   const minutes = min ? Number(min) : undefined;
@@ -171,7 +174,6 @@ export default function Complete() {
           </Txt>
           <View style={styles.preview}>
             <ShareCard
-              ref={shareRef}
               width={216}
               title={recipe?.title ?? ''}
               minutes={minutes}
@@ -181,7 +183,33 @@ export default function Complete() {
             />
           </View>
         </View>
+
+        {techniques.length > 0 && (
+          <View style={{ gap: space.md }}>
+            <Txt v="overline" c={color.inkMuted}>
+              Techniques practiced
+            </Txt>
+            <View style={styles.wrap}>
+              {techniques.map((t) => (
+                <TechniqueChip key={t.name} label={t.name} icon="verified" />
+              ))}
+            </View>
+          </View>
+        )}
       </ScrollView>
+
+      {/* Full-size copy, off screen, that becomes the shared image (sharp at 1080x1920). */}
+      <View style={styles.offscreen} pointerEvents="none">
+        <ShareCard
+          ref={shareRef}
+          width={360}
+          title={recipe?.title ?? ''}
+          minutes={minutes}
+          cookNumber={cookNumber}
+          photo={photo}
+          seed={id}
+        />
+      </View>
 
       <View style={styles.footer}>
         <Button
@@ -232,5 +260,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   preview: { borderRadius: radius.lg, overflow: 'hidden' },
+  offscreen: { position: 'absolute', left: -5000, top: 0 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   footer: { gap: space.xs, paddingTop: space.md, paddingBottom: space.sm },
 });

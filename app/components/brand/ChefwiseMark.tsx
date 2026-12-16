@@ -7,11 +7,12 @@ import { color } from '@/theme';
 export type BrandVariant = 'default' | 'onDark' | 'onOrange';
 
 /** Pan + handle share one color; only the yolk differs. */
-export const MARK_COLORS: Record<BrandVariant, { pan: string; yolk: string }> = {
-  default: { pan: color.primary, yolk: color.accent },
-  onDark: { pan: color.onDark, yolk: color.accent },
-  onOrange: { pan: color.ink, yolk: color.onDark },
-};
+export const MARK_COLORS: Record<BrandVariant, { pan: string; yolk: string }> =
+  {
+    default: { pan: color.primary, yolk: color.accent },
+    onDark: { pan: color.onDark, yolk: color.accent },
+    onOrange: { pan: color.ink, yolk: color.onDark },
+  };
 
 export function ChefwiseMark({
   size = 48,
@@ -25,7 +26,12 @@ export function ChefwiseMark({
 }) {
   const c = MARK_COLORS[variant];
   return (
-    <Svg width={size} height={size} viewBox="0 0 120 120" accessibilityLabel="Chefwise">
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 120 120"
+      accessibilityLabel="Chefwise"
+    >
       <Path
         d="M76 38.1 A34 34 0 1 0 76 81.9"
         fill="none"

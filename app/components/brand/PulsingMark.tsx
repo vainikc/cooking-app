@@ -38,7 +38,12 @@ export function PulsingMark({
   }, [reduce, r]);
   const yolk = useAnimatedProps(() => ({ r: r.value }));
   return (
-    <Svg width={size} height={size} viewBox="0 0 120 120" accessibilityLabel="Working on it">
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 120 120"
+      accessibilityLabel="Working on it"
+    >
       <Path
         d="M76 38.1 A34 34 0 1 0 76 81.9"
         fill="none"

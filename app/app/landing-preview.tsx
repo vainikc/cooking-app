@@ -14,28 +14,27 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { CORE_DIAGRAMS } from '@shared/library/diagrams';
 
 import { DiagramView } from '@/components/DiagramView';
+import { ChefwiseMark } from '@/components/brand/ChefwiseMark';
+import { color } from '@/theme';
 import { Icon, type IconName } from '@/theme/Icon';
 
 const cameraFeed = require('../public/landing-cook-camera.jpg');
 const claw = CORE_DIAGRAMS.find((diagram) => diagram.id === 'core_claw_grip');
 
+// Chefwise brand colors (theme tokens)
 const palette = {
-  paper: '#FAF5EA',
-  ink: '#2C211C',
-  muted: '#68574C',
-  accent: '#A54328',
-  accentDark: '#85331C',
-  line: '#E3D6C8',
-  sage: '#3D5143',
-  cream: '#FFF9F0',
+  paper: color.bg,
+  ink: color.ink,
+  muted: color.inkMuted,
+  accent: color.accent,
+  accentDark: color.accentPressed,
+  line: color.border,
+  sage: color.primary,
+  cream: color.surface,
 };
 const sans = 'InstrumentSans_400Regular';
 const semibold = 'InstrumentSans_600SemiBold';
-const serif = Platform.select({
-  ios: 'Georgia',
-  web: 'Georgia, serif',
-  default: 'serif',
-});
+const serif = 'InstrumentSans_700Bold'; // Instrument Sans only
 
 const steps = [
   ['Pick a recipe', 'Find one here or bring one you already love.'],
@@ -91,9 +90,7 @@ export default function LandingPreview() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.brand}>
-          <View style={styles.brandMark}>
-            <Icon name="restaurant" size={19} color={palette.cream} />
-          </View>
+          <ChefwiseMark size={34} />
           <Text style={styles.brandName}>Chefwise</Text>
         </View>
 
@@ -123,7 +120,7 @@ export default function LandingPreview() {
               ]}
             >
               <Text style={styles.primaryText}>Start cooking</Text>
-              <Icon name="arrow_forward" size={20} color={palette.cream} />
+              <Icon name="arrow_forward" size={20} color={color.onAccent} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -217,7 +214,7 @@ export default function LandingPreview() {
               </Text>
             </View>
             <View style={styles.play}>
-              <Icon name="play_arrow" filled size={23} color={palette.cream} />
+              <Icon name="play_arrow" filled size={23} color={color.onAccent} />
             </View>
           </View>
         </Pressable>
@@ -334,7 +331,7 @@ const styles = StyleSheet.create({
     borderRadius: 13,
   },
   primaryPressed: { backgroundColor: palette.accentDark },
-  primaryText: { color: palette.cream, fontFamily: semibold, fontSize: 15 },
+  primaryText: { color: color.onAccent, fontFamily: semibold, fontSize: 15 },
   textButton: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 9 },
   textButtonLabel: {
     color: palette.ink,

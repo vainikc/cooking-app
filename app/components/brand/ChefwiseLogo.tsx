@@ -14,8 +14,7 @@ export function ChefwiseLogo({
   size?: number;
   variant?: BrandVariant;
 }) {
-  const word =
-    variant === 'default' ? color.primary : MARK_COLORS[variant].pan;
+  const word = variant === 'default' ? color.primary : MARK_COLORS[variant].pan;
   return (
     <View
       style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.4 }}

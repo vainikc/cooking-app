@@ -38,7 +38,12 @@ export default function Preview() {
   return (
     <View style={styles.root}>
       {/* stand-in for the camera feed */}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#3B3A35' /* stand-in for the camera feed */ }]} />
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: '#3B3A35' /* stand-in for the camera feed */ },
+        ]}
+      />
       <LiveOverlay
         recipeTitle="Creamy tomato rigatoni"
         prep={screen === 'prep' || screen === 'error' || screen === 'hold'}
