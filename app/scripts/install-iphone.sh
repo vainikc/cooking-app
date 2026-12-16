@@ -9,7 +9,8 @@ fi
 device="$1"
 app_root="$(cd "$(dirname "$0")/.." && pwd)"
 logs="$app_root/../.logs"
-workspace="$app_root/ios/AICookingTeacher.xcworkspace"
+proj="$(basename "$(ls -d "$app_root"/ios/*.xcworkspace 2>/dev/null | head -1)" .xcworkspace)"
+workspace="$app_root/ios/$proj.xcworkspace"
 if [[ ! -r "$workspace/contents.xcworkspacedata" || ! -f "$app_root/ios/Pods/Manifest.lock" ]]; then
   echo "Generate the iOS project and install CocoaPods first. See README." >&2
   exit 1
@@ -25,14 +26,14 @@ if [[ "${2:-}" == "--install-only" ]]; then
     exit 1
   fi
 else
-  xcodebuild -workspace "$workspace" -scheme AICookingTeacher -configuration Debug \
+  xcodebuild -workspace "$workspace" -scheme "$proj" -configuration Debug \
     -destination "id=$device" -destination-timeout 30 -derivedDataPath "$build_dir" \
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration build 2>&1 | tee "$logs/iphone-build.log"
 fi
 
-source_app="$build_dir/Build/Products/Debug-iphoneos/AICookingTeacher.app"
+source_app="$build_dir/Build/Products/Debug-iphoneos/$proj.app"
 stage="$(mktemp -d /tmp/cooking-teacher-install.XXXXXX)"
-app="$stage/AICookingTeacher.app"
+app="$stage/$proj.app"
 # Preserve the signed bundle contents without carrying Finder metadata.
 /usr/bin/ditto --norsrc --qtn --acl "$source_app" "$app"
 /usr/bin/codesign --verify --deep --strict "$app"

@@ -133,7 +133,9 @@ if [ $REBUILD = 1 ]; then
     problems=1
   else
     ok "Found iPhone $DEVICE"
-    if (cd app/ios && xcodebuild -workspace AICookingTeacher.xcworkspace -scheme AICookingTeacher \
+    # The iOS project is named after the app (e.g. Chefwise.xcworkspace).
+    PROJ=$(basename "$(ls -d app/ios/*.xcworkspace 2>/dev/null | head -1)" .xcworkspace)
+    if (cd app/ios && xcodebuild -workspace "$PROJ.xcworkspace" -scheme "$PROJ" \
           -configuration Debug -destination "id=$DEVICE" -derivedDataPath build-dev \
           -allowProvisioningUpdates -allowProvisioningDeviceRegistration build) >"$LOGS/iphone-build.log" 2>&1; then
       ok "App built"
