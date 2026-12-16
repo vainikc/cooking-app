@@ -26,7 +26,6 @@ import {
   Button,
   Card,
   IconButton,
-  MetaTile,
   PlaceholderImage,
   StickyFooter,
   Tag,
@@ -44,7 +43,7 @@ import {
   Recipe,
   store,
 } from '@/lib/recipes';
-import { color, radius, shadow, size, space, type } from '@/theme';
+import { color, font, radius, size, space, type } from '@/theme';
 
 export default function RecipeScreen() {
   const { id, draft } = useLocalSearchParams<{ id: string; draft?: string }>();
@@ -256,25 +255,22 @@ export default function RecipeScreen() {
               </Card>
             )}
 
-            {/* Meta tiles */}
-            <View style={styles.tiles}>
-              <MetaTile
+            {/* Meta chips */}
+            <View style={styles.wrap}>
+              <TechniqueChip
                 icon="schedule"
-                label="Cook time"
-                value={`${recipe.total_time_min} mins`}
+                label={`${recipe.total_time_min} mins`}
               />
-              <MetaTile
+              <TechniqueChip
                 icon="skillet"
-                label="Difficulty"
-                value={
+                label={
                   recipe.difficulty.charAt(0).toUpperCase() +
                   recipe.difficulty.slice(1)
                 }
               />
-              <MetaTile
+              <TechniqueChip
                 icon="restaurant"
-                label="Servings"
-                value={`${recipe.servings} ${recipe.servings === 1 ? 'person' : 'people'}`}
+                label={`Serves ${recipe.servings}`}
               />
             </View>
 
@@ -376,7 +372,11 @@ export default function RecipeScreen() {
               {recipe.steps.map((s, i) => (
                 <View key={s.id} style={styles.step}>
                   <View style={styles.stepNum}>
-                    <Txt v="labelLg" c={color.onPrimary}>
+                    <Txt
+                      v="caption"
+                      c={color.primary}
+                      style={{ fontFamily: font.semibold }}
+                    >
                       {i + 1}
                     </Txt>
                   </View>
@@ -398,7 +398,7 @@ export default function RecipeScreen() {
                         style={styles.stepInput}
                       />
                     ) : (
-                      <Txt v="bodyMd">{s.instruction}</Txt>
+                      <Txt v="body">{s.instruction}</Txt>
                     )}
                     <View style={styles.wrap}>
                       {!!s.duration_min && (
@@ -442,7 +442,7 @@ export default function RecipeScreen() {
               />
             )}
             <Button
-              title="Start cooking together"
+              title="Start cooking"
               icon="videocam"
               onPress={startCooking}
               style={{ flex: 2, alignSelf: 'auto' }}
@@ -501,8 +501,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     padding: space.md,
-    borderRadius: radius.xl,
-    backgroundColor: color.tile,
+    borderRadius: radius.md,
+    backgroundColor: color.card,
   },
   qtyEdit: {
     flexDirection: 'row',
@@ -523,18 +523,15 @@ const styles = StyleSheet.create({
   step: {
     flexDirection: 'row',
     gap: space.md,
-    padding: space.md,
-    borderRadius: radius.xl,
+    padding: space.lg,
+    borderRadius: radius.xxl,
     backgroundColor: color.card,
-    ...shadow.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: color.divider,
   },
   stepNum: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: color.primary,
+    backgroundColor: color.tint,
     alignItems: 'center',
     justifyContent: 'center',
   },
