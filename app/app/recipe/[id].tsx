@@ -435,7 +435,7 @@ export default function RecipeScreen() {
             {editable && dirty && (
               <Button
                 title="Save"
-                variant="secondary"
+                variant="ghost"
                 onPress={save}
                 loading={saving}
                 style={{ flex: 1, alignSelf: 'auto' }}

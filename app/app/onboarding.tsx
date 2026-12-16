@@ -124,7 +124,7 @@ export default function Onboarding() {
           {onName && (
             <Button
               title="Skip for now"
-              variant="secondary"
+              variant="ghost"
               full
               onPress={async () => {
                 await updateProfile({ name: '' });

@@ -327,7 +327,7 @@ export default function AddRecipe() {
                       </Txt>
                       <Button title="Choose a video" icon="movie" full disabled={busy}
                         onPress={() => { Keyboard.dismiss(); chooseMedia('video'); }} />
-                      <Button title="Paste recipe text" variant="secondary" full disabled={busy}
+                      <Button title="Paste recipe text" variant="ghost" full disabled={busy}
                         onPress={() => setOpen('text')} />
                     </>
                   ) : <Button
@@ -392,7 +392,7 @@ export default function AddRecipe() {
                         ? 'Change photo'
                         : 'Choose or take a photo'
                     }
-                    variant="secondary"
+                    variant="ghost"
                     icon="photo_camera"
                     full
                     disabled={busy}

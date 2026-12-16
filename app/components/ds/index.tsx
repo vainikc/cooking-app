@@ -24,6 +24,7 @@ import { SafeAreaView, Edge } from 'react-native-safe-area-context';
 import {
   alpha,
   color,
+  font,
   motion,
   radius,
   shadow,
@@ -104,8 +105,31 @@ export function StickyFooter({ children }: { children: ReactNode }) {
 }
 
 // ---- Buttons --------------------------------------------------------------------
-// onDark: white pill for dark screens (the live cooking view)
-type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'danger' | 'onDark';
+// Chefwise buttons (pill):
+//   primary   orange (accent) with ink text, 56 tall: the main call to action
+//   secondary brand green with cream text
+//   ghost     no background, green text
+//   tertiary  light green tint with green text
+//   danger    errors / ending things
+//   onDark    white pill with ink text, for use over the camera
+type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'ghost'
+  | 'tertiary'
+  | 'danger'
+  | 'onDark';
+const BTN: Record<
+  ButtonVariant,
+  { bg: string; pressed: string; fg: string }
+> = {
+  primary: { bg: color.accent, pressed: color.accentPressed, fg: color.onAccent },
+  secondary: { bg: color.primary, pressed: color.primaryPressed, fg: color.onDark },
+  ghost: { bg: 'transparent', pressed: alpha(color.primary, 0.08), fg: color.primary },
+  tertiary: { bg: color.tint, pressed: '#D3E7C8', fg: color.primary },
+  danger: { bg: color.danger, pressed: '#A51F15', fg: '#FFFFFF' },
+  onDark: { bg: '#FFFFFF', pressed: '#EBEBEB', fg: color.ink },
+};
 export function Button({
   title,
   onPress,
@@ -116,6 +140,7 @@ export function Button({
   disabled,
   loading,
   style,
+  fg: fgOverride,
 }: {
   title: string;
   onPress?: () => void;
@@ -126,38 +151,20 @@ export function Button({
   disabled?: boolean;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** text color override (e.g. a ghost button on green uses onDark) */
+  fg?: string;
 }) {
-  const fg =
-    variant === 'onDark'
-      ? '#1B1F23'
-      : variant === 'secondary'
-        ? color.text
-        : variant === 'tertiary'
-          ? color.onTertiaryContainer
-          : color.onPrimary;
+  const v = BTN[variant];
+  const fg = fgOverride ?? v.fg;
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.btn,
         compact ? styles.btnCompact : styles.btnRegular,
-        variant === 'primary' && {
-          backgroundColor: pressed ? color.primaryPressed : color.primary,
-        },
-        variant === 'secondary' && [
-          styles.btnSecondary,
-          pressed && { backgroundColor: color.tile },
-        ],
-        variant === 'tertiary' && { backgroundColor: color.tertiaryContainer },
-        variant === 'onDark' && {
-          backgroundColor: '#FFFFFF',
-          opacity: pressed ? 0.85 : 1,
-        },
-        variant === 'danger' && {
-          backgroundColor: color.error,
-          opacity: pressed ? 0.9 : 1,
-        },
+        { backgroundColor: pressed ? v.pressed : v.bg },
         full && { alignSelf: 'stretch' },
         disabled && { opacity: 0.4 },
         style,
@@ -167,8 +174,8 @@ export function Button({
         <ActivityIndicator color={fg} />
       ) : (
         <>
-          {icon && <Icon name={icon} size={18} color={fg} />}
-          <Txt v="labelLg" c={fg}>
+          {icon && <Icon name={icon} size={20} color={fg} />}
+          <Txt v="bodyStrong" c={fg}>
             {title}
           </Txt>
         </>
@@ -237,12 +244,15 @@ export function FilterChip({
           backgroundColor: active
             ? color.primary
             : pressed
-              ? color.tile
-              : color.card,
+              ? '#D3E7C8'
+              : color.tint,
         },
       ]}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!active }}
     >
-      <Txt v="labelLg" c={active ? color.onPrimary : color.text}>
+      <Txt v="caption" c={active ? color.onDark : color.primary} style={{ fontFamily: font.semibold }}>
         {label}
       </Txt>
     </Pressable>
@@ -261,8 +271,8 @@ export function TechniqueChip({
 }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={styles.techChip}>
-      <Icon name={icon} size={15} color={color.onTertiaryContainer} />
-      <Txt v="labelMd" c={color.onTertiaryContainer}>
+      <Icon name={icon} size={15} color={color.primary} />
+      <Txt v="caption" c={color.primary} style={{ fontFamily: font.semibold }}>
         {label}
       </Txt>
     </Pressable>
@@ -353,7 +363,7 @@ export function SectionHeader({
   title,
   action,
   onAction,
-  v = 'headlineMd',
+  v = 'overline',
 }: {
   title: string;
   action?: string;
@@ -362,10 +372,17 @@ export function SectionHeader({
 }) {
   return (
     <View style={styles.sectionHeader}>
-      <Txt v={v}>{title}</Txt>
+      <Txt v={v} c={v === 'overline' ? color.inkMuted : color.ink}>
+        {title}
+      </Txt>
       {action && (
-        <Pressable onPress={onAction} hitSlop={8}>
-          <Txt v="labelMd" c={color.textMuted}>
+        <Pressable
+          onPress={onAction}
+          hitSlop={12}
+          accessibilityRole="button"
+          style={{ minHeight: 32, justifyContent: 'center' }}
+        >
+          <Txt v="caption" c={color.primary} style={{ fontFamily: font.semibold }}>
             {action}
           </Txt>
         </Pressable>
@@ -658,6 +675,32 @@ export const Dot = () => (
   </Txt>
 );
 
+// ---- Steps -------------------------------------------------------------------------------
+/** Numbered step: number in a 28px tint circle, step text in body. */
+export function StepRow({
+  n,
+  text,
+  children,
+}: {
+  n: number;
+  text?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.stepRow}>
+      <View style={styles.stepNum}>
+        <Txt v="caption" c={color.primary} style={{ fontFamily: font.semibold }}>
+          {n}
+        </Txt>
+      </View>
+      <View style={{ flex: 1, gap: space.sm }}>
+        {text ? <Txt v="body">{text}</Txt> : null}
+        {children}
+      </View>
+    </View>
+  );
+}
+
 // ---- Live / holographic overlays (cooking screen) ----------------------------------------
 export function HoloPanel({
   children,
@@ -673,20 +716,23 @@ export function TimerChip({
   label,
   time,
   done,
+  urgent,
 }: {
   label?: string;
   time: string;
   done?: boolean;
+  /** under 10 seconds left: turns orange */
+  urgent?: boolean;
 }) {
   return (
     <View
       style={[
         styles.timerChip,
-        shadow.sm,
-        done && { backgroundColor: color.secondaryContainer },
+        shadow.float,
+        (urgent || done) && { backgroundColor: color.accent },
       ]}
     >
-      <Icon name="timer" size={16} color={color.secondary} />
+      <Icon name="timer" size={16} color={urgent || done ? color.onAccent : color.accent} />
       {label ? (
         <Txt v="labelMd" c={color.textMuted}>
           {label}
@@ -741,11 +787,11 @@ export function HeardPill({ state }: { state: 'listening' | 'thinking' }) {
 
 export function CaptionCard({ text }: { text: string }) {
   return (
-    <View style={[styles.caption, shadow.md]}>
-      <View style={{ marginTop: 1 }}>
-        <Icon name="graphic_eq" size={18} color={color.tertiary} />
+    <View style={styles.caption}>
+      <View style={{ marginTop: 3 }}>
+        <Icon name="graphic_eq" size={18} color={color.accent} />
       </View>
-      <Txt v="bodyMd" style={{ flex: 1 }} numberOfLines={3}>
+      <Txt v="body" c={color.onDark} style={{ flex: 1 }} numberOfLines={3}>
         {text}
       </Txt>
     </View>
@@ -773,7 +819,7 @@ export function LiveControl({
         pressed && { opacity: 0.8 },
       ]}
     >
-      <Icon name={icon} size={22} color={active ? color.text : color.white} />
+      <Icon name={icon} size={24} color={active ? color.ink : color.onDark} />
     </Pressable>
   );
 }
@@ -827,8 +873,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignSelf: 'flex-start',
   },
-  btnRegular: { paddingHorizontal: 24, paddingVertical: 14, minHeight: 46 },
-  btnCompact: { paddingHorizontal: 20, paddingVertical: 10 },
+  btnRegular: { paddingHorizontal: 28, minHeight: 56 },
+  btnCompact: { paddingHorizontal: 20, minHeight: 44 },
   btnSecondary: {
     backgroundColor: color.card,
     borderWidth: 1,
@@ -843,16 +889,17 @@ const styles = StyleSheet.create({
     ...shadow.sm,
   },
   filterChip: {
-    paddingHorizontal: 20,
-    paddingVertical: 8,
+    height: 32,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
     borderRadius: radius.full,
   },
   techChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    height: 32,
     paddingHorizontal: 12,
-    paddingVertical: 6,
     borderRadius: radius.full,
     backgroundColor: color.tertiaryContainer,
   },
@@ -864,6 +911,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radius.full,
     backgroundColor: color.card,
+    borderWidth: 1,
+    borderColor: color.border,
   },
   tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.full },
   statusPill: {
@@ -880,15 +929,25 @@ const styles = StyleSheet.create({
     borderRadius: radius.xxl,
     padding: space.xl,
   },
+  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  stepNum: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    marginTop: -2,
+    backgroundColor: color.tint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sectionHeader: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'space-between',
   },
   metaTile: {
     flex: 1,
-    backgroundColor: color.tile,
-    borderRadius: radius.lg,
+    backgroundColor: color.card,
+    borderRadius: radius.md,
     padding: space.md,
     gap: space.md,
     justifyContent: 'space-between',
@@ -904,13 +963,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.sm,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    minHeight: 48,
     borderRadius: radius.full,
     backgroundColor: color.card,
+    borderWidth: 1,
+    borderColor: color.border,
   },
   field: {
     backgroundColor: color.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
+    minHeight: 48,
     paddingHorizontal: 16,
     paddingVertical: 12,
     color: color.text,
@@ -965,7 +1027,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: radius.xxl,
-    backgroundColor: alpha(color.white, 0.95),
+    backgroundColor: color.scrim,
   },
   liveCtl: {
     width: size.liveControl,
@@ -973,8 +1035,7 @@ const styles = StyleSheet.create({
     borderRadius: size.liveControl / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: alpha(color.holoBackdrop, 0.8),
-    borderWidth: 1,
-    borderColor: alpha(color.white, 0.2),
+    backgroundColor: color.scrim,
+    ...shadow.float,
   },
 });

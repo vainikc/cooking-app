@@ -180,7 +180,7 @@ export default function PantryResults() {
               <Button
                 title="Update ideas"
                 icon="refresh"
-                variant="secondary"
+                variant="ghost"
                 compact
                 onPress={() => run(items)}
               />

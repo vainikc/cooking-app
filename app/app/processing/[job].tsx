@@ -94,7 +94,7 @@ export default function Processing() {
           />
           <Button
             title="Back to home"
-            variant="secondary"
+            variant="ghost"
             full
             onPress={() => router.dismissTo('/')}
           />

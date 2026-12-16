@@ -144,7 +144,7 @@ export default function Complete() {
         {!inLibrary && (
           <Button
             title="Save to library"
-            variant="secondary"
+            variant="ghost"
             full
             onPress={saveToLibrary}
           />
