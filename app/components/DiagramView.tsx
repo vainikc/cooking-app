@@ -7,7 +7,7 @@ import Svg, { Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { DiagramSpec } from '@shared/types/diagram';
 import { evaluate } from '@shared/diagram/evaluate';
 import { STYLE } from '@shared/diagram/style';
-import { alpha, color, shadow, type } from '@/theme';
+import { color, shadow, type } from '@/theme';
 import { Icon } from '@/theme/Icon';
 
 /** Animation clock: ms since start, scaled by speed. ~30 fps is plenty for line art. */
@@ -163,7 +163,7 @@ export function DiagramCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: color.surface,
     borderRadius: 20,
     padding: 12,
     paddingTop: 10,
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#1C1C1E',
+    color: color.ink,
     marginBottom: 4,
     marginLeft: 2,
   },
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     right: 14,
     top: 10,
     fontSize: 12,
-    color: '#6E6E73',
+    color: color.inkMuted,
   },
 });
 
@@ -228,17 +228,15 @@ export function HoloDiagramCard({
     <Animated.View style={[holo.card, { width, opacity }]}>
       <View style={holo.head}>
         <View style={holo.headLeft}>
-          <Icon name="view_in_ar" size={15} color={color.holoGlow} />
+          <Icon name="view_in_ar" size={15} color={color.primary} />
           <Text
-            style={[type.labelSm, { color: color.holoGlow, flexShrink: 1 }]}
+            style={[type.labelSm, { color: color.primary, flexShrink: 1 }]}
             numberOfLines={1}
           >
             {spec.title} · {speedLabel}
           </Text>
         </View>
-        <Text style={[type.labelSm, { color: alpha(color.white, 0.7) }]}>
-          Looping
-        </Text>
+        <Text style={[type.labelSm, { color: color.inkMuted }]}>Looping</Text>
       </View>
       <View style={holo.body}>
         <DiagramView
@@ -250,7 +248,7 @@ export function HoloDiagramCard({
         />
       </View>
       <View style={holo.foot}>
-        <Text style={[type.labelSm, { color: alpha(color.holoGlow, 0.9) }]}>
+        <Text style={[type.labelSm, { color: color.inkMuted }]}>
           Say &quot;slower&quot; or &quot;show me again&quot; anytime
         </Text>
       </View>
@@ -261,11 +259,9 @@ export function HoloDiagramCard({
 const holo = StyleSheet.create({
   card: {
     borderRadius: 24,
-    backgroundColor: alpha(color.holoBackdrop, 0.9),
-    borderWidth: 1,
-    borderColor: alpha(color.holoMint, 0.6),
+    backgroundColor: color.surface,
     overflow: 'hidden',
-    ...shadow.lg,
+    ...shadow.float,
   },
   head: {
     paddingHorizontal: 12,
@@ -275,7 +271,7 @@ const holo = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
     borderBottomWidth: 1,
-    borderBottomColor: alpha(color.holoMint, 0.25),
+    borderBottomColor: color.border,
   },
   headLeft: {
     flexDirection: 'row',
@@ -284,7 +280,7 @@ const holo = StyleSheet.create({
     flexShrink: 1,
   },
   body: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: color.surface,
     height: 144,
     alignItems: 'center',
     justifyContent: 'center',
@@ -292,6 +288,8 @@ const holo = StyleSheet.create({
   foot: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: color.holoBackdrop,
+    backgroundColor: color.surface,
+    borderTopWidth: 1,
+    borderTopColor: color.border,
   },
 });

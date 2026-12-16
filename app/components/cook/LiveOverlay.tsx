@@ -11,11 +11,12 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import ReAnimated, { SlideInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DiagramSpec } from '@shared/types/diagram';
 import { useAnimatedValue } from '@/lib/useAnimatedValue';
 
+import { ChefwiseMark } from '@/components/brand/ChefwiseMark';
 import { HoloDiagramCard } from '@/components/DiagramView';
 import {
   PROP_OPTIONS,
@@ -28,7 +29,6 @@ import {
   Button,
   CaptionCard,
   HeardPill,
-  HoloPanel,
   LiveControl,
   TimerChip,
   Txt,
@@ -45,36 +45,6 @@ export function formatRemaining(ms: number) {
 }
 
 /** Soft dark gradient (Stitch: holo-backdrop/75 → transparent → /85), kept to the edges. */
-function EdgeShade({ top }: { top: boolean }) {
-  return (
-    <View
-      style={[
-        styles.shade,
-        top ? { top: 0, height: 170 } : { bottom: 0, height: 260 },
-      ]}
-      pointerEvents="none"
-    >
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={top ? 't' : 'b'} x1="0" y1="0" x2="0" y2="1">
-            <Stop
-              offset="0"
-              stopColor={color.holoBackdrop}
-              stopOpacity={top ? 0.6 : 0}
-            />
-            <Stop
-              offset="1"
-              stopColor={color.holoBackdrop}
-              stopOpacity={top ? 0 : 0.7}
-            />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${top ? 't' : 'b'})`} />
-      </Svg>
-    </View>
-  );
-}
-
 export function LiveOverlay(props: {
   recipeTitle: string;
   prep: boolean; // show the camera preview before starting
@@ -131,9 +101,6 @@ export function LiveOverlay(props: {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <EdgeShade top />
-      <EdgeShade top={false} />
-
       <SafeAreaView style={styles.safe} pointerEvents="box-none">
         {props.prep ? (
           <>
@@ -146,8 +113,8 @@ export function LiveOverlay(props: {
                     styles.dot,
                     {
                       backgroundColor: props.connected
-                        ? color.holoGlow
-                        : color.star,
+                        ? color.accent
+                        : color.onDarkMuted,
                     },
                   ]}
                 />
@@ -190,7 +157,6 @@ export function LiveOverlay(props: {
                 </View>
                 <View style={{ alignItems: 'center' }}>
                   <Button
-                    variant="onDark"
                     title="Retry"
                     icon="refresh"
                     style={{ alignSelf: 'center' }}
@@ -222,10 +188,10 @@ export function LiveOverlay(props: {
                           ? 'SHOW ME AS YOU GO'
                           : 'ANY CLEAR ANGLE WORKS'}
                       </Txt>
-                      <Txt v="titleMd">
+                      <Txt v="heading">
                         {camera === 'hold'
-                          ? 'Hold it up when you want to show me something'
-                          : 'Point your camera at what you’re making'}
+                          ? 'Hold me up when you want to show me something'
+                          : 'Prop your phone up so I can see your counter'}
                       </Txt>
                     </View>
                   </View>
@@ -243,7 +209,7 @@ export function LiveOverlay(props: {
                       >
                         <Txt
                           v="labelMd"
-                          c={camera === o.id ? color.onPrimary : color.text}
+                          c={camera === o.id ? color.onDark : color.primary}
                         >
                           {o.label}
                         </Txt>
@@ -263,8 +229,7 @@ export function LiveOverlay(props: {
                 </View>
                 <View style={{ alignItems: 'center' }}>
                   <Button
-                    variant="onDark"
-                    title={props.starting ? 'Starting…' : "I'm set up"}
+                    title={props.starting ? 'Starting…' : 'Start cooking'}
                     style={{ alignSelf: 'center' }}
                     icon="play_arrow"
                     loading={props.starting}
@@ -277,20 +242,26 @@ export function LiveOverlay(props: {
           </>
         ) : (
           <>
-            {/* Live header: step context + timer(s) */}
-            <View style={styles.headerLive} pointerEvents="none">
-              <HoloPanel style={styles.stepPanel}>
-                <Txt v="labelSm" c={color.holoGlow} numberOfLines={1}>
-                  {props.step && props.step.index > 0
-                    ? `Step ${props.step.index} of ${props.step.total} · `
-                    : ''}
-                  {props.recipeTitle}
+            {/* Top bar: mark, recipe name, live indicator; timers below */}
+            <View style={styles.topBar} pointerEvents="none">
+              <ChefwiseMark size={28} variant="onDark" />
+              <Txt
+                v="bodyStrong"
+                c={color.onDark}
+                numberOfLines={1}
+                style={{ flex: 1 }}
+              >
+                {props.recipeTitle}
+              </Txt>
+              <View style={styles.livePill}>
+                <View style={styles.liveDot} />
+                <Txt v="caption" c={color.onDark}>
+                  Live
                 </Txt>
-                <Txt v="titleMd" c={color.white} numberOfLines={1}>
-                  {props.step?.title ?? 'Getting started'}
-                </Txt>
-              </HoloPanel>
-              <View style={{ gap: space.sm, alignItems: 'flex-end' }}>
+              </View>
+            </View>
+            {props.timers.length > 0 && (
+              <View style={styles.timers} pointerEvents="none">
                 {props.timers.map((t) => (
                   <TimerChip
                     key={t.id}
@@ -301,10 +272,11 @@ export function LiveOverlay(props: {
                         : formatRemaining(t.remainingMs)
                     }
                     done={t.remainingMs <= 0}
+                    urgent={t.remainingMs > 0 && t.remainingMs < 10_000}
                   />
                 ))}
               </View>
-            </View>
+            )}
 
             {props.connection === 'failed' ? (
               <View style={styles.connWrap} pointerEvents="box-none">
@@ -370,8 +342,32 @@ export function LiveOverlay(props: {
               </View>
             )}
 
-            {/* Caption + discreet controls */}
+            {/* Caption + current step + controls */}
             <View style={styles.footerLive}>
+              {props.step && (
+                <ReAnimated.View
+                  key={props.step.index}
+                  entering={SlideInDown.duration(280)}
+                  style={styles.stepCard}
+                  pointerEvents="none"
+                >
+                  <View style={styles.stepNum}>
+                    <Txt v="bodyStrong" c={color.onAccent}>
+                      {props.step.index > 0 ? props.step.index : '•'}
+                    </Txt>
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Txt v="caption" c={color.inkMuted}>
+                      {props.step.index > 0
+                        ? `Step ${props.step.index} of ${props.step.total}`
+                        : 'Before you start'}
+                    </Txt>
+                    <Txt v="bodyStrong" numberOfLines={2}>
+                      {props.step.title}
+                    </Txt>
+                  </View>
+                </ReAnimated.View>
+              )}
               {props.heard ? (
                 <HeardPill state={props.heard} />
               ) : props.wakeHint ? (
@@ -429,17 +425,14 @@ export function LiveOverlay(props: {
                 />
                 <Pressable
                   onPress={props.onFinish}
-                  accessibilityLabel="Finish cooking"
+                  accessibilityRole="button"
+                  accessibilityLabel="End cook"
                   style={({ pressed }) => [
-                    styles.finish,
-                    shadow.sm,
-                    pressed && { opacity: 0.9 },
+                    styles.endBtn,
+                    pressed && { opacity: 0.85 },
                   ]}
                 >
-                  <Icon name="stop" size={20} color={color.onError} filled />
-                  <Txt v="labelLg" c={color.onError}>
-                    Finish
-                  </Txt>
+                  <Icon name="stop" size={26} color={color.onError} filled />
                 </Pressable>
               </View>
             </View>
@@ -526,10 +519,11 @@ const styles = StyleSheet.create({
   setupRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   propRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   propChip: {
+    minHeight: 32,
+    justifyContent: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 7,
     borderRadius: radius.full,
-    backgroundColor: color.tile,
+    backgroundColor: color.tint,
   },
   propChipOn: { backgroundColor: color.primary },
   promptCard: {
@@ -538,19 +532,55 @@ const styles = StyleSheet.create({
     padding: space.xl,
     gap: space.sm,
   },
-  headerLive: {
+  topBar: {
+    marginHorizontal: space.lg,
+    marginTop: space.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingLeft: space.sm,
+    paddingRight: space.md,
+    minHeight: 48,
+    borderRadius: radius.full,
+    backgroundColor: color.scrim,
+  },
+  livePill: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: color.accent,
+  },
+  timers: {
+    alignItems: 'flex-end',
+    gap: space.sm,
     paddingHorizontal: space.lg,
     paddingTop: space.sm,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: space.sm,
   },
-  stepPanel: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    flexShrink: 1,
-    maxWidth: '72%',
+  stepCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.lg,
+    borderRadius: radius.xxl,
+    backgroundColor: color.surface,
+  },
+  stepNum: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: color.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  endBtn: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.danger,
+    ...shadow.float,
   },
   diagramWrap: {
     paddingHorizontal: space.lg,
@@ -568,14 +598,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.xl,
     paddingTop: 4,
-  },
-  finish: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 48,
-    paddingHorizontal: 18,
-    borderRadius: radius.full,
-    backgroundColor: color.error,
   },
 });
