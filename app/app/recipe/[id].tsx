@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
   },
   modalBg: {
     flex: 1,
-    backgroundColor: 'rgba(15,30,26,0.75)',
+    backgroundColor: color.scrim,
     justifyContent: 'center',
     padding: space.xl,
   },

@@ -49,6 +49,7 @@ import {
   saveCookProgress,
 } from '@/lib/cookProgress';
 import { syncTimerAlerts } from '@/lib/timerAlerts';
+import { color } from '@/theme';
 
 export default function CookScreen() {
   useKeepAwake(); // the phone sits propped up for 45 minutes; never let it sleep
@@ -689,6 +690,6 @@ const CookView = ({
 };
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0F1E1A' },
-  noVideo: { backgroundColor: '#0F1E1A' },
+  root: { flex: 1, backgroundColor: color.ink },
+  noVideo: { backgroundColor: color.ink },
 });

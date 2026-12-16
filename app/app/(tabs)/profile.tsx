@@ -1,19 +1,27 @@
 // Profile & settings: you, your preferences, cooking history, app status.
 import { router, useFocusEffect } from 'expo-router';
 import { ReactNode, useCallback, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import {
   Card,
   IconBadge,
+  PlaceholderImage,
   Screen,
   SectionHeader,
   TextField,
   Txt,
 } from '@/components/ds';
 import { apiConfigured, getHealth } from '@/lib/api';
+import { dishPhoto } from '@/lib/dishPhotos';
 import { updateProfile, useProfile, VOICES } from '@/lib/profile';
-import { color, radius, shadow, space } from '@/theme';
+import { color, radius, space } from '@/theme';
 import { Icon, IconName } from '@/theme/Icon';
 
 function Row({
@@ -60,6 +68,8 @@ export default function ProfileScreen() {
   const [server, setServer] = useState<'checking' | 'ok' | 'down'>('checking');
   const [editingName, setEditingName] = useState(false);
   const [name, setName] = useState('');
+  const { width: screenW } = useWindowDimensions();
+  const tile = Math.floor((Math.min(screenW, 600) - space.page * 2 - 8) / 3);
 
   useFocusEffect(
     useCallback(() => {
@@ -73,7 +83,11 @@ export default function ProfileScreen() {
   if (!p) return null;
   const cooks = p.history.length;
   const minutes = p.history.reduce((a, h) => a + h.minutes, 0);
-  const techniques = new Set(p.history.flatMap((h) => h.techniques)).size;
+  const hours = minutes / 60;
+  // One tile per dish, most recent first.
+  const cooked = p.history.filter(
+    (h, i, all) => all.findIndex((x) => x.recipeId === h.recipeId) === i
+  );
   const prefs = [
     p.skill === 'beginner'
       ? 'Beginner'
@@ -124,20 +138,48 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      <View style={styles.stats}>
+      <Card style={styles.stats}>
         {[
           { v: String(cooks), l: cooks === 1 ? 'Cook' : 'Cooks' },
-          { v: String(minutes), l: 'Minutes' },
-          { v: String(techniques), l: 'Techniques' },
-        ].map((s) => (
-          <View key={s.l} style={styles.stat}>
-            <Txt v="headlineLg">{s.v}</Txt>
-            <Txt v="labelMd" c={color.textMuted}>
+          {
+            v: hours < 10 ? hours.toFixed(1) : String(Math.round(hours)),
+            l: 'Hours cooking',
+          },
+        ].map((s, i) => (
+          <View key={s.l} style={[styles.stat, i > 0 && styles.statDivider]}>
+            <Txt v="title" style={{ fontVariant: ['tabular-nums'] }}>
+              {s.v}
+            </Txt>
+            <Txt v="caption" c={color.inkMuted}>
               {s.l}
             </Txt>
           </View>
         ))}
-      </View>
+      </Card>
+
+      {cooked.length > 0 && (
+        <View style={{ gap: space.md }}>
+          <SectionHeader title="What you've cooked" />
+          <View style={styles.grid}>
+            {cooked.map((h) => (
+              <Pressable
+                key={h.recipeId}
+                onPress={() => router.push(`/recipe/${h.recipeId}`)}
+                accessibilityRole="button"
+                accessibilityLabel={h.recipeTitle}
+              >
+                <PlaceholderImage
+                  seed={h.recipeId}
+                  photo={dishPhoto({ id: h.recipeId, title: h.recipeTitle })}
+                  width={tile}
+                  height={tile}
+                  rounded={radius.md}
+                />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
 
       <View style={{ gap: space.md }}>
         <SectionHeader title="Cooking" />
@@ -156,23 +198,6 @@ export default function ProfileScreen() {
           />
         </Card>
       </View>
-
-      {p.history.length > 0 && (
-        <View style={{ gap: space.md }}>
-          <SectionHeader title="Cooking history" />
-          <Card style={styles.group}>
-            {p.history.slice(0, 8).map((h, i) => (
-              <Row
-                key={`${h.recipeId}-${i}`}
-                icon="history"
-                title={h.recipeTitle}
-                sub={`${new Date(h.startedAt).toLocaleDateString()} · ${h.minutes} min${h.rating ? ` · ${'★'.repeat(h.rating)}` : ''}${h.note ? ` · ${h.note}` : ''}`}
-                onPress={() => router.push(`/recipe/${h.recipeId}`)}
-              />
-            ))}
-          </Card>
-        </View>
-      )}
 
       <View style={{ gap: space.md }}>
         <SectionHeader title="App" />
@@ -232,15 +257,14 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  stats: { flexDirection: 'row', gap: space.md },
-  stat: {
-    flex: 1,
-    backgroundColor: color.card,
-    borderRadius: radius.xl,
-    padding: space.lg,
-    gap: 2,
-    ...shadow.sm,
+  stats: { flexDirection: 'row', paddingVertical: space.lg },
+  stat: { flex: 1, gap: 2, paddingHorizontal: space.xs },
+  statDivider: {
+    borderLeftWidth: 1,
+    borderLeftColor: color.border,
+    paddingLeft: space.xl,
   },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   group: { padding: 0, overflow: 'hidden' },
   row: {
     flexDirection: 'row',
